@@ -1679,7 +1679,35 @@ function progressHTML() { const s = streak(), got = BADGES.filter(b => MY.badges
 
 /* ---------- listen: read the chapter aloud with the device's own voices ---------- */
 const TTS = { on: false, i: 0 };
-function ttsVoice() { const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); return vs.find(v => /en-ZA/i.test(v.lang)) || vs.find(v => /natural|premium|enhanced|google/i.test(v.name)) || vs.find(v => /en-GB/i.test(v.lang)) || vs[0] || null; }
+/* ---------- reliable read-aloud on iPhone and Android ----------
+   iPhones mute the speaking voice when the silent switch is on, drop speech that starts right after a stop,
+   and can stop long passages part-way. This wraps the browser's voice once so every Listen button in the app benefits:
+   it asks for "playback" audio (plays even on silent where the phone allows it), plays a tiny silent sound inside the tap
+   to wake the audio, splits long text into sentences, and retries once if the voice does not start. */
+const SILENT_WAV = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+const IOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function audioUnlock() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+  try { const a = new Audio(SILENT_WAV); a.volume = 0.01; a.play().catch(() => {}); } catch {}
+}
+if ('speechSynthesis' in window && !speechSynthesis.__jom) {
+  const S = speechSynthesis, rawSpeak = S.speak.bind(S), rawCancel = S.cancel.bind(S); let cancelledAt = 0;
+  S.__jom = true;
+  S.cancel = () => { cancelledAt = Date.now(); try { rawCancel(); } catch {} };
+  const chunks = t => { const out = []; let cur = ''; for (const part of String(t).replace(/\s+/g, ' ').replace(/([.!?;:])\s+/g, '$1\u0001').split('\u0001')) { if ((cur + ' ' + part).length > 220 && cur) { out.push(cur); cur = part; } else cur = cur ? cur + ' ' + part : part; } if (cur) out.push(cur); return out.length ? out : [String(t)]; };
+  S.speak = u => {
+    audioUnlock(); try { S.resume(); } catch {}
+    if (IOS && !localStorage.getItem('jom:ttshint')) { try { localStorage.setItem('jom:ttshint', '1'); } catch {} setTimeout(() => toast('🔊 Can\'t hear it? Turn off silent mode on the side of your phone and turn the volume up.'), 700); }
+    const parts = chunks(u.text); let list = [u];
+    if (parts.length > 1) list = parts.map((t, i) => { const x = new SpeechSynthesisUtterance(t); for (const k of ['voice', 'lang', 'rate', 'pitch', 'volume']) if (u[k] != null && u[k] !== '') try { x[k] = u[k]; } catch {} if (i === 0 && u.onstart) x.onstart = u.onstart; if (i === parts.length - 1) x.onend = u.onend; x.onerror = u.onerror; return x; });
+    if (!list[0].lang) list[0].lang = 'en-GB';
+    let started = false; list[0].addEventListener('start', () => { started = true; });
+    const go = () => list.forEach(x => rawSpeak(x));
+    go();
+    setTimeout(() => { if (!started && !S.speaking && Date.now() - cancelledAt > 50) { try { rawCancel(); } catch {} go(); } }, Date.now() - cancelledAt < 300 ? 250 : 900);
+  };
+}
+function ttsVoice() { const all = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)), loc = all.filter(v => v.localService !== false), vs = loc.length ? loc : all; return vs.find(v => /en-ZA/i.test(v.lang)) || vs.find(v => /natural|premium|enhanced|google/i.test(v.name)) || vs.find(v => /en-GB/i.test(v.lang)) || vs[0] || null; }
 function ttsStop() { TTS.on = false; try { speechSynthesis.cancel(); } catch {} $$('.rverse.speaking').forEach(x => x.classList.remove('speaking')); const b = $('#ttsPlay'); if (b) b.innerHTML = '▶ Listen'; }
 function ttsSpeak(i) {
   const vs = $$('#rtext .rverse'); if (i >= vs.length) { ttsStop(); if ($('#ttsCont')?.checked && TTS.next) { try { sessionStorage.setItem('jom:autoplay', '1'); } catch {} go('read-' + TTS.next); } return; }
@@ -3365,8 +3393,12 @@ function viewGospel() {
   $$('[data-jump]').forEach(a => a.onclick = e => { e.preventDefault(); $('#' + a.dataset.jump).scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   $('#gsaved').onclick = () => { markMilestone('jesus'); toast('Welcome to the family of God! Heaven is rejoicing (Luke 15:7).'); $('#gsaved').textContent = '🎉 Welcome to the family'; $('#gsaved').disabled = true; };
 }
-function speakList(items, btn) { if (!('speechSynthesis' in window)) { toast('Listening is not supported on this device'); return; } if (speechSynthesis.speaking) { speechSynthesis.cancel(); btn.textContent = '▶ Speak them over me'; return; }
-  const u = new SpeechSynthesisUtterance(items.join('. ')); const vv = ttsVoice(); if (vv) u.voice = vv; u.rate = +(localStorage.getItem('jom:rate') || 1); u.onend = () => { btn.textContent = '▶ Speak them over me'; }; speechSynthesis.speak(u); btn.textContent = '❚❚ Stop'; }
+function speakList(items, btn) { if (!('speechSynthesis' in window)) { toast('Listening is not supported on this device'); return; }
+  const label = btn.dataset.label || (btn.dataset.label = btn.textContent); const reset = () => { btn.textContent = label; btn.dataset.on = ''; };
+  if (btn.dataset.on) { speechSynthesis.cancel(); reset(); return; }
+  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(items.join('. ')); const vv = ttsVoice(); if (vv) { u.voice = vv; u.lang = vv.lang; } u.rate = +(localStorage.getItem('jom:rate') || 1);
+  u.onend = reset; u.onerror = e => { if (e.error !== 'interrupted' && e.error !== 'canceled') { reset(); toast('Could not play the audio. Check the volume and try again.'); } };
+  btn.dataset.on = '1'; btn.textContent = '❚❚ Stop'; speechSynthesis.speak(u); }
 function viewHealing() {
   setNav('gospel'); document.title = 'Healing scriptures — Just One More Lord';
   main.innerHTML = `<section class="band"><div class="wrap quizwrap"><p class="kicker">By his stripes you were healed</p><h1>Healing <span class="neon-txt">scriptures</span></h1>
