@@ -1262,3 +1262,13 @@ body.chatmode .composer{position:static;padding-bottom:calc(10px + env(safe-area
 .serday{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:inherit;font:700 14px "Sora",sans-serif;cursor:pointer}
 .serday.on{border-color:var(--cyan);box-shadow:0 0 12px rgba(0,209,255,.4)}.serday.done{background:linear-gradient(135deg,#1fe0d0,#ffc72c);color:#04141c;border:0}
 .serlesson p{font-size:1.08rem;line-height:1.65}
+/* ---------- loading placeholders: grey lines that shimmer instead of a spinner (where the phone supports :has) ---------- */
+:root{--skc:rgba(160,220,235,.17);--skh:rgba(255,255,255,.10)}
+:root[data-theme=light]{--skc:rgba(11,37,48,.09);--skh:rgba(255,255,255,.7)}
+:where(p,div,blockquote,span,li):has(> .sk-on){display:block;color:transparent!important;min-height:84px;border-radius:8px;
+  background:linear-gradient(100deg,transparent 20%,var(--skh) 50%,transparent 80%) -150% 0/60% 100% no-repeat,repeating-linear-gradient(180deg,transparent 0 6px,var(--skc) 6px 18px,transparent 18px 28px);
+  animation:skx 1.4s ease-in-out infinite}
+:where(p,div,blockquote,span,li):has(> .sk-on.sk-lg){min-height:280px}
+:where(p,div,blockquote,span,li):has(> .sk-on) > .sk-on{display:none}
+@keyframes skx{to{background-position:250% 0,0 0}}
+@media(prefers-reduced-motion:reduce){:where(p,div,blockquote,span,li):has(> .sk-on){animation:none}}

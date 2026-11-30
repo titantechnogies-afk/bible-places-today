@@ -343,7 +343,7 @@ function chapterKey(ref) { const m = String(ref).match(/^(.+?)\s+(\d+)/); return
 async function openVerse(ref, ctx) {
   const ck = chapterKey(ref);
   const others = PLACES.filter(p => (p.v || []).some(v => chapterKey(v[0]) === ck)).slice(0, 12);
-  const b = openDlg(`<p class="kicker">World English Bible</p><h2>${esc(ref)}</h2>${ctx ? `<p class="muted">${esc(ctx)}</p>` : ''}<div class="vtext" id="vt"><span class="spin"></span>Loading verse text…</div>
+  const b = openDlg(`<p class="kicker">World English Bible</p><h2>${esc(ref)}</h2>${ctx ? `<p class="muted">${esc(ctx)}</p>` : ''}<div class="vtext" id="vt"><span class="spin sk-on"></span>Loading verse text…</div>
     ${verseTools(ref)}
     ${others.length ? `<h3 style="margin-top:20px">Places in ${esc(ck)}</h3><div class="chips">${others.map(p => `<button class="chip" data-go="place-${p.id}">${esc(p.n)}</button>`).join('')}</div>` : ''}`, 'Bible verse');
   let vtxt = ''; wireVerseTools(b, ref, () => vtxt);
@@ -351,7 +351,7 @@ async function openVerse(ref, ctx) {
   loadConc().then(() => { const pr = parseRef(ref); if (!pr || !b.isConnected) return; const [tag] = covenantNote(pr.book, pr.ch); const hs = hardFor(pr.book.code, pr.ch, pr.v1);
     $('h2', b)?.insertAdjacentHTML('afterend', `<p class="covrow"><button class="gtag covtag" data-cov="${pr.book.code}.${pr.ch}">${esc(tag)} ⓘ</button></p>${hs.map(x => `<p><button class="covhard" data-go="hard-verses-${x.id}">⚠ Does this verse scare you? Read it through grace →</button></p>`).join('')}`);
     const cb = $('[data-cov]', b); if (cb) cb.onclick = () => covDlg(pr.book, pr.ch); }).catch(() => {});
-  b.insertAdjacentHTML('beforeend', '<div id="vil" style="margin-top:18px"><p class="muted small"><span class="spin"></span>Loading the Hebrew/Greek…</p></div>');
+  b.insertAdjacentHTML('beforeend', '<div id="vil" style="margin-top:18px"><p class="muted small"><span class="spin sk-on"></span>Loading the Hebrew/Greek…</p></div>');
   interlinearHTML(ref).then(h => { const e = $('#vil', b); if (e) e.innerHTML = h || ''; }, () => { const e = $('#vil', b); if (e) e.innerHTML = ''; });
   try { const v = await bibleText(ref); vtxt = v.verses.map(x => x.t).join(' ') || v.text || ''; $('#vt', b).innerHTML = verseHTML(v); }
   catch (e) { try { const g = await glossVerse(ref); if (g) { vtxt = g; $('#vt', b).innerHTML = `${esc(g)}<br><span class="small muted">Word-for-word English from the Hebrew/Greek (the World English Bible text needs a connection).</span>`; return; } } catch {}
@@ -541,7 +541,7 @@ async function viewPlace(id, focusDisc) {
   <section class="sec" id="s-ov"><div class="wrap two"><div><p class="lead">${esc(p.sum || '')}</p>
     <dl class="facts"><div><dt>Biblical name</dt><dd>${esc(p.bn || p.n)}</dd></div><div><dt>Modern name</dt><dd>${esc(p.mn || '—')}</dd></div><div><dt>Where it is today</dt><dd>${esc(p.loc || '—')}</dd></div><div><dt>Coordinates</dt><dd>${p.lat.toFixed(4)}° N, ${p.lon.toFixed(4)}° E <span class="small muted">(${esc(PREC[p.pr]?.[0] || '')})</span></dd></div></dl>
     <div class="statrow"><div><b>${(p.v || []).length}</b><span>Bible passages</span></div><div><b>${ds.length}</b><span>Documented discoveries</span></div><div><b>${js.length}</b><span>Journeys through here</span></div></div></div>
-    <aside class="wikibox" id="wikibox"><h3>From Wikipedia</h3><p class="muted small"><span class="spin"></span>Loading summary…</p></aside></div></section>
+    <aside class="wikibox" id="wikibox"><h3>From Wikipedia</h3><p class="muted small"><span class="spin sk-on"></span>Loading summary…</p></aside></div></section>
   <section class="sec" id="s-photos"><div class="wrap"><div class="sh"><div><h2>The place today</h2><p>Real photographs taken at and around the site, from Wikimedia Commons. Each shows its photographer and licence.</p></div></div><div id="gal"><p class="muted"><span class="spin"></span>Finding photographs…</p></div>
     <div class="linkrow"><a class="btn ghost sm" href="${commonsSearchLink(p.n)}" target="_blank" rel="noopener">More on Wikimedia Commons ↗</a><a class="btn ghost sm" href="https://www.mapillary.com/app/?lat=${p.lat}&lng=${p.lon}&z=15" target="_blank" rel="noopener">Street-level imagery (Mapillary) ↗</a><a class="btn ghost sm" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.lat},${p.lon}" target="_blank" rel="noopener">Google Street View ↗</a></div></div></section>
   <section class="sec" id="s-map"><div class="wrap"><div class="sh"><div><h2>Interactive map</h2><p>Switch between map, satellite and terrain views with the layer button. Diamonds mark documented discoveries; green dots are archaeological sites recorded in Wikidata.</p></div></div>
@@ -757,7 +757,7 @@ async function viewSearch() {
 }
 async function viewWiki(title) {
   setNav(''); document.title = `${title} — Just One More Lord`;
-  main.innerHTML = `<section class="phero"><div class="bg" id="pbg"></div><div class="wrap in"><div class="crumbs"><button data-go="search">Search</button> › Live page</div><h1>${esc(title)}</h1><p class="sub" id="wsub"><span class="spin"></span>Loading from Wikipedia…</p></div></section>
+  main.innerHTML = `<section class="phero"><div class="bg" id="pbg"></div><div class="wrap in"><div class="crumbs"><button data-go="search">Search</button> › Live page</div><h1>${esc(title)}</h1><p class="sub" id="wsub"><span class="spin sk-on"></span>Loading from Wikipedia…</p></div></section>
    <section class="sec"><div class="wrap two"><div><p class="notice warn">This page is assembled live from Wikipedia, Wikimedia Commons and Wikidata. It has not been curated, so check claims against the sources.</p><div id="wtext" style="margin-top:14px"></div></div><div><div class="mapbox" id="wmap" style="height:340px"></div><p class="small muted" id="wcoord"></p></div></div></section>
    <section class="sec"><div class="wrap"><h2>Photographs</h2><div id="gal" style="margin-top:14px"></div></div></section>
    <section class="sec"><div class="wrap"><h2>Bible references cited in the article</h2><div id="wrefs" style="margin-top:14px"></div></div></section>`;
@@ -891,7 +891,7 @@ async function viewConcordance() {
     <form class="bigsearch" id="cform" role="search" style="max-width:760px"><label class="sr" for="cq">Search the concordance</label><input id="cq" type="search" placeholder="love, peace, grace, H7965, logos…" value="${esc(q)}" spellcheck="false"><button class="btn" type="submit">Search</button></form>
     <div class="chips">${['love', 'peace', 'grace', 'faith', 'mercy', 'word', 'spirit', 'H7965', 'G26', 'logos'].map(w => `<button class="chip" data-cq="${w}">${w}</button>`).join('')}</div>
     <div class="filters" style="margin-top:18px"><label class="sr" for="clang">Language</label><select id="clang"><option value="">Hebrew and Greek</option><option value="H">Hebrew (Old Testament)</option><option value="G">Greek (New Testament)</option></select><span class="small muted" id="ccount"></span></div>
-    <div id="cres" class="slist"><p class="muted"><span class="spin"></span>Loading the concordance…</p></div></div></section>`;
+    <div id="cres" class="slist"><p class="muted"><span class="spin sk-on"></span>Loading the concordance…</p></div></div></section>`;
   try { await loadConc(); } catch { $('#cres').innerHTML = '<p class="empty">The concordance data could not be loaded.</p>'; return; }
   const run = (submitted) => { const v = $('#cq').value.trim(); try { sessionStorage.setItem('bpt:cq', v); } catch {}
     if (!v) { $('#cres').innerHTML = `<p class="muted">Type a word above. The concordance covers ${conc.keys.length.toLocaleString()} Hebrew and Greek words and every word of the Bible.</p>`; $('#ccount').textContent = ''; return; }
@@ -907,7 +907,7 @@ async function viewConcordance() {
 async function loadOcc(k) { const shard = `occ/${k[0]}-${Math.floor(+k.slice(1) / 250)}.json`; const d = await getLocal(shard); return d[k] || []; }
 async function viewStrong(k) {
   k = k.toUpperCase().replace(/^([HG])0*/, '$1'); setNav('concordance');
-  main.innerHTML = `<section class="band"><div class="wrap"><div class="crumbs"><button data-go="concordance">Concordance</button> › ${esc(k)}</div><div id="sc"><p class="muted"><span class="spin"></span>Loading…</p></div>
+  main.innerHTML = `<section class="band"><div class="wrap"><div class="crumbs"><button data-go="concordance">Concordance</button> › ${esc(k)}</div><div id="sc"><p class="muted"><span class="spin sk-on"></span>Loading…</p></div>
     <h2 style="margin:30px 0 8px">Every occurrence</h2><p class="muted small" id="occnote"></p><div class="filters"><label class="sr" for="obk">Book</label><select id="obk"><option value="">All books</option></select><label class="sr" for="oen">Rendering</label><select id="oen"><option value="">Any translation</option></select></div><div id="occ"></div></div></section>`;
   try { await loadConc(); } catch { $('#sc').innerHTML = '<p class="empty">The concordance data could not be loaded.</p>'; return; }
   const L = lexOf(k); if (!L) { $('#sc').innerHTML = `<p class="empty">${esc(k)} is not a Strong's number in this concordance.</p>`; return; }
@@ -944,7 +944,7 @@ async function interlinearHTML(ref, hl) {
     <p class="small muted">Hebrew and Greek text with transliteration, translation and Strong's numbers: STEPBible.org (Tyndale House, CC BY 4.0). Select a Strong's number for its meaning and every occurrence.</p></div>`;
 }
 async function openInterlinear(ref, hl) {
-  const b = openDlg(`<p class="kicker">Interlinear · World English Bible</p><h2>${esc(ref)}</h2><div class="vtext" id="ivt"><span class="spin"></span>Loading verse text…</div><div id="iil" style="margin-top:16px"><p class="muted"><span class="spin"></span>Loading Hebrew/Greek…</p></div>
+  const b = openDlg(`<p class="kicker">Interlinear · World English Bible</p><h2>${esc(ref)}</h2><div class="vtext" id="ivt"><span class="spin sk-on"></span>Loading verse text…</div><div id="iil" style="margin-top:16px"><p class="muted"><span class="spin sk-on"></span>Loading Hebrew/Greek…</p></div>
     ${verseTools(ref)}`, 'Verse word by word');
   let vtxt = ''; wireVerseTools(b, ref, () => vtxt);
   bibleText(ref).then(v => { vtxt = v.verses.map(x => x.t).join(' ') || v.text || ''; const e = $('#ivt', b); if (e) e.innerHTML = verseHTML(v); }, () => { const e = $('#ivt', b); if (e) e.innerHTML = '<span class="small muted">English text not available right now; the word-by-word translation is below.</span>'; });
@@ -1037,9 +1037,9 @@ function wireVerseTools(box, ref, getText) {
     if (a === 'mem') addMemory(ref, (await getText?.()) || '');
     if (a === 'les') lessonAdd({ k: 'verse', ref, t: (await getText?.()) || '' });
     if (a === 'pic') { if (dlg.open) dlg.close(); go('versepic-' + encodeURIComponent(ref)); }
-    if (a === 'cmt') { const old = $('.cmtbox', box); if (old) { old.remove(); return; } await loadConc(); const pr = parseRef(ref); if (!pr) return; const c = document.createElement('div'); c.className = 'cmtbox'; c.innerHTML = `<div class="linkrow">${commPicker()}</div><div class="cmtin"><p class="small muted"><span class="spin"></span>Loading commentary…</p></div>`; t.after(c);
+    if (a === 'cmt') { const old = $('.cmtbox', box); if (old) { old.remove(); return; } await loadConc(); const pr = parseRef(ref); if (!pr) return; const c = document.createElement('div'); c.className = 'cmtbox'; c.innerHTML = `<div class="linkrow">${commPicker()}</div><div class="cmtin"><p class="small muted"><span class="spin sk-on"></span>Loading commentary…</p></div>`; t.after(c);
       const load = async () => { $('.cmtin', c).innerHTML = await commentaryHTML(pr.book.i, pr.ch, pr.v1); }; $('#commSel', c).onchange = e => { localStorage.setItem('jom:comm', e.target.value); load(); }; load(); }
-    if (a === 'cmp') { const old = $('.cmpbox', box); if (old) { old.remove(); return; } const c = document.createElement('div'); c.className = 'cmpbox'; c.innerHTML = '<p class="muted small"><span class="spin"></span>Loading translations…</p>'; t.after(c); c.innerHTML = await compareHTML(ref); }
+    if (a === 'cmp') { const old = $('.cmpbox', box); if (old) { old.remove(); return; } const c = document.createElement('div'); c.className = 'cmpbox'; c.innerHTML = '<p class="muted small"><span class="spin sk-on"></span>Loading translations…</p>'; t.after(c); c.innerHTML = await compareHTML(ref); }
   };
   const ta = $('[data-note]', box); let tm;
   ta.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { const v = ta.value.trim(); if (v) MY.notes[ref] = { t: v, d: Date.now() }; else delete MY.notes[ref]; saveMy();
@@ -1066,7 +1066,7 @@ async function chapterText(b, ch) {
 }
 async function viewRead(arg) {
   setNav('read');
-  main.innerHTML = `<section class="band"><div class="wrap"><p class="muted"><span class="spin"></span>Opening the Bible…</p></div></section>`;
+  main.innerHTML = `<section class="band"><div class="wrap"><p class="muted"><span class="spin sk-on sk-lg"></span>Opening the Bible…</p></div></section>`;
   try { await loadConc(); } catch { main.innerHTML = `<section class="band"><div class="wrap"><p class="empty">The Bible data could not be loaded.</p></div></section>`; return; }
   const books = conc.starts; let [code, ch, hv] = String(arg || MY.last || 'Jhn.1').split('.');
   let b = conc.byCode[code] || parseRef(String(code).replace(/_/g, ' ') + ' ' + (+ch || 1))?.book || conc.byCode.Jhn;
@@ -1083,7 +1083,7 @@ async function viewRead(arg) {
       <button class="btn ghost sm" id="rws" aria-pressed="${localStorage.getItem('jom:ws') === '1'}">Word study</button>
       <span class="grow"></span><button class="btn ghost sm" ${prev ? `data-go="read-${prev}"` : 'disabled'} aria-label="Previous chapter">←</button><button class="btn ghost sm" ${next ? `data-go="read-${next}"` : 'disabled'} aria-label="Next chapter">→</button></div>
     <div class="readlayout"><article class="reader"><p class="kicker" id="rsrc">World English Bible</p><h1>${esc(b.name)} <span class="neon-txt">${ch}</span></h1>
-      ${writtenLine(b.i)}<p class="covrow"><button class="gtag covtag" id="rcov" aria-label="Who is this chapter written to?">${esc(covenantNote(b, ch)[0])} ⓘ</button>${hardFor(b.code, ch).length ? `<button class="covhard" data-go="hard-verses-${hardFor(b.code, ch)[0].id}">⚠ Scared by a verse here? Read it through grace</button>` : ''}</p><p class="small muted">Tap verses to select them, then highlight, copy or share them on WhatsApp, Facebook or TikTok. Tap <b>Study</b> for the Hebrew or Greek, notes and more.</p>${ttsBar(next)}<div id="rtext"><p class="muted"><span class="spin"></span>Loading the chapter…</p></div>
+      ${writtenLine(b.i)}<p class="covrow"><button class="gtag covtag" id="rcov" aria-label="Who is this chapter written to?">${esc(covenantNote(b, ch)[0])} ⓘ</button>${hardFor(b.code, ch).length ? `<button class="covhard" data-go="hard-verses-${hardFor(b.code, ch)[0].id}">⚠ Scared by a verse here? Read it through grace</button>` : ''}</p><p class="small muted">Tap verses to select them, then highlight, copy or share them on WhatsApp, Facebook or TikTok. Tap <b>Study</b> for the Hebrew or Greek, notes and more.</p>${ttsBar(next)}<div id="rtext"><p class="muted"><span class="spin sk-on sk-lg"></span>Loading the chapter…</p></div>
       <div class="linkrow"><button class="btn ghost sm" ${prev ? `data-go="read-${prev}"` : 'disabled'}>← Previous</button><button class="btn sm" ${next ? `data-go="read-${next}"` : 'disabled'}>Next chapter →</button></div></article>
       <aside class="readside"><details class="gracepanel" open><summary><h2 style="display:inline">Grace lens</h2></summary><div id="rgrace"></div></details><details class="cmtpanel"><summary><h2 style="display:inline">Commentary</h2></summary><div class="linkrow">${commPicker()}</div><div id="rcmt"></div></details><h2>Places in this chapter</h2><div class="mapbox" id="rmap" style="height:320px"></div><div class="chips" id="rplaces"></div></aside></div></div></section>`;
   $('#rgrace').innerHTML = graceHTML(b, ch); fillGraceChapter(); $('#rgl').onclick = () => { const g = $('.gracepanel'); g.open = true; g.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; if (localStorage.getItem('jom:gopen') === '0') $('.gracepanel').open = false; $('.gracepanel').addEventListener('toggle', e => localStorage.setItem('jom:gopen', e.target.open ? '1' : '0'));
@@ -1097,7 +1097,7 @@ async function viewRead(arg) {
   $('#rtext').innerHTML = ct.verses.map(x => `<span class="rverse${MY.verses[ref(x.v)] ? ' saved' : ''}${MY.notes[ref(x.v)] ? ' noted' : ''}" data-ref="${esc(ref(x.v))}" data-hl="${MY.hl[ref(x.v)] || ''}" id="v${x.v}" tabindex="0" role="button"><sup>${x.v}</sup>${esc(x.t)} </span>`).join('');
   Object.assign($('#rtext').dataset, { book: b.name, code: b.code, ch, tr: ct.src === 'gloss' ? '' : String(ct.src).toUpperCase() }); hideSel();
   wireTTS(); track('readCh', `${b.name} ${ch}`);
-  { const det = $('.cmtpanel'); const load = async () => { $('#rcmt').innerHTML = '<p class="small muted"><span class="spin"></span>Loading…</p>'; $('#rcmt').innerHTML = await commentaryHTML(b.i, ch); }; det.addEventListener('toggle', () => { if (det.open && !$('#rcmt').dataset.l) { $('#rcmt').dataset.l = 1; load(); } }); $('#commSel', det).onchange = e => { localStorage.setItem('jom:comm', e.target.value); load(); }; }
+  { const det = $('.cmtpanel'); const load = async () => { $('#rcmt').innerHTML = '<p class="small muted"><span class="spin sk-on"></span>Loading…</p>'; $('#rcmt').innerHTML = await commentaryHTML(b.i, ch); }; det.addEventListener('toggle', () => { if (det.open && !$('#rcmt').dataset.l) { $('#rcmt').dataset.l = 1; load(); } }); $('#commSel', det).onchange = e => { localStorage.setItem('jom:comm', e.target.value); load(); }; }
   if (localStorage.getItem('jom:ws') === '1') { $('#rsrc').textContent = `Word study · ${b.i < 39 ? 'Hebrew' : 'Greek'} with literal English`; $('.ttsbar')?.remove(); $('#rtext').innerHTML = await wordStudyHTML(b, ch); $('#rtext').onclick = null; }
   $('#rtext').onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('rverse')) { e.preventDefault(); openVerse(e.target.dataset.ref); } };
   if (hv) { const els = verseSpanNums(hv).map(n => $('#v' + n)).filter(Boolean); els.forEach(el => el.classList.add('flash')); els[0]?.scrollIntoView({ block: 'center' }); }
@@ -1265,7 +1265,7 @@ function votd() {
 async function homeVotd() {
   const x = votd(); const feat = $('#votdslot') || $('#feat')?.closest('.band'); if (!x || !feat) return;
   feat.insertAdjacentHTML(feat.id === 'votdslot' ? 'afterend' : 'beforebegin', `<section class="band votd"><div class="wrap"><div class="votdcard"><div><p class="kicker">Verse of the day · ${new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}${streak() ? ` <span class="streakchip">🔥 ${streak()}-day streak</span>` : ''}</p>
-    <blockquote class="vtext" id="votdt"><span class="spin"></span>Loading…</blockquote><p class="votdref"><button class="vref" data-verse="${esc(x.ref)}">${esc(x.ref)}</button>${x.ctx ? ` <span class="muted">· ${esc(x.ctx)}</span>` : ''}</p>
+    <blockquote class="vtext" id="votdt"><span class="spin sk-on"></span>Loading…</blockquote><p class="votdref"><button class="vref" data-verse="${esc(x.ref)}">${esc(x.ref)}</button>${x.ctx ? ` <span class="muted">· ${esc(x.ctx)}</span>` : ''}</p>
     <div class="linkrow"><button class="btn sm" data-go="read-${esc(x.at)}">Read the chapter</button>${x.p ? `<button class="btn ghost sm" data-go="place-${x.p.id}">Visit ${esc(x.p.n)} →</button>` : ''}<button class="btn ghost sm" id="votdShare">${ICON.share} Share</button><a class="btn ghost sm" id="votdCal" download="verse-of-the-day.ics">Daily reminder</a></div></div>
     ${x.p ? `<button class="votdph" data-go="place-${x.p.id}" data-wiki="${esc(x.p.wiki || x.p.n)}" aria-label="${esc(x.p.n)}"><div class="ph"><div class="mono">${monogram(x.p.n)}</div></div><span>${esc(x.p.n)}</span></button>` : ''}</div></div></section>`);
   fillCardImages($('.votd'));
@@ -2304,7 +2304,7 @@ async function viewPeople(q) {
   setNav(''); document.title = 'People of the Bible — Just One More Lord';
   main.innerHTML = `<section class="band"><div class="wrap"><div class="sh"><div><p class="kicker">Who's who in the Bible</p><h1>People of the Bible</h1><p>Look up anyone named in the Bible — over 3,000 people. Each profile brings together their family, dates and age, where they were born, lived and died on a map, their journeys, life events, every verse that mentions them and a biography.</p></div></div>
     <form class="bigsearch" id="pform" role="search" style="max-width:640px"><label class="sr" for="pq">Search for a person</label><input id="pq" type="search" placeholder="Try Abraham, Ruth, David, Mary, Paul…" value="${esc(q || '')}" autocomplete="off"><button class="btn" type="submit">Search</button></form>
-    <div id="pres" style="margin-top:18px"><p class="muted"><span class="spin"></span>Loading people…</p></div></div></section>`;
+    <div id="pres" style="margin-top:18px"><p class="muted"><span class="spin sk-on"></span>Loading people…</p></div></div></section>`;
   const idx = await peopleIndex();
   if (!idx.length) { $('#pres').innerHTML = '<p class="empty">The people data is not available yet. It is added automatically the next time the site is published.</p>'; return; }
   const show = v => { const m = personMatches(v, idx); $('#pres').innerHTML = v.trim() ? (m.length ? `<p class="small muted">${m.length >= 30 ? 'Top 30 matches' : m.length + ' match' + (m.length === 1 ? '' : 'es')}</p><div class="rlist">${m.map(prow).join('')}</div>` : '<p class="empty">No one by that name. Try another spelling.</p>')
@@ -2316,7 +2316,7 @@ async function viewPeople(q) {
 }
 const placeByName = n => { const k = normName(n); return PLACES.find(p => [p.n, p.bn, p.mn, ...(p.alt || [])].some(x => normName(x) === k)); };
 async function viewPerson(slug) {
-  setNav(''); main.innerHTML = `<section class="band"><div class="wrap"><p class="muted"><span class="spin"></span>Loading profile…</p></div></section>`;
+  setNav(''); main.innerHTML = `<section class="band"><div class="wrap"><p class="muted"><span class="spin sk-on"></span>Loading profile…</p></div></section>`;
   const d = await personData(slug); if (!d) { main.innerHTML = `<section class="band"><div class="wrap"><h1>Person not found</h1><p><button class="inl" data-go="people">Search the people of the Bible</button></p></div></section>`; return; }
   const name = d.t || d.n; document.title = `${name} — People of the Bible — Just One More Lord`; track('visited', 'person:' + slug);
   const link = x => `<button class="chip" data-go="person-${esc(x[0])}">${esc(x[1])}</button>`;
@@ -2360,7 +2360,7 @@ async function addPeopleAnswers(q) { if (!q || q.length < 2) return; const idx =
 /* ---------- the age of mankind: from Adam to the apostles (traditional Bible chronology) ---------- */
 async function viewChronology() {
   setNav('timeline'); document.title = 'From Adam to today — Just One More Lord';
-  main.innerHTML = `<section class="band"><div class="wrap"><p class="muted"><span class="spin"></span>Loading…</p></div></section>`;
+  main.innerHTML = `<section class="band"><div class="wrap"><p class="muted"><span class="spin sk-on"></span>Loading…</p></div></section>`;
   const idx = await peopleIndex(); const dated = idx.filter(r => r[8] != null && r[9] != null && r[9] > r[8]).sort((a, b) => a[8] - b[8]);
   if (!dated.length) { main.innerHTML = `<section class="band"><div class="wrap"><p class="empty">The people data is not available yet.</p></div></section>`; return; }
   const adam = dated.find(r => r[1] === 'Adam') || dated[0]; const creation = adam[8], nowY = new Date().getFullYear(), sinceCreation = nowY - creation - (creation < 0 ? 1 : 0);
@@ -2639,7 +2639,7 @@ async function viewGroups(id) {
   setNav('community'); document.title = 'Church groups — Just One More Lord';
   if (!sbOn()) { main.innerHTML = `<section class="band"><div class="wrap quizwrap"><h1>Church groups</h1><p class="lead">Groups need accounts to be switched on.</p></div></section>`; return; }
   if (!signedIn()) { main.innerHTML = `<section class="band"><div class="wrap quizwrap"><p class="kicker">Church groups</p><h1>Read and pray together</h1><p class="lead">Create a group for your church, cell group, youth or family. Members join with a code, read the same plan, see each other's progress and share prayer requests.</p><div class="linkrow"><button class="btn" data-go="profile">Sign in or create a free account</button></div></div></section>`; return; }
-  main.innerHTML = `<section class="band"><div class="wrap"><p class="muted"><span class="spin"></span>Loading your groups…</p></div></section>`;
+  main.innerHTML = `<section class="band"><div class="wrap"><p class="muted"><span class="spin sk-on"></span>Loading your groups…</p></div></section>`;
   try { await groupReport(); const gs = await myGroups();
     if (id) { const g = gs.find(x => x.group_id === id)?.groups; if (!g) { go('groups'); return; }
       const [mem, prs] = await Promise.all([sbFetch(`/rest/v1/group_members?group_id=eq.${id}&select=user_id,name,role,stats,updated_at`), sbFetch(`/rest/v1/group_prayers?group_id=eq.${id}&select=id,name,text,created_at,user_id&order=created_at.desc&limit=50`)]);
@@ -3057,7 +3057,7 @@ async function viewParallel(arg) {
   main.innerHTML = `<section class="band"><div class="wrap"><p class="kicker">Parallel Bible</p><h1>${esc(b.name)} <span class="neon-txt">${ch}</span> side by side</h1>
     <div class="readbar"><select id="pbk" aria-label="Book">${books.map(x => `<option value="${x.code}"${x.code === b.code ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select><select id="pch" aria-label="Chapter">${b.counts.map((_, i) => `<option${i + 1 === ch ? ' selected' : ''}>${i + 1}</option>`).join('')}</select>${[0, 1, 2].map(sel).join('')}
       <span class="grow"></span><button class="btn ghost sm" ${prev ? `data-go="parallel-${prev}"` : 'disabled'} aria-label="Previous chapter">←</button><button class="btn ghost sm" ${next ? `data-go="parallel-${next}"` : 'disabled'} aria-label="Next chapter">→</button><button class="btn ghost sm" data-go="read-${b.code}.${ch}">Single</button></div>
-    <div id="ptext"><p class="muted"><span class="spin"></span>Loading translations…</p></div></div></section>`;
+    <div id="ptext"><p class="muted"><span class="spin sk-on"></span>Loading translations…</p></div></div></section>`;
   $('#pbk').onchange = e => go(`parallel-${e.target.value}.1`); $('#pch').onchange = e => go(`parallel-${b.code}.${e.target.value}`);
   $$('[data-pt]').forEach(x => x.onchange = () => { const a = $$('[data-pt]').map(y => y.value).filter(Boolean); localStorage.setItem('jom:par', JSON.stringify([...new Set(a)])); viewParallel(`${b.code}.${ch}`); });
   const cols = []; for (const t of tr) { try { const v = await bibleText(`${b.name} ${ch}`, t); cols.push([t, Object.fromEntries(v.verses.map(x => [x.v, x.t]))]); } catch { cols.push([t, null]); } }
@@ -3172,7 +3172,7 @@ async function viewFriends() {
     <div class="commgrid"><div class="panel"><h2>Add a friend</h2><form class="filters" id="faf"><input id="fcode" maxlength="6" placeholder="Their 6-letter code" style="flex:1;text-transform:uppercase" aria-label="Friend code"><button class="btn sm">Add</button></form>
       <p class="small muted">Your code: <b class="fcode">${esc(pr.code || '— open your profile once')}</b> <button class="inl" id="fshare">Share my invite link</button></p></div>
       <div class="panel"><h2>Your status</h2><div class="linkrow">${avatarHTML(pr.avatar, pr.name || MY.name, 44, pr.online !== false)}<span>${pr.online !== false ? 'Friends can see when you are online.' : 'You are hidden (offline to friends).'}</span></div><div class="linkrow"><button class="btn ghost sm" data-go="profile">Change photo or status</button></div></div></div>
-    <div id="flist"><p class="muted"><span class="spin"></span>Loading friends…</p></div></div></section>`;
+    <div id="flist"><p class="muted"><span class="spin sk-on"></span>Loading friends…</p></div></div></section>`;
   $('#fshare').onclick = () => go('invite');
   $('#faf').onsubmit = async e => { e.preventDefault(); const c = $('#fcode').value.trim(); if (c.length < 6) return; try { const n = await rpc('add_friend', { p_code: c }); toast(`You and ${n} are now friends 🎉`); $('#fcode').value = ''; load(); } catch (er) { toast(needSQL(er)); } };
   const load = async () => { if (!$('#flist')) { clearInterval(friendsTimer); return; } let rows; try { rows = await rpc('my_friends'); } catch (er) { $('#flist').innerHTML = `<p class="empty">${esc(needSQL(er))}</p>`; clearInterval(friendsTimer); return; }
@@ -3193,7 +3193,7 @@ async function viewTestimonies() {
   main.innerHTML = `<section class="band"><div class="wrap"><p class="kicker">What God has done</p><h1>Testimonies</h1><p class="lead">"They overcame him by the blood of the Lamb and by the word of their testimony" (Revelation 12:11). Share answered prayers, healings and God's goodness.</p>
     <div class="linkrow"><button class="btn ghost sm" data-go="stories">🙌 Healing testimonies from Andrew Wommack Ministries</button></div>
     ${signedIn() ? `<form class="panel authform" id="tf"><label>What kind?<select id="tk">${['answered prayer', 'healing', 'salvation', 'provision', 'other'].map(k => `<option>${k}</option>`).join('')}</select></label><label>Your testimony<textarea id="tt" rows="4" minlength="10" maxlength="1200" required placeholder="Share what God did…"></textarea></label><button class="btn">Share testimony</button><p class="small muted">Shown with your name and photo. Please keep other people's private details out.</p></form>` : '<div class="linkrow"><button class="btn" data-go="profile">Sign in to share yours</button></div>'}
-    <div class="chips" id="tfilt"><button class="chip on" data-k="">All</button>${['answered prayer', 'healing', 'salvation', 'provision'].map(k => `<button class="chip" data-k="${k}">${k}</button>`).join('')}</div><div id="tlist"><p class="muted"><span class="spin"></span>Loading…</p></div></div></section>`;
+    <div class="chips" id="tfilt"><button class="chip on" data-k="">All</button>${['answered prayer', 'healing', 'salvation', 'provision'].map(k => `<button class="chip" data-k="${k}">${k}</button>`).join('')}</div><div id="tlist"><p class="muted"><span class="spin sk-on"></span>Loading…</p></div></div></section>`;
   let kind = '';
   const load = async () => { try { const rows = await sbFetch(`/rest/v1/testimonies?select=id,user_id,name,avatar_url,kind,text,created_at&order=created_at.desc&limit=100${kind ? '&kind=eq.' + encodeURIComponent(kind) : ''}`, {}, signedIn());
       $('#tlist').innerHTML = rows.length ? rows.map(t => `<article class="tcard">${avatarHTML(t.avatar_url, t.name, 42)}<div><p class="kicker">${esc(t.kind)} · ${new Date(t.created_at).toLocaleDateString()}</p><p>${esc(t.text)}</p><span class="small muted">— ${esc(t.name || 'A believer')}</span>
@@ -3210,7 +3210,7 @@ async function viewTestimonies() {
 async function viewChurches() {
   setNav('community'); document.title = 'Church finder — Just One More Lord'; if (!sbOn()) return signInFirst('Church finder');
   main.innerHTML = `<section class="band"><div class="wrap"><p class="kicker">Find a home church</p><h1>Grace church finder</h1><p class="lead">Churches that preach the finished work of Jesus and the love of God, added by members of the app.</p>
-    <div class="mapbox" id="chmap" style="height:380px"></div><div class="linkrow"><button class="btn sm" id="chnear">📍 Sort by nearest to me</button><input id="chq" type="search" placeholder="Filter by name or city" style="flex:1;min-width:160px" aria-label="Filter churches"></div><div class="rlist" id="chlist"><p class="muted"><span class="spin"></span>Loading…</p></div>
+    <div class="mapbox" id="chmap" style="height:380px"></div><div class="linkrow"><button class="btn sm" id="chnear">📍 Sort by nearest to me</button><input id="chq" type="search" placeholder="Filter by name or city" style="flex:1;min-width:160px" aria-label="Filter churches"></div><div class="rlist" id="chlist"><p class="muted"><span class="spin sk-on"></span>Loading…</p></div>
     ${signedIn() ? `<details class="panel" style="margin-top:18px"><summary><h2 style="display:inline">Add a church</h2></summary><form class="authform" id="chf"><label>Church name<input id="cn" required maxlength="100"></label><label>Street address or area (to find it on the map)<input id="ca" required maxlength="160" placeholder="e.g. 1 Wincanton Way, Umhlanga"></label><label>Website (optional)<input id="cw" type="url" maxlength="200"></label><label>About (optional)<textarea id="cab" rows="2" maxlength="400" placeholder="Pastors, service times…"></textarea></label><button class="btn">Find on map and add</button><p class="small" id="chmsg"></p></form></details>` : '<div class="linkrow"><button class="btn ghost" data-go="profile">Sign in to add your church</button></div>'}
     <p class="small muted">Locations found with OpenStreetMap Nominatim. Report anything that is not a church and it will be hidden.</p></div></section>`;
   let rows = [], me = null;
@@ -3230,7 +3230,7 @@ async function viewChurches() {
 }
 async function viewPartner() {
   setNav('community'); document.title = 'Prayer partner — Just One More Lord'; if (!sbOn() || !signedIn()) return signInFirst('Prayer partner');
-  main.innerHTML = `<section class="band"><div class="wrap quizwrap"><p class="kicker">Pray for one another (James 5:16)</p><h1>Prayer partner</h1><p class="lead">Each week you are paired with another believer using the app. You each see the other's prayer focus and pray for them during the week.</p><div id="ppbox"><p class="muted"><span class="spin"></span>Loading…</p></div></div></section>`;
+  main.innerHTML = `<section class="band"><div class="wrap quizwrap"><p class="kicker">Pray for one another (James 5:16)</p><h1>Prayer partner</h1><p class="lead">Each week you are paired with another believer using the app. You each see the other's prayer focus and pray for them during the week.</p><div id="ppbox"><p class="muted"><span class="spin sk-on"></span>Loading…</p></div></div></section>`;
   const show = async join => { try { const r = (await rpc('prayer_partner', { p_join: !!join }))?.[0] || {};
       $('#ppbox').innerHTML = r.id ? `<div class="panel ppcard">${avatarHTML(r.avatar_url, r.name, 80)}<div><p class="kicker">This week's partner</p><h2>${esc(r.name)}</h2><p>${r.prayer_focus ? '🙏 ' + esc(r.prayer_focus) : '<span class="muted">They have not shared a prayer focus yet — pray for God\'s love and peace over them.</span>'}</p></div></div>
           <div class="panel"><h2>Your prayer focus</h2><p class="small muted">${AUTH.profile?.focus ? esc(AUTH.profile.focus) : 'You have not shared one yet.'}</p><button class="btn ghost sm" data-go="profile">Change it</button></div><p class="small muted">A new partner is matched each Monday.</p>`
@@ -3246,7 +3246,7 @@ async function viewLive(gid) {
   document.title = `Live reading · ${ref} — Just One More Lord`;
   main.innerHTML = `<section class="band"><div class="wrap"><div class="crumbs"><button data-go="group-${gid}">Back to the group</button> › Live reading</div><h1>📖 Live reading <span class="neon-txt">${esc(ref)}</span></h1>
     <div class="readbar"><select id="lbk" aria-label="Book">${conc.starts.map(x => `<option value="${x.code}"${x.code === b.code ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select><select id="lch" aria-label="Chapter">${b.counts.map((_, i) => `<option${i + 1 === c ? ' selected' : ''}>${i + 1}</option>`).join('')}</select><button class="btn ghost sm" id="lshare">${ICON.share} Invite the group</button></div>
-    <div class="livegrid"><article class="reader" id="ltext"><p class="muted"><span class="spin"></span>Loading…</p></article>
+    <div class="livegrid"><article class="reader" id="ltext"><p class="muted"><span class="spin sk-on"></span>Loading…</p></article>
       <aside class="panel livechat"><h2>Group chat</h2><div id="lmsgs" aria-live="polite"></div><form class="filters" id="lf"><input id="lin" maxlength="400" placeholder="Share a thought on ${esc(ref)}…" style="flex:1" aria-label="Message"><button class="btn sm">Send</button></form><p class="small muted">Tap a verse to quote it. Messages refresh every few seconds.</p></aside></div></div></section>`;
   const setCh = (k, n) => { sessionStorage.setItem('jom:live:' + gid, `${k}.${n}`); viewLive(gid); };
   $('#lbk').onchange = e => setCh(e.target.value, 1); $('#lch').onchange = e => setCh(b.code, e.target.value);
@@ -4236,7 +4236,7 @@ async function viewMembers() {
     <p class="lead">Find people who have joined the app and add them as friends. Friends can pray for each other and see each other's shared highlights and notes.</p>
     ${pr.public !== false ? '' : `<div class="panel helpcta"><b>You are hidden from this list.</b><span>Show yourself so other members can find you and add you as a friend.</span><button class="btn sm" id="mshow">Show me in the list</button></div>`}
     <form class="bigsearch" id="msf" role="search"><label class="sr" for="msq">Search members</label><input id="msq" type="search" placeholder="Search by name or church…"><button class="btn" type="submit">Search</button></form>
-    <div id="mlist"><p class="muted"><span class="spin"></span>Loading…</p></div>
+    <div id="mlist"><p class="muted"><span class="spin sk-on"></span>Loading…</p></div>
     <div class="linkrow" style="margin-top:16px"><button class="btn ghost" data-go="friends">My friends</button><button class="btn ghost" id="minv">${ICON.share} Invite someone new</button></div></div></section>`;
   $('#mshow') && ($('#mshow').onclick = async () => { try { await setMyFlags({ public: true }); toast('You are now in the members list'); viewMembers(); } catch (er) { toast(needSQL(er)); } });
   $('#minv').onclick = () => go('invite');
@@ -4278,7 +4278,7 @@ async function viewMessages() {
   main.innerHTML = `<section class="band"><div class="wrap quizwrap"><p class="kicker">Hebrews 3:13 · encourage one another every day</p><h1>Messages</h1>
     <p class="small muted">Private messages with your friends. Send a word of encouragement, a prayer or a verse.</p>
     <div class="linkrow"><button class="btn" id="mnew">✏️ New message</button><button class="btn ghost" data-go="invite">🔗 Invite friends</button></div>
-    <div id="mchats" style="margin-top:14px"><p class="muted"><span class="spin"></span>Loading…</p></div></div></section>`;
+    <div id="mchats" style="margin-top:14px"><p class="muted"><span class="spin sk-on"></span>Loading…</p></div></div></section>`;
   $('#mnew').onclick = () => pickFriend('Who do you want to message?', f => go('chat-' + f.id));
   let rows; try { rows = await rpc('my_chats'); } catch (e) { $('#mchats').innerHTML = `<p class="empty">${esc(needMsgSQL(e))}</p>`; return; }
   let tu = 0; try { tu = (await rpc('my_help_unread')) || 0; } catch {}
@@ -4302,7 +4302,7 @@ async function viewChat(other) {
   main.innerHTML = `<section class="band chatband"><div class="wrap quizwrap chatwrap">
     <div class="chathead"><button class="btn ghost sm" data-go="messages" aria-label="Back to messages">←</button><button class="uopen" data-go="user-${other}" aria-label="Open ${esc(info.name)}'s profile">${avatarHTML(info.avatar_url, info.name, 44, info.last_seen ? isOnline(info.last_seen) : null)}</button><div class="grow uopen" data-go="user-${other}" role="link" tabindex="0"><b>${esc(info.name)}${adminTag(other)}</b><small>${esc(info.last_seen ? lastOnlineTxt(info.last_seen) : 'Tap to see their profile')}</small></div>
       <details class="chatmenu"><summary class="btn ghost sm" aria-label="More options">⋯</summary><div class="panel"><button class="inl" id="cblk">${blocked ? 'Unblock' : 'Block'} ${esc(info.name)}</button><button class="inl" id="chide">Clear this chat on my phone</button>${isFriend ? `<button class="inl" data-go="friend-notes-${other}">📖 Their shared notes</button>` : ''}</div></details></div>
-    <div id="cmsgs" class="cmsgs" aria-live="polite"><p class="muted"><span class="spin"></span>Loading…</p></div>
+    <div id="cmsgs" class="cmsgs" aria-live="polite"><p class="muted"><span class="spin sk-on"></span>Loading…</p></div>
     ${blocked ? `<p class="notice">You blocked ${esc(info.name)}. Unblock them in the ⋯ menu to message again.</p>` : !isFriend ? `<p class="notice">You are not friends any more, so you cannot send messages. Ask them for their invite link or friend code to connect again.</p>` : `
     <form class="composer" id="cform"><div class="cverse" id="cverse" hidden><span>📖 <b id="cvref"></b></span><button type="button" class="inl" id="cvx" aria-label="Remove verse">×</button></div>
       <div class="crow"><button type="button" class="btn ghost sm" id="cvbtn" title="Add a verse" aria-label="Add a verse">📖</button><label class="sr" for="ctext">Message</label><textarea id="ctext" rows="1" maxlength="2000" placeholder="Write a message…"></textarea><button class="btn sm" id="csend" aria-label="Send">➤</button></div></form>`}
@@ -4343,7 +4343,7 @@ async function viewChat(other) {
 /* choose a friend (used by "New message" and the share bar's "Friend" button) */
 async function pickFriend(title, cb) {
   if (!sbOn() || !signedIn()) { toast('Sign in first to message friends'); go('profile'); return; }
-  const b = openDlg(`<h2>${esc(title)}</h2><div id="pfl"><p class="muted"><span class="spin"></span>Loading friends…</p></div>`, 'Choose a friend');
+  const b = openDlg(`<h2>${esc(title)}</h2><div id="pfl"><p class="muted"><span class="spin sk-on"></span>Loading friends…</p></div>`, 'Choose a friend');
   let rows; try { rows = (await rpc('my_friends')).filter(r => r.status === 'accepted').sort((a, c) => String(a.name).localeCompare(String(c.name))); } catch (e) { $('#pfl', b).innerHTML = `<p class="empty">${esc(needSQL(e))}</p>`; return; }
   $('#pfl', b).innerHTML = rows.length ? `<input id="pfq" type="search" placeholder="Search friends…" aria-label="Search friends" style="width:100%;margin-bottom:10px"><div class="rlist" id="pfr">${rows.map(r => `<button class="ritem fr" data-pf="${r.id}" data-n="${esc(String(r.name).toLowerCase())}">${avatarHTML(r.avatar_url, r.name, 42, r.last_seen ? isOnline(r.last_seen) : null)}<div><b>${esc(r.name)}${adminTag(r.id)}</b><span>${esc(r.church || (r.last_seen ? agoTxt(r.last_seen) : 'Friend'))}</span></div></button>`).join('')}</div>`
     : `<p class="empty">You have no friends in the app yet.</p><button class="btn" data-go="invite">🔗 Invite friends</button>`;
@@ -4378,7 +4378,7 @@ function lastOnlineTxt(t, hides) {
 async function viewUser(id) {
   setNav('community'); if (!sbOn() || !signedIn()) return signInFirst('Profiles');
   if (!/^[0-9a-f-]{36}$/i.test(id)) return go('friends');
-  main.innerHTML = `<section class="band"><div class="wrap quizwrap"><p class="muted"><span class="spin"></span>Opening profile…</p></div></section>`;
+  main.innerHTML = `<section class="band"><div class="wrap quizwrap"><p class="muted"><span class="spin sk-on"></span>Opening profile…</p></div></section>`;
   let u; try { u = await rpc('member_profile', { p_id: id }); } catch (e) { main.innerHTML = `<section class="band"><div class="wrap quizwrap"><p class="empty">${esc(needMsgSQL(e))}</p></div></section>`; return; }
   if (!u) { main.innerHTML = `<section class="band"><div class="wrap quizwrap"><h1>Profile not available</h1><p class="lead">Profiles are private: you can only see the profiles of your friends.</p><button class="btn" data-go="invite">🔗 Invite friends</button></div></section>`; return; }
   document.title = `${u.name} — Just One More Lord`;
@@ -4515,7 +4515,7 @@ async function viewTeam() {
   document.body.classList.add('chatmode'); window.addEventListener('hashchange', () => document.body.classList.remove('chatmode'), { once: true });
   main.innerHTML = `<section class="band chatband"><div class="wrap quizwrap chatwrap">
     <div class="chathead"><button class="btn ghost sm" data-go="messages" aria-label="Back to messages">←</button>${teamAv(44)}<div class="grow"><b>${TEAM} <span class="admintag">✔ Official</span></b><small>We pray for you and reply personally</small></div></div>
-    <div id="tmsgs" class="cmsgs"><p class="muted"><span class="spin"></span>Loading…</p></div>
+    <div id="tmsgs" class="cmsgs"><p class="muted"><span class="spin sk-on"></span>Loading…</p></div>
     <form class="composer" id="tform" hidden><div class="crow"><label class="sr" for="ttext">Message</label><textarea id="ttext" rows="1" maxlength="2000" placeholder="Write to the ministry team…"></textarea><button class="btn sm" id="tsend" aria-label="Send">➤</button></div></form></div></section>`;
   let threads = [];
   const draw = () => { const box = $('#tmsgs'); if (!box) return;
@@ -4555,7 +4555,7 @@ async function adminHelpThread(art, m) {
 
 async function viewFriendNotes(id) {
   setNav('community'); document.title = 'Friend\'s notes — Just One More Lord'; if (!sbOn() || !signedIn()) return signInFirst('friends\' notes');
-  main.innerHTML = `<section class="band"><div class="wrap quizwrap"><div class="crumbs"><button data-go="friends">Friends</button> › Notes</div><div id="fnb"><p class="muted"><span class="spin"></span>Loading…</p></div></div></section>`;
+  main.innerHTML = `<section class="band"><div class="wrap quizwrap"><div class="crumbs"><button data-go="friends">Friends</button> › Notes</div><div id="fnb"><p class="muted"><span class="spin sk-on"></span>Loading…</p></div></div></section>`;
   let L; try { L = await rpc('friend_library', { p_friend: id }); } catch (er) { $('#fnb').innerHTML = `<p class="empty">${esc(needSQL(er))}</p>`; return; }
   if (!L) { $('#fnb').innerHTML = '<h1>Notes</h1><p class="empty">You can only see the notes of your accepted friends.</p><button class="btn" data-go="friends">My friends</button>'; return; }
   document.title = `${L.name}'s notes — Just One More Lord`;
