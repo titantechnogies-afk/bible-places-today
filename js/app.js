@@ -436,15 +436,45 @@ async function heroCrossImage() {
 }
 async function viewHome() {
   setNav('home'); document.title = 'Just One More Lord — Explore the world of the Bible';
-  const feat = ['jerusalem','bethlehem','nazareth','capernaum','sea-of-galilee','jericho','ephesus','babylon'].map(id => byId[id]);
+  const feat = ['jerusalem','bethlehem','capernaum','sea-of-galilee'].map(id => byId[id]).filter(Boolean);
   main.innerHTML = `
   <section class="hero"><div class="bg">${heroSVG()}</div><div class="credit" id="heroCredit" hidden></div>
     <div class="wrap in"><p class="kicker eyebrow">Just One More Lord</p><img class="herologo" src="img/logo.png" alt="Just One More Lord" width="475" height="597"><h1>Explore the world of <span class="neon-txt">the Bible.</span></h1><div class="orn" aria-hidden="true"><span></span><svg viewBox="0 0 24 24"><path d="M12 3v18M6 9h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span></span></div>
     <p class="lede">A grace-based Bible app: the finished work of Jesus and the love of God, with the places, the evidence and the original words of Scripture.</p>
     <form class="bigsearch" id="bigSearch" role="search"><label class="sr" for="bq">Search for a Bible place</label><input id="bq" type="search" placeholder="Try Capernaum, Ninevah, Sinai, Ephesus…" spellcheck="false"><button class="btn" type="submit">Search</button></form>
     <div class="chips">${['Jerusalem','Bethlehem','Sea of Galilee','Mount Sinai','Golgotha','Corinth','Nineveh'].map(n => `<button class="chip" data-go="place-${PLACES.find(p => p.n.startsWith(n)).id}">${esc(n)}</button>`).join('')}</div></div></section>
+  ${homeQuick()}
+  <div id="votdslot"></div>
   ${graceHomeBand()}
   ${loveHomeBand()}
+  <section class="band"><div class="wrap"><div class="sh"><div><h2>Explore the Bible lands</h2><p>Photographs of each place today, maps, the verses, archaeology and journeys.</p></div><button class="btn" data-go="explore">Explore all places →</button></div>
+    <div class="grid" id="feat">${feat.map(placeCard).join('')}</div>
+    <div class="linkrow" style="margin-top:14px"><button class="btn ghost sm" data-go="atlas">🧭 Atlas</button><button class="btn ghost sm" data-go="journeys">🐪 Journeys</button><button class="btn ghost sm" data-go="discoveries">🏺 Discoveries</button><button class="btn ghost sm" data-go="timeline">⏳ Timeline</button></div></div></section>
+  <section class="band homeall"><div class="wrap"><button class="homeallbtn" data-menu="1"><span aria-hidden="true">☰</span><span><b>Everything in the app</b><span>Over 80 tools: Bible study, grace teaching, sharing, kids, places and more.</span></span><span aria-hidden="true">→</span></button></div></section>`;
+  $('#bigSearch').onsubmit = e => { e.preventDefault(); doSearch($('#bq').value); };
+  attachSuggest($('#bq'));
+  fillCardImages($('#feat'));
+  const hb = $('.hero .bg'), im = await heroCrossImage();
+  if (im && hb) { const img = new Image(); img.alt = im.local ? 'Jesus walking ahead of his flock of sheep across a sunlit field' : 'The cross'; img.onload = () => { img.classList.add('on'); $('.hero .bg svg')?.remove(); }; img.src = im.src; hb.prepend(img); hb.style.setProperty('--hero-img', `url("${im.src}")`);
+    const c = $('#heroCredit'); c.hidden = false; c.innerHTML = im.local ? esc(HERO_CREDIT) : 'Photo: ' + credit(im); }
+}
+/* quick shortcuts under the hero: continue reading first */
+function homeQuick() {
+  let last = ''; try { last = MY.last || ''; } catch {}
+  const [lc, lch] = String(last).split('.'); const bn = lc && conc.byCode?.[lc]?.name;
+  if (lc && !bn) loadConc().then(() => { const el = $('#qcont'), nm = conc.byCode?.[lc]?.name; if (el && nm) el.lastChild.textContent = `Continue ${nm} ${lch}`; }).catch(() => {});
+  const Q = [[last ? 'read-' + last : 'read', '📖', last ? `Continue ${bn ? bn + ' ' + lch : 'reading'}` : 'Read the Bible'], ['plans', '📅', 'Reading plans'], ['grace-minute', '✝️', 'Grace minute'], ['prayer', '🙏', 'Prayer'],
+    ['teachings', '🎥', 'Teachings'], ['hard-verses', '🛡', 'Scary verses'], ['explore', '🗺️', 'Bible places'], ['library', '⭐', 'Saved']];
+  return `<section class="band quickband"><div class="wrap"><div class="quickgrid">${Q.map(([g, ic, l], i) => `<button data-go="${g}"${i ? '' : ' id="qcont"'}><span aria-hidden="true">${ic}</span>${esc(l)}</button>`).join('')}</div></div></section>`;
+}
+/* the places, archaeology and journeys (moved off the home screen so it stays short) */
+async function viewExplore() {
+  setNav('atlas'); document.title = 'Explore the Bible lands — Just One More Lord';
+  const feat = ['jerusalem','bethlehem','nazareth','capernaum','sea-of-galilee','jericho','ephesus','babylon'].map(id => byId[id]).filter(Boolean);
+  main.innerHTML = `<section class="band"><div class="wrap"><p class="kicker">Explore the places · discover the evidence</p><h1>The Bible <span class="neon-txt">lands</span></h1>
+    <p class="lead">What each place looks like today, where it is, what archaeologists found there and how it connects to Scripture.</p>
+    <form class="bigsearch" id="bigSearch" role="search"><label class="sr" for="bq">Search for a Bible place</label><input id="bq" type="search" placeholder="Try Capernaum, Ninevah, Sinai, Ephesus…" spellcheck="false"><button class="btn" type="submit">Search</button></form>
+    <div class="linkrow" style="margin-top:12px"><button class="btn ghost sm" data-go="atlas">🧭 Atlas</button><button class="btn ghost sm" data-go="places">🌍 All 1,300 places</button><button class="btn ghost sm" data-go="near">📍 Near me</button><button class="btn ghost sm" data-go="people">👥 People</button><button class="btn ghost sm" data-go="kingdoms">🗺 Kingdoms</button><button class="btn ghost sm" data-go="museums">🏛 Museums</button></div></div></section>
   <section class="band"><div class="wrap"><div class="sh"><div><h2>Featured places</h2><p>Each page brings together photographs of the site today, an interactive map, the Bible passages, documented discoveries, a timeline and sources.</p></div><button class="btn ghost" data-go="atlas">Open the atlas</button></div>
     <div class="grid" id="feat">${feat.map(placeCard).join('')}</div></div></section>
   <section class="band" style="background:var(--bg2)"><div class="wrap"><div class="sh"><div><h2>How the evidence is graded</h2><p>Every archaeological entry carries one of five labels, so you can see at a glance what a find shows and what remains debated. Archaeology is kept separate from theological interpretation.</p></div><button class="btn ghost" data-go="discoveries">Browse ${DISCS.length} discoveries</button></div>
@@ -456,16 +486,16 @@ async function viewHome() {
   <section class="band"><div class="wrap"><div class="sh"><div><h2>Browse all ${PLACES.length} places</h2><p>Cities, mountains, seas, regions and journey stops — or search above for any of the 1,300+ places named in the Bible.</p></div></div>
     <div class="chips" id="cats" role="group" aria-label="Filter places">${CATS.map(([k, l], i) => `<button class="chip" data-cat="${k}" aria-pressed="${i === 0}">${esc(l)}</button>`).join('')}</div>
     <div class="grid" id="allp" style="margin-top:18px"></div></div></section>`;
-  const allp = $('#allp');
-  const showCat = c => { const list = PLACES.filter(p => c === 'all' || (p.cat || []).includes(c)); allp.innerHTML = list.map(placeCard).join(''); fillCardImages(allp); };
+  const allp = $('#allp'); let cur = 'all', shown = 24;
+  const showCat = (c, n = 24) => { cur = c; shown = n; const list = PLACES.filter(p => c === 'all' || (p.cat || []).includes(c)); allp.innerHTML = list.slice(0, n).map(placeCard).join(''); fillCardImages(allp);
+    $('#allmore').hidden = list.length <= n; $('#allmore').textContent = `Show more places (${list.length - n} more)`; };
+  allp.insertAdjacentHTML('afterend', '<div class="linkrow" style="margin-top:16px;justify-content:center"><button class="btn ghost" id="allmore">Show more</button></div>');
+  $('#allmore').onclick = () => showCat(cur, shown + 24);
   $('#cats').onclick = e => { const b = e.target.closest('[data-cat]'); if (!b) return; $$('#cats .chip').forEach(x => x.setAttribute('aria-pressed', x === b)); showCat(b.dataset.cat); };
   showCat('all');
   $('#bigSearch').onsubmit = e => { e.preventDefault(); doSearch($('#bq').value); };
   attachSuggest($('#bq'));
   fillCardImages($('#feat'));
-  const hb = $('.hero .bg'), im = await heroCrossImage();
-  if (im && hb) { const img = new Image(); img.alt = im.local ? 'Jesus walking ahead of his flock of sheep across a sunlit field' : 'The cross'; img.onload = () => { img.classList.add('on'); $('.hero .bg svg')?.remove(); }; img.src = im.src; hb.prepend(img); hb.style.setProperty('--hero-img', `url("${im.src}")`);
-    const c = $('#heroCredit'); c.hidden = false; c.innerHTML = im.local ? esc(HERO_CREDIT) : 'Photo: ' + credit(im); }
 }
 function journeyCard(j) {
   const pts = j.stops.map(s => byId[s[0]]).filter(Boolean);
@@ -1198,8 +1228,8 @@ const ALLV = PLACES.flatMap(p => (p.v || []).filter(v => /:\d/.test(v[0])).map(v
 function dayIndex() { const d = new Date(); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 0, 1)) / 864e5); }
 function votd() { const n = ALLV.length; if (!n) return null; let i = ((dayIndex() * 7919) % n + n) % n; return ALLV[i]; }
 async function homeVotd() {
-  const x = votd(); const feat = $('#feat')?.closest('.band'); if (!x || !feat) return;
-  feat.insertAdjacentHTML('beforebegin', `<section class="band votd"><div class="wrap"><div class="votdcard"><div><p class="kicker">Verse of the day · ${new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}${streak() ? ` <span class="streakchip">🔥 ${streak()}-day streak</span>` : ''}</p>
+  const x = votd(); const feat = $('#votdslot') || $('#feat')?.closest('.band'); if (!x || !feat) return;
+  feat.insertAdjacentHTML(feat.id === 'votdslot' ? 'afterend' : 'beforebegin', `<section class="band votd"><div class="wrap"><div class="votdcard"><div><p class="kicker">Verse of the day · ${new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}${streak() ? ` <span class="streakchip">🔥 ${streak()}-day streak</span>` : ''}</p>
     <blockquote class="vtext" id="votdt"><span class="spin"></span>Loading…</blockquote><p class="votdref"><button class="vref" data-verse="${esc(x.ref)}">${esc(x.ref)}</button> <span class="muted">· ${esc(x.ctx)}</span></p>
     <div class="linkrow"><button class="btn sm" data-go="place-${x.p.id}">Visit ${esc(x.p.n)} →</button><button class="btn ghost sm" data-go="read-${esc(readHash(x.ref))}">Read the chapter</button><button class="btn ghost sm" id="votdShare">${ICON.share} Share</button><a class="btn ghost sm" id="votdCal" download="verse-of-the-day.ics">Daily reminder</a></div></div>
     <button class="votdph" data-go="place-${x.p.id}" data-wiki="${esc(x.p.wiki || x.p.n)}" aria-label="${esc(x.p.n)}"><div class="ph"><div class="mono">${monogram(x.p.n)}</div></div><span>${esc(x.p.n)}</span></button></div></div></section>`);
@@ -1471,13 +1501,12 @@ async function viewFly(id) {
 }
 
 /* ---------- explore-more tiles on home ---------- */
-function homeMore() {
-  const host = $('#feat')?.closest('.band'); if (!host || $('.moretiles')) return;
+function appTiles() {
   const T = [['read', 'Read the Bible', 'Every chapter, with its places on a map and the Hebrew & Greek behind each verse.'], ['timeline', 'Bible timeline', 'Empires, kings, prophets and events from Abraham to Revelation.'], ['family', 'Family tree', 'The line from Adam to Jesus, with the twelve tribes and more.'],
     ['invite', 'Share the app', 'Copy a link for Facebook, TikTok and WhatsApp so people can join.'], ['messages', 'Messages', 'Private messages with your friends: encouragement, prayer and verses.'], ['members', 'People who have joined', 'See how many people have joined and invite yours.'], ['help', 'Need help or prayer?', 'Send our team a private message. We will pray for you and get back to you.'], ['freedom', 'Jesus is the ONE step', 'Freedom from drugs, alcohol, violence and addiction, with a private help message.'], ['love', 'Share the love', 'The gospel in 1 minute, blessings to send, a love letter from the Father and more.'], ['church-family', 'Our church family', 'Baptisms, men\'s groups, Sundays and outreach.'], ['install', 'Add the app to your Home Screen', 'Step-by-step pictures for iPhone and Android.'], ['guide', 'How to use the app', 'A one-minute tour: getting around, reading the Bible and where to find everything.'], ['identity', 'Who you are in Christ', 'Your new creation identity broken down: spirit, soul and body, 12 truths and daily declarations.'], ['receive', 'Receive Jesus & the Holy Spirit', 'A simple prayer, what just happened, and your next steps.'], ['miracles', 'Miracles of Jesus', 'All the miracles on the map, with what each shows about the Father\'s heart.'], ['parables', 'Parables of Jesus', 'Every parable explained through grace, with a question to think about.'], ['names', 'Names of God', 'El Shaddai, Jehovah Jireh, Abba and more, with the Hebrew and Greek.'], ['measures', 'Bible money & measures', 'A denarius in rand, a cubit in centimetres, and every unit in today\'s terms.'], ['grace-minute', 'Grace minute', 'One minute a day: a verse, the finished work, a reflection and a prayer.'], ['grace', 'Grace lens', 'Every passage in the light of the finished work of Jesus and the love of God.'], ['hard-verses', 'Verses that scare people', 'Hebrews 6, the unpardonable sin, 1 John 1:9 and other hard verses, explained through grace.'], ['journal', 'Bible journal', 'Draw, write and add stickers on any verse.'], ['wrapped', 'My year in the Word', 'Your chapters, streaks and favourite verses this year — share it.'], ['friends', 'Friends', 'See who is online and pray for each other.'], ['testimonies', 'Testimonies', 'Answered prayers and healings.'], ['churches', 'Church finder', 'Find a grace-teaching church near you.'], ['concordance', 'Strong\'s Concordance', 'Every Hebrew and Greek word, its meaning and every place it appears.'], ['fly-' + (JOURNEYS.find(j => j.id === 'apostles') || JOURNEYS[0])?.id, '3D fly-overs', 'Fly over the real terrain of the journeys of Abraham, Moses, Jesus and Paul.'], ['kingdoms', 'Kingdom maps', 'See the borders change from David to the Romans.'], ['distance', 'How far was it?', 'Distances and walking days between Bible places.'], ['kids', 'Kids\' corner', 'Stories, a fun quiz and pictures to colour.'], ['plans', 'Reading plans', 'John in 21 days, Acts with Paul, Psalms of hope and journey plans.'], ['quiz', 'Quiz', 'Test yourself and challenge a friend.'], ['near', 'Near me', 'Find Bible places close to where you are.'], ['library', 'My library', 'Your saved places, verses, highlights and notes.'], ['books', 'Books of the Bible', 'An introduction to all 66 books: author, date, themes and outline.'], ['tabernacle', 'Tabernacle & Temple', 'Tap each part and see how it points to Jesus.'], ['jerusalem', 'Jerusalem through time', 'The city from David to Jesus on the map.'], ['learn', 'Learn Hebrew & Greek', 'Alphabets, the 100 most common words and flashcards.'], ['family-devotion', 'Family devotion', 'A 10-minute story, questions and prayer for the whole family.'], ['fasting', 'Fasting', 'Track a fast with Scripture and prayer reminders.'], ['battle', 'Quiz battles', 'Same questions, beat your friend\'s score.'], ['study', 'Study tools', 'Commentaries, topical Bible, dictionary, prophecy and the four Gospels side by side.'], ['daily', 'Daily challenge', 'One Bible question a day — keep your streak going.'], ['versepic', 'Verse pictures', 'Make a verse picture on a photo of a real Bible place.'], ['groups', 'Church groups', 'Read the same plan and pray together as a church.'], ['places', 'Every Bible place', 'All 1,300 Bible places on one map, plus the events map.'], ['people', 'People of the Bible', 'Look up anyone in the Bible: family, age, map, journeys and every verse.'], ['chronology', 'From Adam to today', 'Lifespans from Adam to Jesus and the age of mankind in the Bible.'], ['memory', 'Scripture memory', 'Learn verses by heart with a few minutes\' practice a day.'], ['devotionals', 'Devotionals', 'Short reflections and prayers from the Bible lands.'], ['feasts', 'Feasts & holy days', 'Passover, Pentecost, Tabernacles and Easter — dates for the year ahead.'], ['teachings', 'Teachings', 'Andrew Wommack, Richard Olivier, Dan Mohler, Creflo Dollar and Grace Lubega from their official channels.'], ['prayer', 'Prayer', 'A private prayer journal and a shared prayer wall.'], ['community', 'Friends & community', 'Invite friends, read plans together and join the conversation.'], ['embed', 'For churches', 'Put any Bible place or journey on your church or school website.'], ['devnotes', 'Developer notes', 'What\'s new, what\'s next, and a place for your feedback.']];
-  host.insertAdjacentHTML('afterend', `<section class="band moretiles"><div class="wrap"><div class="sh"><div><h2>More ways to explore</h2><p>Tools for personal study, families, churches and travellers — free, and they work on your phone.</p></div></div>
-    <div class="tiles">${T.map(([h, t, d]) => `<button class="tile" data-go="${h}"><b>${t}</b><span>${d}</span></button>`).join('')}</div></div></section>`);
+  return T;
 }
+function homeMore() {}
 
 /* ======================================================================================
    COMMUNITY: friends & invitations, comments (giscus), developer notes.
@@ -3573,7 +3602,7 @@ const GUIDE = [
   { ic: '💾', t: 'Save, share and use it offline', p: 'Your things stay on your phone, and the app works without data once it has loaded.',
     i: [['⭐', 'Saved', 'Your saved places, verses, highlights and notes, with a backup.', 'library'], ['📤', 'Share', 'Look for the Share button on verses, places, parables and more to send them on WhatsApp.', ''], ['📲', 'Add it to your Home Screen', 'Step-by-step pictures for iPhone and Android.', 'install'], ['👤', 'Profile', 'Sign in to keep your notes and plans on every device and pray with friends.', 'profile']] },
   { ic: '🧰', t: 'Where to find everything else', p: 'There is a lot more. These are the best places to look:',
-    i: [['🏠', 'More on the Explore page', 'Scroll down the home screen for the full list of features.', 'home'], ['🛠', 'Study tools', 'Books of the Bible, parables, names of God, money and measures, the Tabernacle, Hebrew and Greek lessons and more.', 'study'], ['👨‍👩‍👧', 'Kids\' corner', 'Stories, a fun quiz and colouring pictures.', 'kids'], ['⬇', 'The links at the bottom', 'The footer of every page has links to the rest, including this guide.', '']],
+    i: [['☰', 'Everything is in the Menu', 'Tap Menu at the bottom. Every feature is grouped there, and you can search for anything.', ''], ['🛠', 'Study tools', 'Books of the Bible, parables, names of God, money and measures, the Tabernacle, Hebrew and Greek lessons and more.', 'study'], ['👨‍👩‍👧', 'Kids\' corner', 'Stories, a fun quiz and colouring pictures.', 'kids'], ['⬇', 'The links at the bottom', 'The footer of every page has links to the rest, including this guide.', '']],
     end: 'That\'s it! Reopen this guide any time from the Aa button or the bottom of any page.' }
 ];
 function showGuide(step = 0) {
@@ -4415,10 +4444,11 @@ async function render() {
     const gated = needsAccount(h); document.documentElement.classList.toggle('gated', gated);
     if (gated) { try { sessionStorage.setItem('jom:after', h); } catch {} viewProfile(true); }
     else if (sbOn() && signedIn() && !termsOk() && /^(messages|chat-|members|friends|user-|friend-notes-)/.test(h)) viewTermsGate(h);
-    else if (h === 'home' || h === '') { await viewHome(); homeVotd(); homeMore(); maybeGuide(); membersBadge($('.hero .bigsearch'), 'afterend'); $('.hero .in:not(:has(.sharecta))')?.insertAdjacentHTML('beforeend', '<button class="sharecta" data-go="invite"><span>🔗</span><b>Share the app</b><small>Invite friends on Facebook, TikTok &amp; WhatsApp</small></button>'); }
-    else if (h === 'guide') { await viewHome(); homeVotd(); homeMore(); showGuide(0); }
+    else if (h === 'home' || h === '') { await viewHome(); homeVotd(); maybeGuide(); membersBadge($('.hero .bigsearch'), 'afterend'); $('.hero .in:not(:has(.sharecta))')?.insertAdjacentHTML('beforeend', '<button class="sharecta" data-go="invite"><span>🔗</span><b>Share the app</b><small>Invite friends on Facebook, TikTok &amp; WhatsApp</small></button>'); }
+    else if (h === 'guide') { await viewHome(); homeVotd(); showGuide(0); }
     else if (h.startsWith('place-')) { await viewPlace(h.slice(6)); enhancePlace(h.slice(6)); if (byId[h.slice(6)]) { addDevotional(h.slice(6)); thenAndNow(byId[h.slice(6)]); pano360(byId[h.slice(6)]); placeComments(h.slice(6)); } }
     else if (h.startsWith('disc-')) { const d = discById[h.slice(5)]; d ? await viewPlace(d.place, d.id) : viewNotFound(); }
+    else if (h === 'explore') await viewExplore();
     else if (h === 'atlas') await viewAtlas();
     else if (h === 'journeys') viewJourneys();
     else if (h.startsWith('journey-')) { await viewJourney(h.slice(8)); const jj = h.slice(8); $('main h1')?.insertAdjacentHTML('afterend', `<div class="linkrow"><button class="btn sm" data-go="fly-${jj}">3D fly-over</button><button class="btn ghost sm" data-go="plan-${jj}">Reading plan</button><button class="btn ghost sm" data-go="present-journey-${jj}">Present</button><button class="btn ghost sm" id="tpack">Save for offline travel</button><span class="tag">≈ ${fmtKm(journeyKm(JOURNEYS.find(x => x.id === jj) || { stops: [] }))} in a straight line</span></div>`); $('#tpack')?.addEventListener('click', e => travelPack(JOURNEYS.find(x => x.id === jj), e.currentTarget)); }
@@ -4549,8 +4579,37 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
 }
 
 /* ---------- phone layout: bottom tab bar + full menu ---------- */
+/* ---------- the Menu: a few big tiles, then every feature grouped, with a search ---------- */
+const MENU_EXTRA = {
+  explore: ['Explore the Bible lands', 'Featured places, how the evidence is graded, journeys and all the places.'], atlas: ['Atlas', 'Every Bible place on one map.'], journeys: ['Journeys', 'Abraham, the Exodus, Jesus, Paul and the apostles, route by route.'],
+  discoveries: ['Archaeological discoveries', 'Finds from the Bible lands, each graded honestly.'], museums: ['Where to see Bible finds', 'Museums that hold the discoveries today.'], gospel: ['The gospel of grace', 'Start here: the foundations this app is built on.'],
+  healing: ['Healing scriptures', 'By his stripes you were healed: promises to read, speak and listen to.'], notes: ['Teaching notes', 'Notes on grace, healing and faith from the teachers.'], stories: ['Bible stories through grace', 'Stories of real people meeting the love of God.'],
+  feel: ['When you feel…', 'Truth, verses and a prayer for fear, loneliness, guilt, grief and more.'], 'love-letter': ['A love letter from the Father', 'God\'s heart for you, line by line from Scripture.'], 'gospel-1min': ['The gospel in 1 minute', 'Seven swipes to send to a friend.'],
+  blessing: ['Send a blessing', 'A verse card for someone who is sick, grieving or celebrating.'], 'share-faith': ['How to share your faith', 'Love first, tell your story, offer to pray.'], 'pray-sick': ['Praying for the sick', 'How Jesus healed, and how you can pray too.'],
+  'love-challenge': ['30-day love challenge', 'One small act of love a day.'], flyer: ['QR code & flyer', 'Let people open the app with their camera.'], gallery: ['Gallery', 'Baptisms, Sundays, men\'s group and fellowship.'],
+  profile: ['My profile', 'Your name, photo, bio and account.'], settings: ['Settings', 'Theme, text size, language and notifications.'], about: ['About & sources', 'Where everything in the app comes from.'], progress: ['My progress', 'Chapters read, streaks and badges.'],
+  harmony: ['The four Gospels side by side', 'Every event in the life of Jesus across the Gospels.'], prophecy: ['Prophecies fulfilled', 'Old Testament promises and how Jesus fulfilled them.'], dictionary: ['Bible dictionary', 'Look up people, places and words.'], topics: ['Topical Bible', 'Every verse on a subject.']
+};
+const MENU_GROUPS = [
+  ['📖', 'Bible & study', ['read', 'plans', 'books', 'study', 'concordance', 'learn', 'dictionary', 'topics', 'harmony', 'prophecy', 'memory', 'journal', 'library', 'progress', 'wrapped']],
+  ['✝️', 'Grace & the love of God', ['gospel', 'grace-minute', 'grace', 'hard-verses', 'identity', 'receive', 'healing', 'freedom', 'feel', 'love-letter', 'names', 'miracles', 'parables', 'stories', 'teachings', 'notes', 'testimonies', 'devotionals', 'fasting']],
+  ['💌', 'Share & community', ['love', 'gospel-1min', 'blessing', 'share-faith', 'pray-sick', 'love-challenge', 'invite', 'flyer', 'messages', 'friends', 'members', 'prayer', 'groups', 'community', 'churches', 'church-family', 'gallery']],
+  ['🗺️', 'Bible places & history', ['explore', 'atlas', 'places', 'journeys', 'fly', 'discoveries', 'museums', 'timeline', 'people', 'family', 'chronology', 'kingdoms', 'jerusalem', 'tabernacle', 'distance', 'near', 'feasts', 'measures', 'versepic']],
+  ['🎈', 'Kids, family & fun', ['kids', 'family-devotion', 'quiz', 'daily', 'battle']],
+  ['👤', 'Me & help', ['profile', 'settings', 'help', 'install', 'guide', 'about', 'embed', 'devnotes']]
+];
+function menuAllHTML() {
+  const T = {}; for (const [h, t, d] of appTiles()) T[h.startsWith('fly-') ? 'fly' : h] = [h, t, d];
+  const row = id => { const x = T[id] || (MENU_EXTRA[id] && [id, ...MENU_EXTRA[id]]); if (!x) return ''; return `<button class="mrow" data-go="${x[0]}" data-s="${esc((x[1] + ' ' + x[2]).toLowerCase())}"><b>${esc(x[1])}</b><span>${esc(x[2])}</span></button>`; };
+  return `<input class="gfind menufind" id="menuFind" type="search" placeholder="🔎 Find anything in the app" aria-label="Find a feature">
+    ${MENU_GROUPS.map(([ic, h, ids]) => `<details class="mgroup"><summary><span aria-hidden="true">${ic}</span>${esc(h)}<i>${ids.filter(i => T[i] || MENU_EXTRA[i]).length}</i></summary><div class="mrows">${ids.map(row).join('')}</div></details>`).join('')}
+    <p class="small muted" id="menuNone" hidden>Nothing found. Try another word, or tap Need help? to ask us.</p>`;
+}
 (() => { const sheet = $('#menuSheet'), btn = $('#menuBtn'); if (!sheet || !btn) return;
   const open = on => { sheet.hidden = !on; btn.setAttribute('aria-expanded', on); document.body.classList.toggle('menuopen', on); };
+  const all = $('#menuAll'); if (all) { all.innerHTML = menuAllHTML(); const f = $('#menuFind');
+    f.oninput = () => { const q = f.value.trim().toLowerCase(); let n = 0; $$('#menuAll .mgroup').forEach(g => { let k = 0; $$('.mrow', g).forEach(r => { const ok = !q || r.dataset.s.includes(q); r.hidden = !ok; if (ok) k++; }); g.hidden = !k; g.open = !!q && k > 0; n += k; }); $('#menuNone').hidden = n > 0; }; }
+  document.addEventListener('click', e => { if (e.target.closest('[data-menu]')) open(true); });
   btn.onclick = () => open(sheet.hidden); $('#menuX').onclick = () => open(false);
   sheet.addEventListener('click', e => { if (e.target === sheet || e.target.closest('[data-go]')) open(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) open(false); });
