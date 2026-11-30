@@ -446,6 +446,7 @@ const ICN = {
   help: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6',
   shield: 'M12 3l7.5 3v5.5c0 4.7-3.3 8.2-7.5 9.5-4.2-1.3-7.5-4.8-7.5-9.5V6zM8.8 12l2.2 2.2 4.4-4.4', star: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z',
   user: 'M12 12a4 4 0 1 0 0-8a4 4 0 1 0 0 8zM4.5 20.5c1-3.8 4-5.8 7.5-5.8s6.5 2 7.5 5.8', kids: 'M12 3a5 5 0 0 1 5 5c0 3.6-2.8 6.2-5 6.2S7 11.6 7 8a5 5 0 0 1 5-5zM12 14.2l-1.2 1.8h2.4zM12 16c0 1.8 1.6 2.6 0 5',
+  share: 'M18 8a3 3 0 1 0 0-6a3 3 0 1 0 0 6zM6 15a3 3 0 1 0 0-6a3 3 0 1 0 0 6zM18 22a3 3 0 1 0 0-6a3 3 0 1 0 0 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',
   sun: 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM12 2.5v2M12 19.5v2M4.6 4.6L6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4'
 };
 const ico = n => ICN[n] ? `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICN[n]}"/></svg>` : '';
@@ -458,6 +459,7 @@ async function viewHome() {
   <section class="hero homehero"><div class="bg">${heroSVG()}</div><div class="credit" id="heroCredit" hidden></div>
     <div class="wrap in">${greetHTML()}</div></section>
   ${homeQuick()}
+  <section class="band storyband"><div class="wrap">${storyCard()}</div></section>
   ${forYouHTML()}
   <div id="votdslot"></div>
   ${graceHomeBand()}
@@ -465,7 +467,7 @@ async function viewHome() {
   <section class="band"><div class="wrap"><div class="sh"><div><h2>Explore the Bible lands</h2><p>Photographs of each place today, maps, the verses, archaeology and journeys.</p></div><button class="btn" data-go="explore">Explore all places →</button></div>
     <div class="grid" id="feat">${feat.map(placeCard).join('')}</div>
     <div class="linkrow" style="margin-top:14px"><button class="btn ghost sm" data-go="atlas">🧭 Atlas</button><button class="btn ghost sm" data-go="journeys">🐪 Journeys</button><button class="btn ghost sm" data-go="discoveries">🏺 Discoveries</button><button class="btn ghost sm" data-go="timeline">⏳ Timeline</button></div></div></section>
-  <section class="band homeall"><div class="wrap"><button class="homeallbtn" data-menu="1"><span aria-hidden="true">☰</span><span><b>Everything in the app</b><span>Over 80 tools: Bible study, grace teaching, sharing, kids, places and more.</span></span><span aria-hidden="true">→</span></button><p class="small muted" style="margin-top:12px;text-align:center"><button class="inl" data-go="about-us">Our story: the heart behind Just One More Lord</button></p></div></section>`;
+  <section class="band homeall"><div class="wrap"><button class="homeallbtn" data-menu="1"><span aria-hidden="true">☰</span><span><b>Everything in the app</b><span>Over 80 tools: Bible study, grace teaching, sharing, kids, places and more.</span></span><span aria-hidden="true">→</span></button></div></section>`;
   fillCardImages($('#feat'));
   const hb = $('.hero .bg'), im = await heroCrossImage();
   if (im && hb) { const img = new Image(); img.alt = im.local ? 'Jesus walking ahead of his flock of sheep across a sunlit field' : 'The cross'; img.onload = () => { img.classList.add('on'); $('.hero .bg svg')?.remove(); }; img.src = im.src; hb.prepend(img); hb.style.setProperty('--hero-img', `url("${im.src}")`);
@@ -2243,7 +2245,7 @@ function viewProfile(gate) {
     let mode = gate ? 'up' : 'in';
     const draw = () => { main.innerHTML = `<section class="band${gate ? ' gateband' : ''}"><div class="wrap quizwrap">${gate ? `<div class="gatehead"><img src="img/logo.png" alt="Just One More Lord" width="475" height="597"><p class="kicker">Free · grace-based · no ads</p><h1>Welcome to <span class="neon-txt">Just One More Lord</span></h1>
         <p class="lead">${mode === 'in' ? 'Welcome back! Sign in to continue.' : 'Create your free account to open the app. It takes 30 seconds.'}</p>
-        <ul class="gatelist"><li>📖 The Bible with listening, notes and Hebrew &amp; Greek</li><li>✝ The gospel of grace and who you are in Christ</li><li>🗺 Maps, photos and discoveries from the Bible lands</li><li>🤝 Friends, prayer and church family</li></ul></div>` : `<p class="kicker">Free account</p><h1>${mode === 'in' ? 'Sign in' : 'Create your profile'}</h1><p class="lead">Keep your saved places, verses, notes, prayers, plans, streaks and badges safe — and on every device you use.</p>`}
+        <ul class="gatelist"><li>📖 The Bible with listening, notes and Hebrew &amp; Greek</li><li>✝ The gospel of grace and who you are in Christ</li><li>🗺 Maps, photos and discoveries from the Bible lands</li><li>🤝 Friends, prayer and church family</li></ul>${storyCard()}</div>` : `<p class="kicker">Free account</p><h1>${mode === 'in' ? 'Sign in' : 'Create your profile'}</h1><p class="lead">Keep your saved places, verses, notes, prayers, plans, streaks and badges safe — and on every device you use.</p>`}
       <form class="authform" id="af"><label>Email<input type="email" id="ae" required autocomplete="email"></label><label>Password<input type="password" id="ap" required minlength="8" autocomplete="${mode === 'in' ? 'current-password' : 'new-password'}" placeholder="At least 8 characters"></label>
       ${mode === 'up' ? `<label>Your name<input type="text" id="an" maxlength="40" autocomplete="given-name"></label><label>Country${countrySelect('acty')}</label>${termsBox()}<label class="tog"><input type="checkbox" id="aterms" required> I agree to the <a href="terms.html" target="_blank">terms of use</a> and <a href="privacy.html" target="_blank">privacy policy</a></label>` : ''}<button class="btn" type="submit">${mode === 'in' ? 'Sign in' : 'Create account'}</button><p class="small" id="amsg" aria-live="polite"></p></form>
       ${SB.google ? '<button class="btn ghost" id="agoogle">Continue with Google</button>' : ''}
@@ -4020,6 +4022,8 @@ function viewFreedom(id) {
   wireHelpForm();
 }
 
+/* "Our story" card: shown near the top of home, on the sign-up screen and in the welcome */
+function storyCard() { return `<button class="storycard" data-go="about-us"><img src="${cimg('marc')}" alt="" width="72" height="72"><span><span class="kicker">Our story</span><b>Just one more, Lord.</b><span>From drugs, violence and brokenness to one encounter with Jesus. Meet Marc and the heart behind this app.</span></span><span aria-hidden="true" class="storygo">→</span></button>`; }
 /* ---------- About us: the story behind Just One More Lord (in Marc's own words) ---------- */
 function viewAboutUs() {
   setNav(''); document.title = 'About us — Just One More Lord';
@@ -4604,7 +4608,7 @@ function viewAddFriend(arg) {
     if (signedIn()) { await addPendingFriend(); go('friends'); } else go('profile'); };
 }
 /* ---------- everyone needs a free account to use the app (help and install pages stay open) ---------- */
-const OPEN_ROUTES = /^(profile|help|help-[\w-]+|install|install-[\w-]+|embed-.*|addfriend-.*)$/;
+const OPEN_ROUTES = /^(about-us|profile|help|help-[\w-]+|install|install-[\w-]+|embed-.*|addfriend-.*)$/;
 function needsAccount(h) { return sbOn() && !signedIn() && !OPEN_ROUTES.test(h) && !/access_token=|error_description=/.test(h); }
 function afterAuth(gate) { document.documentElement.classList.remove('gated'); let back = ''; try { back = sessionStorage.getItem('jom:after') || ''; sessionStorage.removeItem('jom:after'); } catch {}
   if (gate || back) { if (!back || back === 'profile') back = 'home'; go(back); } else viewProfile(); }
