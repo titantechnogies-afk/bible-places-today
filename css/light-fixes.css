@@ -15,3 +15,4 @@
 :root[data-theme=light] .covhard{color:#8a5a00;border-color:#d9a400}:root[data-theme=light] .hardtruth{color:#00707f}
 :root[data-theme=light] .quickgrid button,:root[data-theme=light] .homeallbtn{background:#fff;color:#0b2530}
 :root[data-theme=light] .hero .glede{color:#1d3d49}:root[data-theme=light] .updbar{background:#fff;color:#0b2530}
+:root[data-theme=light] .wchip[aria-pressed=true]{background:#e3f7fb}

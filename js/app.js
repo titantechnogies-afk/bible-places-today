@@ -246,8 +246,11 @@ async function loadGazetteer(onProgress) {
 
 /* ---------------- map component (Leaflet when live, schematic SVG otherwise) ---------------- */
 const KCOL = { main: '#ffffff', place: '#00d1ff', disc: '#ff7a3d', site: '#39ff9c', near: '#7aa8ff', stop: '#00d1ff' };
+let LEAF = null;
+function loadLeaflet() { if (window.L) return Promise.resolve(true); if (!LEAF) LEAF = new Promise(res => { const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.prepend(css);
+  const js = document.createElement('script'); js.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; js.onload = () => res(!!window.L); js.onerror = () => { LEAF = null; res(false); }; document.head.append(js); setTimeout(() => res(!!window.L), 9000); }); return LEAF; }
 async function makeMap(box, { markers = [], lines = [], fitPad = 40, maxZoom = 13, overlays = {}, areas = [] } = {}) {
-  const live = await isLive();
+  const live = await isLive(); if (live) await loadLeaflet();
   if (live && window.L) return leafletMap(box, { markers, lines, fitPad, maxZoom, overlays, areas });
   return svgMap(box, { markers, lines, areas });
 }
@@ -455,6 +458,7 @@ async function viewHome() {
   <section class="hero homehero"><div class="bg">${heroSVG()}</div><div class="credit" id="heroCredit" hidden></div>
     <div class="wrap in">${greetHTML()}</div></section>
   ${homeQuick()}
+  ${forYouHTML()}
   <div id="votdslot"></div>
   ${graceHomeBand()}
   ${loveHomeBand()}
@@ -821,7 +825,10 @@ const CONC = 'data/concordance/';
 const conc = { p: null, lex: null, books: null, byName: {}, byCode: {}, starts: [], occ: {}, text: {} };
 const ALIAS = { 'psalm': 'psalms', 'song of songs': 'song of solomon', 'canticles': 'song of solomon' };
 async function getLocal(path) { if (conc.text[path]) return conc.text[path]; const r = await fetch(CONC + path); if (!r.ok) throw new Error('Not found: ' + path); const j = await r.json(); conc.text[path] = j; return j; }
+let HEBF = false;
+function hebFont() { if (HEBF) return; HEBF = true; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Noto+Serif+Hebrew:wght@400;600&display=swap'; document.head.append(l); }
 function loadConc() {
+  hebFont();
   if (!conc.p) conc.p = Promise.all(['lex-h.json', 'lex-g.json', 'books.json'].map(f => fetch(CONC + f).then(r => { if (!r.ok) throw new Error('Concordance data missing'); return r.json(); })))
     .then(([h, g, books]) => {
       conc.lex = Object.assign({}, h, g); conc.books = books; let acc = 0;
@@ -3650,7 +3657,42 @@ function showGuide(step = 0) {
   $$('[data-gstep]', dlgBody).forEach(b => b.onclick = () => { if (b.dataset.gstep === 'done') { dlg.close(); return; } showGuide(step + +b.dataset.gstep); });
   try { localStorage.setItem('jom:guide', '1'); } catch {}
 }
-function maybeGuide() { let seen = true; try { seen = !!localStorage.getItem('jom:guide'); } catch {} if (seen || document.documentElement.classList.contains('embed') || window.top !== window || navigator.webdriver) return; setTimeout(() => { if ((location.hash.slice(1) || 'home') === 'home' && !dlg.open) showGuide(0); }, 1200); }
+/* ---------- welcome flow: what brings you here, add to Home Screen, the daily verse ---------- */
+const INTERESTS = [['healing', '✚', 'Healing'], ['freedom', '⛓', 'Freedom from addiction'], ['forgiven', '🕊', 'Knowing I\'m forgiven'], ['grace', '✝', 'Growing in grace'],
+  ['study', '📖', 'Studying the Bible'], ['places', '🗺', 'Bible places & history'], ['pray', '🙏', 'Praying with others'], ['share', '💌', 'Sharing Jesus']];
+const FORYOU = { healing: ['healing', 'pray-sick', 'notes-healing'], freedom: ['freedom', 'identity', 'feel'], forgiven: ['hard-verses', 'love-letter', 'gospel'], grace: ['grace-minute', 'identity', 'teachings'],
+  study: ['plans', 'concordance', 'study'], places: ['explore', 'journeys', 'discoveries'], pray: ['prayer', 'friends', 'groups'], share: ['love', 'gospel-1min', 'share-faith'] };
+function featItem(id) { const T = {}; for (const [h, t, d] of appTiles()) T[h] = [h, t, d]; if (T[id]) return T[id]; if (MENU_EXTRA[id]) return [id, ...MENU_EXTRA[id]];
+  if (id === 'notes-healing') return [id, 'Healing teaching notes', 'What the teachers say about healing, with the verses.']; return null; }
+function forYouHTML() {
+  const ints = (MY.interests || []).filter(k => FORYOU[k]); if (!ints.length) return '';
+  const ids = [...new Set(ints.flatMap(k => FORYOU[k]))].slice(0, 6); const items = ids.map(featItem).filter(Boolean);
+  return `<section class="band foryou"><div class="wrap"><div class="sh"><div><p class="kicker">Picked for you</p><h2>For you</h2></div><button class="btn ghost sm" data-welcome="1">Change</button></div>
+    <div class="tiles">${items.map(([h, t, d]) => `<button class="tile" data-go="${h}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join('')}</div></div></section>`;
+}
+async function showWelcome(step = 0) {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone; const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const steps = ['interests', ...(standalone ? [] : ['install']), 'verse']; const k = steps[step], last = step === steps.length - 1; let nm = '';
+  try { nm = String((typeof AUTH === 'object' && AUTH.profile?.name) || MY.name || '').trim().split(/\s+/)[0]; } catch {}
+  const dots = `<div class="gddots" aria-hidden="true">${steps.map((_, i) => `<span class="${i === step ? 'on' : ''}"></span>`).join('')}</div>`;
+  let body = '';
+  if (k === 'interests') body = `<p class="kicker">Welcome${nm ? ', ' + esc(nm) : ''} · ${step + 1} of ${steps.length}</p><h2>What brings you here?</h2><p>Tap everything that fits. We'll put the right things on your home screen.</p>
+    <div class="wgrid">${INTERESTS.map(([id, ic, l]) => `<button class="wchip" data-int="${id}" aria-pressed="${(MY.interests || []).includes(id)}"><span aria-hidden="true">${ic}</span>${esc(l)}</button>`).join('')}</div>`;
+  if (k === 'install') body = `<p class="kicker">${step + 1} of ${steps.length}</p><h2>Put the app on your Home Screen</h2><p>It opens like a normal app, works without data, and lets us send you the verse of the day.</p>
+    ${ios ? `<ol class="wsteps"><li>Tap the <b>Share</b> button <span aria-hidden="true">⬆︎</span> at the bottom of Safari.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. Then open the app from your Home Screen.</li></ol>`
+      : `<ol class="wsteps"><li>Tap the <b>⋮</b> menu at the top right of Chrome.</li><li>Tap <b>Add to Home screen</b> or <b>Install app</b>.</li><li>Tap <b>Install</b>.</li></ol>`}
+    <button class="btn ghost sm" data-go="install">Show me with pictures</button>`;
+  if (k === 'verse') { let st = 'unsupported'; try { st = await pushState(); } catch {}
+    body = `<p class="kicker">${step + 1} of ${steps.length}</p><h2>A verse every morning</h2><p>Start each day with a word from God's heart. We send the verse of the day at <b>05:30</b> every morning.</p>
+    ${st === 'on' ? '<p class="notice">✓ You will get the verse of the day.</p>' : st === 'unsupported' ? `<p class="small muted">${ios && !standalone ? 'On iPhone, notifications work once the app is on your Home Screen. Open it from there and turn them on in Settings.' : 'Notifications are not available on this device, but the verse of the day is always on your home screen.'}</p>` : '<button class="btn" id="wpush">🔔 Yes, send me the verse of the day</button>'}`; }
+  openDlg(`<div class="guide welcome">${body}<div class="gdfoot">${dots}<div class="linkrow">${step ? '<button class="btn ghost sm" data-wstep="-1">← Back</button>' : '<button class="btn ghost sm" data-wstep="skip">Skip</button>'}<button class="btn sm" data-wstep="${last ? 'done' : 1}">${last ? 'Start' : 'Next →'}</button></div></div></div>`, 'Welcome');
+  $$('[data-int]', dlgBody).forEach(b => b.onclick = () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); const set = new Set(MY.interests || []); on ? set.add(b.dataset.int) : set.delete(b.dataset.int); MY.interests = [...set]; saveMy(); });
+  const wp = $('#wpush', dlgBody); if (wp) wp.onclick = async () => { wp.disabled = true; try { if (await pushOn()) { await pushHour(); wp.outerHTML = '<p class="notice">✓ You will get the verse of the day.</p>'; } else wp.disabled = false; } catch { wp.disabled = false; toast('Could not turn notifications on here'); } };
+  $$('[data-wstep]', dlgBody).forEach(b => b.onclick = () => { const v = b.dataset.wstep;
+    if (v === 'skip' || v === 'done') { try { localStorage.setItem('jom:welcome', '1'); localStorage.setItem('jom:guide', '1'); } catch {} dlg.close(); if ((location.hash.slice(1) || 'home') === 'home') render(); if (v === 'done') toast('Welcome home. You are loved ❤'); return; }
+    showWelcome(step + +v); });
+}
+function maybeGuide() { let seen = true, wel = true; try { seen = !!localStorage.getItem('jom:guide'); wel = !!localStorage.getItem('jom:welcome'); } catch {} if (!wel && !document.documentElement.classList.contains('embed') && window.top === window && !navigator.webdriver) { setTimeout(() => { if ((location.hash.slice(1) || 'home') === 'home' && !dlg.open) showWelcome(0); }, 900); return; } if (seen || document.documentElement.classList.contains('embed') || window.top !== window || navigator.webdriver) return; setTimeout(() => { if ((location.hash.slice(1) || 'home') === 'home' && !dlg.open) showGuide(0); }, 1200); }
 
 /* ---------- QR codes (byte mode, error correction M, versions 1-10), no library needed ---------- */
 const QR = (() => {
@@ -4016,7 +4058,7 @@ function viewHelp(pre) {
 }
 /* floating "Need prayer?" button on every page */
 function helpFab() { let f = document.getElementById('helpfab'); const h = location.hash.slice(1) || 'home', hide = /^(help|freedom|help-inbox|embed-|present-|gospel-1min|chat-|messages|team)/.test(h) || document.documentElement.classList.contains('embed') || document.documentElement.classList.contains('gated');
-  if (!f) { f = document.createElement('button'); f.id = 'helpfab'; f.className = 'helpfab'; f.innerHTML = '<span aria-hidden="true">🙏</span> Need prayer?'; f.setAttribute('aria-label', 'Need help or prayer? Message us'); f.onclick = () => go('help'); document.body.append(f); }
+  if (!f) { f = document.createElement('button'); f.id = 'helpfab'; f.className = 'helpfab'; f.innerHTML = '<span aria-hidden="true">🙏</span><span class="fabl">Need prayer?</span>'; let lastY = 0; addEventListener('scroll', () => { const y = scrollY; f.classList.toggle('mini', y > 140 && (y > lastY || /^read/.test(location.hash.slice(1)))); lastY = y; }, { passive: true }); f.setAttribute('aria-label', 'Need help or prayer? Message us'); f.onclick = () => go('help'); document.body.append(f); }
   f.hidden = hide; }
 /* the admin inbox for help messages (only readable by app admins; see supabase/help.sql) */
 let ADMIN_P = null; const amAdmin = () => (ADMIN_P = ADMIN_P || isAppAdmin().then(x => { if (!x) ADMIN_P = null; return x; }));
@@ -4473,6 +4515,7 @@ function afterAuth(gate) { document.documentElement.classList.remove('gated'); l
 /* ---------------- router ---------------- */
 async function render() {
   const h = decodeURIComponent(location.hash.slice(1) || 'home');
+  if (/^(names|learn|strong|concordance|read|parallel|dict|tabernacle)/.test(h)) hebFont();
   if (dlg.open) dlg.close(); window.scrollTo(0, 0); main.onclick = null; if (!h.startsWith('embed-')) document.documentElement.classList.remove('embed');
   try {
     const gated = needsAccount(h); document.documentElement.classList.toggle('gated', gated);
@@ -4644,7 +4687,7 @@ function menuAllHTML() {
   fillIcons();
   const all = $('#menuAll'); if (all) { all.innerHTML = menuAllHTML(); const f = $('#menuFind');
     f.oninput = () => { const q = f.value.trim().toLowerCase(); let n = 0; $$('#menuAll .mgroup').forEach(g => { let k = 0; $$('.mrow', g).forEach(r => { const ok = !q || r.dataset.s.includes(q); r.hidden = !ok; if (ok) k++; }); g.hidden = !k; g.open = !!q && k > 0; n += k; }); $('#menuNone').hidden = n > 0; }; }
-  document.addEventListener('click', e => { if (e.target.closest('[data-menu]')) open(true); });
+  document.addEventListener('click', e => { if (e.target.closest('[data-menu]')) open(true); if (e.target.closest('[data-welcome]')) showWelcome(0); });
   btn.onclick = () => open(sheet.hidden); $('#menuX').onclick = () => open(false);
   sheet.addEventListener('click', e => { if (e.target === sheet || e.target.closest('[data-go]')) open(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) open(false); });
