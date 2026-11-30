@@ -1221,3 +1221,23 @@ body.chatmode .composer{position:static;padding-bottom:calc(10px + env(safe-area
   .brand img.logo{height:64px}
 }
 @media(max-width:360px){.tools{gap:6px}.tools .tbtn{width:46px!important;height:46px!important}}
+/* ---------- matching line icons ---------- */
+.ico{width:26px;height:26px;fill:none;stroke:url(#icg);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto;filter:drop-shadow(0 0 4px rgba(0,209,255,.35))}
+:root[data-theme=light] .ico{stroke:url(#icgl);filter:none}
+.tabbar [data-ic] .ico{width:25px;height:25px}.tabbar button:not(.on) .ico{opacity:.62;filter:none}
+.menugrid [data-ic] .ico{width:30px;height:30px}
+.quickgrid .ico{width:28px;height:28px}
+.mgroup summary .ico{width:22px;height:22px}
+.ico-sm{display:inline-flex;vertical-align:-5px;margin-right:6px}.ico-sm .ico{width:18px;height:18px}
+/* ---------- personal home greeting ---------- */
+.homehero{min-height:min(48vh,440px)}
+.homehero .in{padding-top:90px}
+.hero h1.greet{font-size:clamp(40px,9vw,84px);max-width:16ch;margin:6px 0 0}
+.hero .glede{font-size:clamp(17px,2.2vw,21px);color:#e2f4f8;max-width:42ch;margin:12px 0 6px}
+.homehero .streakchip{margin-left:8px}
+/* ---------- "new version ready" banner ---------- */
+.updbar{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,140%);z-index:300;display:flex;align-items:center;gap:10px;width:min(560px,94vw);padding:10px 10px 10px 16px;border-radius:16px;background:rgba(6,20,28,.97);border:1px solid var(--cyan);box-shadow:0 0 26px rgba(0,209,255,.35);color:#fff;transition:transform .35s ease}
+.updbar.on{transform:translate(-50%,0)}.updbar>span{flex:1;font-size:15px;line-height:1.3}
+@media(max-width:820px){.updbar{bottom:calc(84px + env(safe-area-inset-bottom))}}
+:root[data-theme=light] .updbar{background:#fff;color:#0b2530}
+.quickgrid .ql{font-size:calc(13px * var(--fs,1));line-height:1.15}@media(min-width:821px){.quickgrid .ql{font-size:14px}}

@@ -30,6 +30,7 @@
 <script>try{var p=JSON.parse(localStorage.getItem('jom:pref')||'{}');if(p.theme==='light'||(p.theme==='auto'&&matchMedia('(prefers-color-scheme: light)').matches))document.documentElement.dataset.theme='light'}catch(e){}</script>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="icg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1fe0d0"/><stop offset=".55" stop-color="#00d1ff"/><stop offset="1" stop-color="#ffc72c"/></linearGradient><linearGradient id="icgl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00808a"/><stop offset="1" stop-color="#a66f00"/></linearGradient></defs></svg>
 <a class="skip" href="#main" onclick="event.preventDefault();document.getElementById('main').focus()">Skip to content</a>
 <header class="top">
   <div class="top-in">
@@ -71,16 +72,16 @@
   </div>
 </header>
 <nav class="tabbar" id="tabbar" aria-label="App">
-  <button data-go="home" data-tab="home"><span aria-hidden="true">🏠</span>Home</button>
-  <button data-go="read" data-tab="read"><span aria-hidden="true">📖</span>Bible</button>
-  <button data-go="gospel" data-tab="gospel"><span aria-hidden="true">✝️</span>Grace</button>
-  <button data-go="messages" data-tab="messages"><span aria-hidden="true">💬</span>Messages<i class="tcount" id="tabMsg"></i></button>
-  <button id="menuBtn" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">☰</span>Menu</button>
+  <button data-go="home" data-tab="home"><span aria-hidden="true" data-ic="home"></span>Home</button>
+  <button data-go="read" data-tab="read"><span aria-hidden="true" data-ic="bible"></span>Bible</button>
+  <button data-go="gospel" data-tab="gospel"><span aria-hidden="true" data-ic="cross"></span>Grace</button>
+  <button data-go="messages" data-tab="messages"><span aria-hidden="true" data-ic="chat"></span>Messages<i class="tcount" id="tabMsg"></i></button>
+  <button id="menuBtn" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true" data-ic="menu"></span>Menu</button>
 </nav>
 <div class="menusheet" id="menuSheet" hidden><div class="menuin" role="dialog" aria-label="All sections"><div class="menuhead"><b>Everything in the app</b><button class="selx" id="menuX" aria-label="Close menu">×</button></div>
   <div class="menugrid">
-    <button data-go="read"><span>📖</span>Bible</button><button data-go="gospel"><span>✝️</span>Grace</button><button data-go="plans"><span>📅</span>Plans</button><button data-go="prayer"><span>🙏</span>Prayer</button>
-    <button data-go="teachings"><span>🎥</span>Teachings</button><button data-go="explore"><span>🗺️</span>Bible places</button><button data-go="love"><span>💌</span>Share the love</button><button data-go="help"><span>🆘</span>Need help?</button>
+    <button data-go="read"><span data-ic="bible"></span>Bible</button><button data-go="gospel"><span data-ic="cross"></span>Grace</button><button data-go="plans"><span data-ic="plans"></span>Plans</button><button data-go="prayer"><span data-ic="pray"></span>Prayer</button>
+    <button data-go="teachings"><span data-ic="play"></span>Teachings</button><button data-go="explore"><span data-ic="map"></span>Bible places</button><button data-go="love"><span data-ic="heart"></span>Share the love</button><button data-go="help"><span data-ic="help"></span>Need help?</button>
   </div>
   <div id="menuAll"></div></div></div>
 <div class="netnote" id="netnote" role="status" hidden></div>

@@ -434,15 +434,26 @@ async function heroCrossImage() {
   }
   return null;
 }
+/* ---------- one matching line-icon set (aqua to gold), used in the tab bar, menu and home shortcuts ---------- */
+const ICN = {
+  home: 'M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10', bible: 'M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M12 6.5v6M9.5 9h5',
+  cross: 'M12 3v18M6.5 8.5h11', chat: 'M4 5h16v11H9.5L5 20v-4H4z', menu: 'M4 7h16M4 12h16M4 17h16', plans: 'M4 6h16v14H4zM4 10.5h16M8.5 3v5M15.5 3v5M8 14h3',
+  pray: 'M12 4.5c-1.4 2-3 4.6-3 7.5v3.5L6 20M12 4.5c1.4 2 3 4.6 3 7.5v3.5l3 4.5M12 4.5V16', play: 'M3 5h18v12H3zM10 8.5l4.5 2.5-4.5 2.5zM8 20.5h8',
+  map: 'M3 6.5l6-3 6 3 6-3v14l-6 3-6-3-6 3zM9 3.5v14M15 6.5v14', heart: 'M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z',
+  help: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6',
+  shield: 'M12 3l7.5 3v5.5c0 4.7-3.3 8.2-7.5 9.5-4.2-1.3-7.5-4.8-7.5-9.5V6zM8.8 12l2.2 2.2 4.4-4.4', star: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z',
+  user: 'M12 12a4 4 0 1 0 0-8a4 4 0 1 0 0 8zM4.5 20.5c1-3.8 4-5.8 7.5-5.8s6.5 2 7.5 5.8', kids: 'M12 3a5 5 0 0 1 5 5c0 3.6-2.8 6.2-5 6.2S7 11.6 7 8a5 5 0 0 1 5-5zM12 14.2l-1.2 1.8h2.4zM12 16c0 1.8 1.6 2.6 0 5',
+  sun: 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM12 2.5v2M12 19.5v2M4.6 4.6L6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4'
+};
+const ico = n => ICN[n] ? `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICN[n]}"/></svg>` : '';
+function fillIcons(root = document) { root.querySelectorAll('[data-ic]').forEach(el => { if (!el.firstChild) el.innerHTML = ico(el.dataset.ic); }); }
+
 async function viewHome() {
   setNav('home'); document.title = 'Just One More Lord — Explore the world of the Bible';
   const feat = ['jerusalem','bethlehem','capernaum','sea-of-galilee'].map(id => byId[id]).filter(Boolean);
   main.innerHTML = `
-  <section class="hero"><div class="bg">${heroSVG()}</div><div class="credit" id="heroCredit" hidden></div>
-    <div class="wrap in"><p class="kicker eyebrow">Just One More Lord</p><img class="herologo" src="img/logo.png" alt="Just One More Lord" width="475" height="597"><h1>Explore the world of <span class="neon-txt">the Bible.</span></h1><div class="orn" aria-hidden="true"><span></span><svg viewBox="0 0 24 24"><path d="M12 3v18M6 9h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span></span></div>
-    <p class="lede">A grace-based Bible app: the finished work of Jesus and the love of God, with the places, the evidence and the original words of Scripture.</p>
-    <form class="bigsearch" id="bigSearch" role="search"><label class="sr" for="bq">Search for a Bible place</label><input id="bq" type="search" placeholder="Try Capernaum, Ninevah, Sinai, Ephesus…" spellcheck="false"><button class="btn" type="submit">Search</button></form>
-    <div class="chips">${['Jerusalem','Bethlehem','Sea of Galilee','Mount Sinai','Golgotha','Corinth','Nineveh'].map(n => `<button class="chip" data-go="place-${PLACES.find(p => p.n.startsWith(n)).id}">${esc(n)}</button>`).join('')}</div></div></section>
+  <section class="hero homehero"><div class="bg">${heroSVG()}</div><div class="credit" id="heroCredit" hidden></div>
+    <div class="wrap in">${greetHTML()}</div></section>
   ${homeQuick()}
   <div id="votdslot"></div>
   ${graceHomeBand()}
@@ -451,21 +462,30 @@ async function viewHome() {
     <div class="grid" id="feat">${feat.map(placeCard).join('')}</div>
     <div class="linkrow" style="margin-top:14px"><button class="btn ghost sm" data-go="atlas">🧭 Atlas</button><button class="btn ghost sm" data-go="journeys">🐪 Journeys</button><button class="btn ghost sm" data-go="discoveries">🏺 Discoveries</button><button class="btn ghost sm" data-go="timeline">⏳ Timeline</button></div></div></section>
   <section class="band homeall"><div class="wrap"><button class="homeallbtn" data-menu="1"><span aria-hidden="true">☰</span><span><b>Everything in the app</b><span>Over 80 tools: Bible study, grace teaching, sharing, kids, places and more.</span></span><span aria-hidden="true">→</span></button></div></section>`;
-  $('#bigSearch').onsubmit = e => { e.preventDefault(); doSearch($('#bq').value); };
-  attachSuggest($('#bq'));
   fillCardImages($('#feat'));
   const hb = $('.hero .bg'), im = await heroCrossImage();
   if (im && hb) { const img = new Image(); img.alt = im.local ? 'Jesus walking ahead of his flock of sheep across a sunlit field' : 'The cross'; img.onload = () => { img.classList.add('on'); $('.hero .bg svg')?.remove(); }; img.src = im.src; hb.prepend(img); hb.style.setProperty('--hero-img', `url("${im.src}")`);
     const c = $('#heroCredit'); c.hidden = false; c.innerHTML = im.local ? esc(HERO_CREDIT) : 'Photo: ' + credit(im); }
 }
+/* the home greeting: personal, grace-first */
+function greetHTML() {
+  const hr = new Date().getHours(), part = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+  let nm = ''; try { nm = String((typeof AUTH === 'object' && AUTH.profile?.name) || MY.name || '').trim().split(/\s+/)[0]; } catch {}
+  const st = (() => { try { return streak(); } catch { return 0; } })();
+  const LINES = ['Forgiven, made new and never alone. It is finished.', 'Nothing can separate you from the love of God (Romans 8:39).', 'You are his workmanship, created in Christ Jesus (Ephesians 2:10).', 'There is now no condemnation for you in Christ Jesus (Romans 8:1).', 'By his stripes you were healed (1 Peter 2:24).', 'You are a new creation. The old has gone (2 Corinthians 5:17).', 'The Father himself loves you (John 16:27).'];
+  const line = LINES[(typeof dayIndex === 'function' ? dayIndex() : new Date().getDate()) % LINES.length];
+  return `<p class="kicker eyebrow"><span class="ico-sm">${ico('sun')}</span>${part}${st ? ` <span class="streakchip">🔥 ${st}-day streak</span>` : ''}</p>
+    <h1 class="greet">${nm ? esc(nm) + ', you' : 'You'} are <span class="neon-txt">loved.</span></h1>
+    <p class="glede">${esc(line)}</p>`;
+}
 /* quick shortcuts under the hero: continue reading first */
 function homeQuick() {
   let last = ''; try { last = MY.last || ''; } catch {}
   const [lc, lch] = String(last).split('.'); const bn = lc && conc.byCode?.[lc]?.name;
-  if (lc && !bn) loadConc().then(() => { const el = $('#qcont'), nm = conc.byCode?.[lc]?.name; if (el && nm) el.lastChild.textContent = `Continue ${nm} ${lch}`; }).catch(() => {});
-  const Q = [[last ? 'read-' + last : 'read', '📖', last ? `Continue ${bn ? bn + ' ' + lch : 'reading'}` : 'Read the Bible'], ['plans', '📅', 'Reading plans'], ['grace-minute', '✝️', 'Grace minute'], ['prayer', '🙏', 'Prayer'],
-    ['teachings', '🎥', 'Teachings'], ['hard-verses', '🛡', 'Scary verses'], ['explore', '🗺️', 'Bible places'], ['library', '⭐', 'Saved']];
-  return `<section class="band quickband"><div class="wrap"><div class="quickgrid">${Q.map(([g, ic, l], i) => `<button data-go="${g}"${i ? '' : ' id="qcont"'}><span aria-hidden="true">${ic}</span>${esc(l)}</button>`).join('')}</div></div></section>`;
+  if (lc && !bn) loadConc().then(() => { const el = $('#qcont'), nm = conc.byCode?.[lc]?.name; if (el && nm) el.querySelector('.ql').textContent = `Continue ${nm} ${lch}`; }).catch(() => {});
+  const Q = [[last ? 'read-' + last : 'read', 'bible', last ? `Continue ${bn ? bn + ' ' + lch : 'reading'}` : 'Read the Bible'], ['plans', 'plans', 'Reading plans'], ['grace-minute', 'cross', 'Grace minute'], ['prayer', 'pray', 'Prayer'],
+    ['teachings', 'play', 'Teachings'], ['hard-verses', 'shield', 'Scary verses'], ['explore', 'map', 'Bible places'], ['library', 'star', 'Saved']];
+  return `<section class="band quickband"><div class="wrap"><div class="quickgrid">${Q.map(([g, ic, l], i) => `<button data-go="${g}"${i ? '' : ' id="qcont"'}>${ico(ic)}<span class="ql">${esc(l)}</span></button>`).join('')}</div></div></section>`;
 }
 /* the places, archaeology and journeys (moved off the home screen so it stays short) */
 async function viewExplore() {
@@ -1341,7 +1361,21 @@ function savePrefs() { try { localStorage.setItem('jom:pref', JSON.stringify(PRE
     document.body.insertAdjacentHTML('beforeend', `<div class="instb" id="instb" role="dialog" aria-label="Install the app"><img src="icons/app-192.png" alt=""><div><b>Install Just One More Lord</b><span>${ios ? 'Tap the Share button, then “Add to Home Screen”.' : 'Add it to your home screen — it works offline too.'}</span></div>${ios ? '' : '<button class="btn sm" id="instgo">Install</button>'}<button class="dx" id="instx" aria-label="Not now">×</button></div>`);
     $('#instgo')?.addEventListener('click', () => { ib.click(); $('#instb')?.remove(); }); $('#instx').onclick = () => { localStorage.setItem('jom:noinstall', 1); $('#instb').remove(); }; }
   if (ios) setTimeout(showInstallBanner, 20000);
-  if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => { const chk = () => reg.update().catch(() => {}); setInterval(chk, 30 * 60e3); document.addEventListener('visibilitychange', () => { if (!document.hidden) chk(); }); }).catch(() => {}));
+/* "A new version is ready" — so nobody is stuck on an old copy of the app */
+let UPD_SHOWN = false;
+function updBanner() {
+  if (UPD_SHOWN || document.body.classList.contains('chatmode')) return; UPD_SHOWN = true;
+  const b = document.createElement('div'); b.className = 'updbar'; b.setAttribute('role', 'status');
+  b.innerHTML = `<span>✨ <b>A new version of the app is ready</b></span><button class="btn sm" id="updGo">Update now</button><button class="selx" id="updX" aria-label="Later">×</button>`;
+  document.body.append(b); requestAnimationFrame(() => b.classList.add('on'));
+  $('#updGo').onclick = () => location.reload(); $('#updX').onclick = () => b.remove();
+}
+function updWatch(reg) {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) updBanner(); });
+  reg.addEventListener('updatefound', () => { const w = reg.installing; if (w) w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) updBanner(); }); });
+}
+  if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => { updWatch(reg); const chk = () => reg.update().catch(() => {}); setInterval(chk, 30 * 60e3); document.addEventListener('visibilitychange', () => { if (!document.hidden) chk(); }); }).catch(() => {}));
   if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; let reloaded = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had || reloaded) return; reloaded = true; try { sessionStorage.setItem('jom:updated', '1'); } catch {} location.reload(); }); }
   try { if (sessionStorage.getItem('jom:updated')) { sessionStorage.removeItem('jom:updated'); setTimeout(() => toast('✨ The app has been updated'), 1200); } } catch {}
 })();
@@ -1950,7 +1984,7 @@ function applyLang() {
   const L = I18N[lang()]; document.documentElement.lang = lang() === 'en' ? 'en' : lang();
   $$('.nav button[data-go]').forEach(b => { if (!(b.dataset.go in EN)) EN[b.dataset.go] = b.textContent; b.textContent = L?.nav[b.dataset.go] || EN[b.dataset.go]; });
   const q = $('#q'); if (q) { EN.search ||= q.placeholder; q.placeholder = L?.search || EN.search; }
-  const h1 = $('.hero h1'); if (h1) { EN.h1 ||= h1.innerHTML; h1.innerHTML = L?.h1 || EN.h1; }
+  const h1 = $('.hero h1:not(.greet)'); if (h1) { EN.h1 ||= h1.innerHTML; h1.innerHTML = L?.h1 || EN.h1; }
   const ld = $('.hero .lede'); if (ld) { EN.lede ||= ld.textContent; ld.textContent = L?.lede || EN.lede; }
   const bs = $('#bigSearch .btn'); if (bs) { EN.bigsearch ||= bs.textContent; bs.textContent = L?.bigsearch || EN.bigsearch; }
   const mt = $('.moretiles h2'); if (mt) { EN.more ||= mt.textContent; mt.textContent = L?.more || EN.more; }
@@ -4591,22 +4625,23 @@ const MENU_EXTRA = {
   harmony: ['The four Gospels side by side', 'Every event in the life of Jesus across the Gospels.'], prophecy: ['Prophecies fulfilled', 'Old Testament promises and how Jesus fulfilled them.'], dictionary: ['Bible dictionary', 'Look up people, places and words.'], topics: ['Topical Bible', 'Every verse on a subject.']
 };
 const MENU_GROUPS = [
-  ['📖', 'Bible & study', ['read', 'plans', 'books', 'study', 'concordance', 'learn', 'dictionary', 'topics', 'harmony', 'prophecy', 'memory', 'journal', 'library', 'progress', 'wrapped']],
-  ['✝️', 'Grace & the love of God', ['gospel', 'grace-minute', 'grace', 'hard-verses', 'identity', 'receive', 'healing', 'freedom', 'feel', 'love-letter', 'names', 'miracles', 'parables', 'stories', 'teachings', 'notes', 'testimonies', 'devotionals', 'fasting']],
-  ['💌', 'Share & community', ['love', 'gospel-1min', 'blessing', 'share-faith', 'pray-sick', 'love-challenge', 'invite', 'flyer', 'messages', 'friends', 'members', 'prayer', 'groups', 'community', 'churches', 'church-family', 'gallery']],
-  ['🗺️', 'Bible places & history', ['explore', 'atlas', 'places', 'journeys', 'fly', 'discoveries', 'museums', 'timeline', 'people', 'family', 'chronology', 'kingdoms', 'jerusalem', 'tabernacle', 'distance', 'near', 'feasts', 'measures', 'versepic']],
-  ['🎈', 'Kids, family & fun', ['kids', 'family-devotion', 'quiz', 'daily', 'battle']],
-  ['👤', 'Me & help', ['profile', 'settings', 'help', 'install', 'guide', 'about', 'embed', 'devnotes']]
+  ['bible', 'Bible & study', ['read', 'plans', 'books', 'study', 'concordance', 'learn', 'dictionary', 'topics', 'harmony', 'prophecy', 'memory', 'journal', 'library', 'progress', 'wrapped']],
+  ['cross', 'Grace & the love of God', ['gospel', 'grace-minute', 'grace', 'hard-verses', 'identity', 'receive', 'healing', 'freedom', 'feel', 'love-letter', 'names', 'miracles', 'parables', 'stories', 'teachings', 'notes', 'testimonies', 'devotionals', 'fasting']],
+  ['heart', 'Share & community', ['love', 'gospel-1min', 'blessing', 'share-faith', 'pray-sick', 'love-challenge', 'invite', 'flyer', 'messages', 'friends', 'members', 'prayer', 'groups', 'community', 'churches', 'church-family', 'gallery']],
+  ['map', 'Bible places & history', ['explore', 'atlas', 'places', 'journeys', 'fly', 'discoveries', 'museums', 'timeline', 'people', 'family', 'chronology', 'kingdoms', 'jerusalem', 'tabernacle', 'distance', 'near', 'feasts', 'measures', 'versepic']],
+  ['kids', 'Kids, family & fun', ['kids', 'family-devotion', 'quiz', 'daily', 'battle']],
+  ['user', 'Me & help', ['profile', 'settings', 'help', 'install', 'guide', 'about', 'embed', 'devnotes']]
 ];
 function menuAllHTML() {
   const T = {}; for (const [h, t, d] of appTiles()) T[h.startsWith('fly-') ? 'fly' : h] = [h, t, d];
   const row = id => { const x = T[id] || (MENU_EXTRA[id] && [id, ...MENU_EXTRA[id]]); if (!x) return ''; return `<button class="mrow" data-go="${x[0]}" data-s="${esc((x[1] + ' ' + x[2]).toLowerCase())}"><b>${esc(x[1])}</b><span>${esc(x[2])}</span></button>`; };
   return `<input class="gfind menufind" id="menuFind" type="search" placeholder="🔎 Find anything in the app" aria-label="Find a feature">
-    ${MENU_GROUPS.map(([ic, h, ids]) => `<details class="mgroup"><summary><span aria-hidden="true">${ic}</span>${esc(h)}<i>${ids.filter(i => T[i] || MENU_EXTRA[i]).length}</i></summary><div class="mrows">${ids.map(row).join('')}</div></details>`).join('')}
+    ${MENU_GROUPS.map(([ic, h, ids]) => `<details class="mgroup"><summary>${ico(ic)}${esc(h)}<i>${ids.filter(i => T[i] || MENU_EXTRA[i]).length}</i></summary><div class="mrows">${ids.map(row).join('')}</div></details>`).join('')}
     <p class="small muted" id="menuNone" hidden>Nothing found. Try another word, or tap Need help? to ask us.</p>`;
 }
 (() => { const sheet = $('#menuSheet'), btn = $('#menuBtn'); if (!sheet || !btn) return;
   const open = on => { sheet.hidden = !on; btn.setAttribute('aria-expanded', on); document.body.classList.toggle('menuopen', on); };
+  fillIcons();
   const all = $('#menuAll'); if (all) { all.innerHTML = menuAllHTML(); const f = $('#menuFind');
     f.oninput = () => { const q = f.value.trim().toLowerCase(); let n = 0; $$('#menuAll .mgroup').forEach(g => { let k = 0; $$('.mrow', g).forEach(r => { const ok = !q || r.dataset.s.includes(q); r.hidden = !ok; if (ok) k++; }); g.hidden = !k; g.open = !!q && k > 0; n += k; }); $('#menuNone').hidden = n > 0; }; }
   document.addEventListener('click', e => { if (e.target.closest('[data-menu]')) open(true); });
