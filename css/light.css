@@ -399,3 +399,4 @@ html[data-theme=light].embed body{background:#f5f9fb}
 :root[data-theme=light] .wchip[aria-pressed=true]{background:#e3f7fb}
 :root[data-theme=light] .serbar{background:#d7e9ef}:root[data-theme=light] .sercard{background:#fff}
 :root[data-theme=light] .storycard{background:#fffaf0}
+:root[data-theme=light] .livenow{background:rgba(255,255,255,.85);color:#0b2530}:root[data-theme=light] .livenow b{color:#0b2530}

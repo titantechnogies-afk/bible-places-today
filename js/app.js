@@ -482,7 +482,7 @@ function greetHTML() {
   const line = LINES[(typeof dayIndex === 'function' ? dayIndex() : new Date().getDate()) % LINES.length];
   return `<p class="kicker eyebrow"><span class="ico-sm">${ico('sun')}</span>${part}${st ? ` <span class="streakchip">🔥 ${st}-day streak</span>` : ''}</p>
     <h1 class="greet">${nm ? esc(nm) + ', you' : 'You'} are <span class="neon-txt">loved.</span></h1>
-    <p class="glede">${esc(line)}</p>`;
+    <p class="glede">${esc(line)}</p><p class="livenow" id="liveNow" data-go="members" role="link" tabindex="0" hidden></p>`;
 }
 /* quick shortcuts under the hero: continue reading first */
 function homeQuick() {
@@ -3985,9 +3985,17 @@ function viewChurchFamily() {
 
 /* ---------- how many people have joined (needs supabase/stats.sql; hidden until it is installed) ---------- */
 async function memberCount() {
-  try { const c = JSON.parse(sessionStorage.getItem('jom:members') || 'null'); if (c && Date.now() - c.t < 6e5) return c.v; } catch {}
+  try { const c = JSON.parse(sessionStorage.getItem('jom:members') || 'null'); if (c && Date.now() - c.t < 55e3) return c.v; } catch {}
   if (!window.JOM_CONFIG?.supabase?.url) return null;
   try { const v = await sbFetch('/rest/v1/rpc/member_count', { method: 'POST', body: '{}' }, false); if (!v || typeof v.members !== 'number') return null; try { sessionStorage.setItem('jom:members', JSON.stringify({ t: Date.now(), v })); } catch {} return v; } catch { return null; }
+}
+/* "🟢 12 online now · 340 joined" on the home screen, refreshed every minute */
+async function liveNow() {
+  const el = $('#liveNow'); if (!el) return; const v = await memberCount(); if (!el.isConnected) return;
+  if (!v || typeof v.members !== 'number') { el.hidden = true; return; }
+  let on = typeof v.online === 'number' ? v.online : null; if (on != null && signedIn()) on = Math.max(on, 1);
+  el.innerHTML = `${on != null ? `<span class="livedot" aria-hidden="true"></span><b>${on.toLocaleString('en-ZA')}</b> online now<span class="livesep">·</span>` : ''}<b>${v.members.toLocaleString('en-ZA')}</b> ${v.members === 1 ? 'person has' : 'people have'} joined`;
+  el.hidden = false; clearTimeout(liveNow.t); liveNow.t = setTimeout(() => { if ((location.hash.slice(1) || 'home') === 'home') liveNow(); }, 60000);
 }
 async function membersBadge(el, where = 'afterend') {
   if (!el) return; const v = await memberCount(); if (!v || !v.members || !el.isConnected || el.parentElement?.querySelector(':scope > p.members')) return; // never show the count twice
@@ -4621,7 +4629,7 @@ async function render() {
     const gated = needsAccount(h); document.documentElement.classList.toggle('gated', gated);
     if (gated) { try { sessionStorage.setItem('jom:after', h); } catch {} viewProfile(true); }
     else if (sbOn() && signedIn() && !termsOk() && /^(messages|chat-|members|friends|user-|friend-notes-)/.test(h)) viewTermsGate(h);
-    else if (h === 'home' || h === '') { await viewHome(); homeVotd(); maybeGuide(); membersBadge($('.hero .bigsearch'), 'afterend'); $('.hero .in:not(:has(.sharecta))')?.insertAdjacentHTML('beforeend', '<button class="sharecta" data-go="invite"><span>🔗</span><b>Share the app</b><small>Invite friends on Facebook, TikTok &amp; WhatsApp</small></button>'); }
+    else if (h === 'home' || h === '') { await viewHome(); homeVotd(); maybeGuide(); liveNow(); $('.hero .in:not(:has(.sharecta))')?.insertAdjacentHTML('beforeend', '<button class="sharecta" data-go="invite"><span>🔗</span><b>Share the app</b><small>Invite friends on Facebook, TikTok &amp; WhatsApp</small></button>'); }
     else if (h === 'guide') { await viewHome(); homeVotd(); showGuide(0); }
     else if (h.startsWith('place-')) { await viewPlace(h.slice(6)); enhancePlace(h.slice(6)); if (byId[h.slice(6)]) { addDevotional(h.slice(6)); thenAndNow(byId[h.slice(6)]); pano360(byId[h.slice(6)]); placeComments(h.slice(6)); } }
     else if (h.startsWith('disc-')) { const d = discById[h.slice(5)]; d ? await viewPlace(d.place, d.id) : viewNotFound(); }

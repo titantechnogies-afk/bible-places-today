@@ -1285,3 +1285,10 @@ body.chatmode .composer{position:static;padding-bottom:calc(10px + env(safe-area
 .storycard>span:nth-child(2){display:grid;gap:3px;flex:1}.storycard b{font-size:1.1rem}.storycard>span:nth-child(2)>span:last-child{font-size:.9rem;opacity:.85;line-height:1.35}
 .storygo{font-size:22px;color:var(--gold2,#ffc72c)}
 .gatehead .storycard{margin-top:16px}
+/* ---------- live "online now" line on the home screen ---------- */
+.livenow{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0 4px;padding:7px 14px;border-radius:999px;background:rgba(2,10,16,.55);border:1px solid rgba(57,255,156,.45);color:#e2f4f8;font-size:calc(15px * var(--fs,1));backdrop-filter:blur(6px)}
+.livenow b{color:#fff}.livesep{opacity:.5;margin:0 2px}
+.livedot{width:10px;height:10px;border-radius:50%;background:#39ff9c;box-shadow:0 0 0 0 rgba(57,255,156,.7);animation:livepulse 1.8s infinite}
+@keyframes livepulse{70%{box-shadow:0 0 0 9px rgba(57,255,156,0)}100%{box-shadow:0 0 0 0 rgba(57,255,156,0)}}
+@media(prefers-reduced-motion:reduce){.livedot{animation:none}}
+.livenow{cursor:pointer}
