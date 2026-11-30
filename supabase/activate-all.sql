@@ -386,7 +386,8 @@ language sql stable security definer set search_path = public, auth as $$
     (select case when f.status = 'accepted' then 'friends' when f.requester = auth.uid() then 'sent' else 'received' end
        from friendships f where (f.requester = auth.uid() and f.addressee = p.id) or (f.requester = p.id and f.addressee = auth.uid()) limit 1)
   from profiles p join auth.users u on u.id = p.id
-  where auth.uid() is not null and public.is_app_admin() and p.id <> auth.uid()
+  where false -- the members list is private: nobody, not even the admin, can list who has joined
+    and p.id <> auth.uid()
     and (coalesce(p_search, '') = '' or p.name ilike '%' || p_search || '%' or p.church ilike '%' || p_search || '%')
   order by u.created_at desc limit 300;
 $$;
@@ -443,15 +444,13 @@ update public.friendships set status = 'accepted' where status = 'pending';
 
 
 -- ===================== MEMBER COUNT ON THE HOME SCREEN (stats.sql) =====================
--- Just One More Lord — public member count for the home screen.
+-- Just One More Lord — the 'online now' number for the home screen.
 -- Supabase → your project → SQL Editor → New query → paste all of this → Run. Safe to run again.
--- Returns only three numbers: everyone who has signed up, how many joined in the last 7 days, and how many are online now
--- (the app was open in the last 3 minutes). No names, emails or other details.
+-- Returns one number only: how many people are online now (the app was open in the last 3 minutes).
+-- Who has joined, and how many, is private and never returned. No names, emails or other details.
 create or replace function public.member_count() returns json
 language sql stable security definer set search_path = public, auth as $$
   select json_build_object(
-    'members', (select count(*) from auth.users),
-    'week', (select count(*) from auth.users where created_at > now() - interval '7 days'),
     'online', (select count(*) from public.profiles where last_seen > now() - interval '3 minutes'));
 $$;
 revoke all on function public.member_count() from public;

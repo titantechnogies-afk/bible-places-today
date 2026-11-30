@@ -24,7 +24,8 @@ language sql stable security definer set search_path = public, auth as $$
     (select case when f.status = 'accepted' then 'friends' when f.requester = auth.uid() then 'sent' else 'received' end
        from friendships f where (f.requester = auth.uid() and f.addressee = p.id) or (f.requester = p.id and f.addressee = auth.uid()) limit 1)
   from profiles p join auth.users u on u.id = p.id
-  where auth.uid() is not null and public.is_app_admin() and p.id <> auth.uid()
+  where false -- the members list is private: nobody, not even the admin, can list who has joined
+    and p.id <> auth.uid()
     and (coalesce(p_search, '') = '' or p.name ilike '%' || p_search || '%' or p.church ilike '%' || p_search || '%')
   order by u.created_at desc limit 300;
 $$;
