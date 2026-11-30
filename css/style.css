@@ -1253,3 +1253,12 @@ body.chatmode .composer{position:static;padding-bottom:calc(10px + env(safe-area
 .helpfab .fabl{display:inline-block;max-width:140px;overflow:hidden;white-space:nowrap;transition:max-width .3s ease,opacity .2s}
 .helpfab.mini{padding:10px 12px}.helpfab.mini .fabl{max-width:0;opacity:0}
 .foryou .tiles{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;-webkit-overflow-scrolling:touch}.foryou .tile{flex:0 0 min(72%,280px);scroll-snap-align:start}.foryou .sh{align-items:center}
+/* ---------- grace series ---------- */
+.serlist{display:grid;gap:12px;margin-top:18px}
+.sercard{display:flex;gap:14px;align-items:flex-start;text-align:left;padding:16px;border-radius:18px;border:1px solid rgba(31,224,208,.28);background:var(--glass);color:inherit;font:inherit;cursor:pointer}
+.sercard:hover{border-color:var(--cyan)}.seric{font-size:30px;line-height:1}.sertx{display:grid;gap:5px;flex:1}.sertx b{font-size:1.08rem}.sertx>span:nth-child(2){opacity:.8;font-size:.95rem}
+.serbar{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:4px}.serbar i{display:block;height:100%;background:linear-gradient(90deg,#1fe0d0,#ffc72c)}
+.serdays{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.serday{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:inherit;font:700 14px "Sora",sans-serif;cursor:pointer}
+.serday.on{border-color:var(--cyan);box-shadow:0 0 12px rgba(0,209,255,.4)}.serday.done{background:linear-gradient(135deg,#1fe0d0,#ffc72c);color:#04141c;border:0}
+.serlesson p{font-size:1.08rem;line-height:1.65}

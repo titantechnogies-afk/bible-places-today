@@ -397,3 +397,4 @@ html[data-theme=light].embed body{background:#f5f9fb}
 :root[data-theme=light] .quickgrid button,:root[data-theme=light] .homeallbtn{background:#fff;color:#0b2530}
 :root[data-theme=light] .hero .glede{color:#1d3d49}:root[data-theme=light] .updbar{background:#fff;color:#0b2530}
 :root[data-theme=light] .wchip[aria-pressed=true]{background:#e3f7fb}
+:root[data-theme=light] .serbar{background:#d7e9ef}:root[data-theme=light] .sercard{background:#fff}

@@ -1253,20 +1253,28 @@ function enhancePlace(id) {
 /* ---------- verse of the day ---------- */
 const ALLV = PLACES.flatMap(p => (p.v || []).filter(v => /:\d/.test(v[0])).map(v => ({ ref: v[0], ctx: v[1], p })));
 function dayIndex() { const d = new Date(); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 0, 1)) / 864e5); }
-function votd() { const n = ALLV.length; if (!n) return null; let i = ((dayIndex() * 7919) % n + n) % n; return ALLV[i]; }
+/* verse of the day: a hand-picked grace verse (data/votd.js), the same one the 05:30 phone notification sends; linked to a Bible place when that chapter names one */
+const VOTD = window.JOM_VOTD || [];
+function votdDay() { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }
+function votd() {
+  if (!VOTD.length) { const n = ALLV.length; if (!n) return null; const x = ALLV[((dayIndex() * 7919) % n + n) % n]; return Object.assign({ at: readHash(x.ref) }, x); }
+  const [ref, cc, v1, v2] = VOTD[votdDay() % VOTD.length]; const ck = chapterKey(ref);
+  const p = PLACES.find(q => (q.v || []).some(v => chapterKey(v[0]) === ck || chapterKey(v[0]).replace(/^Psalm /, 'Psalms ') === ck.replace(/^Psalm /, 'Psalms ')));
+  return { ref, at: `${cc}.${v1}`, p: p || null, ctx: '' };
+}
 async function homeVotd() {
   const x = votd(); const feat = $('#votdslot') || $('#feat')?.closest('.band'); if (!x || !feat) return;
   feat.insertAdjacentHTML(feat.id === 'votdslot' ? 'afterend' : 'beforebegin', `<section class="band votd"><div class="wrap"><div class="votdcard"><div><p class="kicker">Verse of the day · ${new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}${streak() ? ` <span class="streakchip">🔥 ${streak()}-day streak</span>` : ''}</p>
-    <blockquote class="vtext" id="votdt"><span class="spin"></span>Loading…</blockquote><p class="votdref"><button class="vref" data-verse="${esc(x.ref)}">${esc(x.ref)}</button> <span class="muted">· ${esc(x.ctx)}</span></p>
-    <div class="linkrow"><button class="btn sm" data-go="place-${x.p.id}">Visit ${esc(x.p.n)} →</button><button class="btn ghost sm" data-go="read-${esc(readHash(x.ref))}">Read the chapter</button><button class="btn ghost sm" id="votdShare">${ICON.share} Share</button><a class="btn ghost sm" id="votdCal" download="verse-of-the-day.ics">Daily reminder</a></div></div>
-    <button class="votdph" data-go="place-${x.p.id}" data-wiki="${esc(x.p.wiki || x.p.n)}" aria-label="${esc(x.p.n)}"><div class="ph"><div class="mono">${monogram(x.p.n)}</div></div><span>${esc(x.p.n)}</span></button></div></div></section>`);
+    <blockquote class="vtext" id="votdt"><span class="spin"></span>Loading…</blockquote><p class="votdref"><button class="vref" data-verse="${esc(x.ref)}">${esc(x.ref)}</button>${x.ctx ? ` <span class="muted">· ${esc(x.ctx)}</span>` : ''}</p>
+    <div class="linkrow"><button class="btn sm" data-go="read-${esc(x.at)}">Read the chapter</button>${x.p ? `<button class="btn ghost sm" data-go="place-${x.p.id}">Visit ${esc(x.p.n)} →</button>` : ''}<button class="btn ghost sm" id="votdShare">${ICON.share} Share</button><a class="btn ghost sm" id="votdCal" download="verse-of-the-day.ics">Daily reminder</a></div></div>
+    ${x.p ? `<button class="votdph" data-go="place-${x.p.id}" data-wiki="${esc(x.p.wiki || x.p.n)}" aria-label="${esc(x.p.n)}"><div class="ph"><div class="mono">${monogram(x.p.n)}</div></div><span>${esc(x.p.n)}</span></button>` : ''}</div></div></section>`);
   fillCardImages($('.votd'));
   const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Just One More Lord//EN', 'BEGIN:VEVENT', 'UID:votd-' + Date.now() + '@justonemorelord', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z',
     'DTSTART:' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + 'T070000', 'DURATION:PT10M', 'RRULE:FREQ=DAILY', 'SUMMARY:Verse of the day — Just One More Lord', 'DESCRIPTION:Open today\'s verse and place: ' + SITE, 'URL:' + SITE,
     'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:Verse of the day', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   $('#votdCal').href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
   let txt = ''; try { const v = await bibleText(x.ref); txt = v.verses.map(y => y.t).join(' ') || v.text; $('#votdt').innerHTML = esc(txt); } catch { try { txt = await glossVerse(x.ref); } catch {} $('#votdt').innerHTML = txt ? esc(txt) : `<span class="muted">${esc(x.ctx)}</span>`; }
-  $('#votdShare').onclick = () => shareIt({ title: 'Verse of the day', text: txt ? `“${txt}” — ${x.ref}` : x.ref, hash: 'place-' + x.p.id });
+  $('#votdShare').onclick = () => shareIt({ title: 'Verse of the day', text: txt ? `“${txt}” — ${x.ref}` : x.ref, hash: 'read-' + x.at });
 }
 
 /* ---------- reading plans (one day per journey stage) ---------- */
@@ -2640,7 +2648,7 @@ async function alertsPanel() { return `<div class="panel"><h2>Notifications</h2>
 async function showDailyAlert() {
   if (localStorage.getItem('jom:alert') !== '1' || !('Notification' in window) || Notification.permission !== 'granted') return; if (localStorage.getItem('jom:alertDay') === today()) return;
   const x = votd(); if (!x) return; let t = ''; try { const v = await bibleText(x.ref); t = v.verses.map(y => y.t).join(' '); } catch {}
-  const reg = await navigator.serviceWorker?.getRegistration(); const opts = { body: (t ? `“${t.slice(0, 160)}” ` : '') + `— ${x.ref}`, icon: 'icons/app-192.png', badge: 'icons/app-192.png', tag: 'votd', data: { url: SITE + '#place-' + x.p.id } };
+  const reg = await navigator.serviceWorker?.getRegistration(); const opts = { body: (t ? `“${t.slice(0, 160)}” ` : '') + `— ${x.ref}`, icon: 'icons/app-192.png', badge: 'icons/app-192.png', tag: 'votd', data: { url: SITE + '#read-' + x.at } };
   try { reg ? await reg.showNotification('Verse of the day', opts) : new Notification('Verse of the day', opts); localStorage.setItem('jom:alertDay', today()); } catch {}
 }
 document.addEventListener('click', async e => { if (!e.target.closest('#alertBtn')) return; const on = localStorage.getItem('jom:alert') === '1';
@@ -2867,7 +2875,7 @@ checkBadges = function () { const before = new Set(Object.keys(MY.badges)); _che
 async function dailyChecks() {
   const k = today(); if (MY.nchk === k && new Date().getHours() < 17) return; const hr = new Date().getHours(); const done = MY.nchkDone || (MY.nchkDone = {});
   const once = (id, fn) => { const key = k + ':' + id; if (done[key]) return; if (fn()) done[key] = 1; };
-  once('verse', () => { const x = votd(); if (!x) return false; notify('📖 Verse of the day', `${x.ref} — ${x.ctx}`, 'place-' + x.p.id, 'verse'); return true; });
+  once('verse', () => { const x = votd(); if (!x) return false; notify('📖 Verse of the day', x.ref, 'read-' + x.at, 'verse'); return true; });
   once('mem', () => { const n = Object.values(MY.mem || {}).filter(m => m.due <= Date.now()).length; if (!n) return false; notify('🧠 Memory verses to practise', `${n} verse${n === 1 ? '' : 's'} ready for today.`, 'memory', 'reminders'); return true; });
   if (hr >= 17) { once('streak', () => { if (MY.days[k] || !streak()) return false; notify('🔥 Keep your streak going', `You have a ${streak()}-day streak — read a chapter today to keep it.`, 'read', 'reminders'); return true; });
     once('daily', () => { if (MY.daily?.[k]) return false; notify('❓ Today\'s daily challenge', 'One Bible question — can you get it right?', 'daily', 'reminders'); return true; }); }
@@ -3340,6 +3348,7 @@ function graceHomeBand() { const it = typeof graceMinuteItem === 'function' ? gr
       <button class="gcard" data-go="miracles"><span class="kicker">Miracles of Jesus</span><b>${(window.JOM_MIRACLES || []).length} miracles on the map</b><span>Where each one happened and what it shows about the Father's heart.</span></button>
       <button class="gcard" data-go="healing"><span class="kicker">Healing scriptures</span><b>By his stripes you were healed</b><span>${GOSPEL.healing.length} promises to read, speak and listen to.</span></button>
       <button class="gcard" data-go="grace"><span class="kicker">Grace lens</span><b>Read every chapter through the cross</b><span>Covenant context and notes on often-misread passages.</span></button>
+      <button class="gcard" data-go="series"><span class="kicker">Grace series</span><b>Law and grace, rest, giving, God is good</b><span>A few minutes a day: read, think and speak the truth out loud.</span></button>
       <button class="gcard" data-go="hard-verses"><span class="kicker">Verses that scare people</span><b>Have I lost my salvation?</b><span>Hebrews 6, the unpardonable sin, 1 John 1:9 and more, through the finished work.</span></button>
       <button class="gcard" data-go="teachings"><span class="kicker">Grace teachers</span><b>Wommack · Olivier · Mohler · Dollar · Lubega</b><span>Teaching on the finished work and the love of God.</span></button></div></div></section>`; }
 function viewGospel() {
@@ -3660,7 +3669,7 @@ function showGuide(step = 0) {
 /* ---------- welcome flow: what brings you here, add to Home Screen, the daily verse ---------- */
 const INTERESTS = [['healing', '✚', 'Healing'], ['freedom', '⛓', 'Freedom from addiction'], ['forgiven', '🕊', 'Knowing I\'m forgiven'], ['grace', '✝', 'Growing in grace'],
   ['study', '📖', 'Studying the Bible'], ['places', '🗺', 'Bible places & history'], ['pray', '🙏', 'Praying with others'], ['share', '💌', 'Sharing Jesus']];
-const FORYOU = { healing: ['healing', 'pray-sick', 'notes-healing'], freedom: ['freedom', 'identity', 'feel'], forgiven: ['hard-verses', 'love-letter', 'gospel'], grace: ['grace-minute', 'identity', 'teachings'],
+const FORYOU = { healing: ['healing', 'pray-sick', 'notes-healing'], freedom: ['freedom', 'identity', 'feel'], forgiven: ['hard-verses', 'series', 'love-letter'], grace: ['series', 'grace-minute', 'identity'],
   study: ['plans', 'concordance', 'study'], places: ['explore', 'journeys', 'discoveries'], pray: ['prayer', 'friends', 'groups'], share: ['love', 'gospel-1min', 'share-faith'] };
 function featItem(id) { const T = {}; for (const [h, t, d] of appTiles()) T[h] = [h, t, d]; if (T[id]) return T[id]; if (MENU_EXTRA[id]) return [id, ...MENU_EXTRA[id]];
   if (id === 'notes-healing') return [id, 'Healing teaching notes', 'What the teachers say about healing, with the verses.']; return null; }
@@ -3977,6 +3986,40 @@ function viewFreedom(id) {
   showS(s);
   $('#frsp').onclick = e => speakList([FREE.prayer.replace('[name it]', 'everything that has held me')], e.target);
   wireHelpForm();
+}
+
+/* ---------- grace series: short daily lessons (data/series.js), progress kept on the phone and synced with the profile ---------- */
+const SERIES = window.JOM_SERIES || [];
+function seriesDone(id) { MY.series ||= {}; return MY.series[id] ||= []; }
+function viewSeries(arg) {
+  setNav('gospel'); if (!SERIES.length) { viewNotFound(); return; }
+  const S = SERIES.find(x => arg === x.id || String(arg).startsWith(x.id + '-'));
+  if (!S) {
+    document.title = 'Grace series — Just One More Lord';
+    main.innerHTML = `<section class="band"><div class="wrap quizwrap"><p class="kicker">A few minutes a day</p><h1>Grace <span class="neon-txt">series</span></h1>
+      <p class="lead">Short daily lessons on the finished work of Jesus. Read the verses, read the lesson, think about the question and speak the declaration out loud.</p>
+      <div class="serlist">${SERIES.map(x => { const d = seriesDone(x.id).length, n = x.days.length; return `<button class="sercard" data-go="series-${x.id}"><span class="seric" aria-hidden="true">${x.ic}</span><span class="sertx"><b>${esc(x.title)}</b><span>${esc(x.sub)}</span>
+        <span class="serbar" aria-label="${d} of ${n} days done"><i style="width:${Math.round(d / n * 100)}%"></i></span><span class="small muted">${d ? (d >= n ? '✓ Finished' : `${d} of ${n} days done`) : `${n} days`}</span></span></button>`; }).join('')}</div>
+      <p class="small muted" style="margin-top:16px">Written for this app from the new covenant grace teaching of teachers such as Andrew Wommack, Dan Mohler and Richard Olivier. For their full teaching, see <button class="inl" data-go="teachings">Teachings</button> and <button class="inl" data-go="notes">Teaching notes</button>. Test everything with Scripture (Acts 17:11).</p>
+      ${backTop}</div></section>`; return;
+  }
+  const done = seriesDone(S.id); const rest = String(arg).slice(S.id.length + 1);
+  let i = /^\d+$/.test(rest) ? Math.min(Math.max(+rest - 1, 0), S.days.length - 1) : Math.min(S.days.findIndex((_, k) => !done.includes(k)) < 0 ? 0 : S.days.findIndex((_, k) => !done.includes(k)), S.days.length - 1);
+  const D = S.days[i], last = i === S.days.length - 1; document.title = `${S.title}, day ${i + 1} — Just One More Lord`;
+  main.innerHTML = `<section class="band"><div class="wrap quizwrap"><p class="kicker"><button class="inl" data-go="series">Grace series</button> · ${esc(S.title)}</p>
+    <div class="serdays" role="group" aria-label="Days">${S.days.map((_, k) => `<button class="serday${k === i ? ' on' : ''}${done.includes(k) ? ' done' : ''}" data-go="series-${S.id}-${k + 1}" aria-label="Day ${k + 1}${done.includes(k) ? ', done' : ''}">${done.includes(k) ? '✓' : k + 1}</button>`).join('')}</div>
+    <p class="kicker" style="margin-top:18px">Day ${i + 1} of ${S.days.length}</p><h1>${esc(D.t)}</h1>
+    <h2 class="nch" style="margin-top:14px">Read</h2>${refChips(D.v)}
+    <article class="truth serlesson"><p>${esc(D.p)}</p><button class="btn ghost sm" id="serListen">▶ Listen</button></article>
+    <div class="panel"><p class="kicker">Think about it</p><p style="margin:6px 0 0"><b>${esc(D.q)}</b></p><div class="linkrow" style="margin-top:10px"><button class="btn ghost sm" data-go="journal-${encodeURIComponent(D.v[0])}">Write in my journal</button></div></div>
+    <div class="panel prayerbox" style="margin-top:14px"><p class="kicker">Say it out loud</p><p class="rcvp"><i>${esc(D.d)}</i></p><button class="btn ghost sm" id="serSay">▶ Say it with me</button></div>
+    <div class="linkrow" style="margin-top:18px">${done.includes(i) ? `<span class="notice">✓ Done</span>` : `<button class="btn" id="serDone">${last ? '✓ Finish the series' : '✓ Done — next day'}</button>`}${!done.includes(i) || last ? '' : `<button class="btn" data-go="series-${S.id}-${i + 2}">Next day →</button>`}<button class="btn ghost sm" id="serShare">Share</button></div>
+    ${backTop}</div></section>`;
+  $('#serListen').onclick = e => speakList([D.t, D.p], e.target);
+  $('#serSay').onclick = e => speakList([D.d], e.target);
+  $('#serShare').onclick = () => shareIt({ title: S.title, text: `${S.title} · Day ${i + 1}: ${D.t}\n\n“${D.d}”`, hash: `series-${S.id}-${i + 1}` });
+  const b = $('#serDone'); if (b) b.onclick = () => { if (!done.includes(i)) done.push(i); saveMy();
+    if (done.length >= S.days.length) { toast('Series finished! 🎉'); go('series'); } else go(`series-${S.id}-${(S.days.findIndex((_, k) => !done.includes(k)) + 1) || i + 2}`); };
 }
 
 /* ---------- verses that scare people: hard passages through the finished work (data/hardverses.js) ---------- */
@@ -4595,6 +4638,7 @@ async function render() {
     else if (h === 'church-family' || h === 'gallery') viewChurchFamily();
     else if (h === 'freedom' || h.startsWith('freedom-')) viewFreedom(h.slice(8));
     else if (h === 'hard-verses' || h.startsWith('hard-verses-')) viewHard(h.slice(12));
+    else if (h === 'series' || h.startsWith('series-')) viewSeries(h.slice(7));
     else if (h === 'help-inbox') await viewHelpInbox();
     else if (h === 'help' || h.startsWith('help-')) viewHelp(h.slice(5));
     else if (h === 'install' || h.startsWith('install-')) viewInstall(h.slice(8));
@@ -4658,6 +4702,7 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
 /* ---------- phone layout: bottom tab bar + full menu ---------- */
 /* ---------- the Menu: a few big tiles, then every feature grouped, with a search ---------- */
 const MENU_EXTRA = {
+  series: ['Grace series', 'Daily lessons: law and grace, rest, giving from grace, God is good, and Jesus-consciousness.'],
   explore: ['Explore the Bible lands', 'Featured places, how the evidence is graded, journeys and all the places.'], atlas: ['Atlas', 'Every Bible place on one map.'], journeys: ['Journeys', 'Abraham, the Exodus, Jesus, Paul and the apostles, route by route.'],
   discoveries: ['Archaeological discoveries', 'Finds from the Bible lands, each graded honestly.'], museums: ['Where to see Bible finds', 'Museums that hold the discoveries today.'], gospel: ['The gospel of grace', 'Start here: the foundations this app is built on.'],
   healing: ['Healing scriptures', 'By his stripes you were healed: promises to read, speak and listen to.'], notes: ['Teaching notes', 'Notes on grace, healing and faith from the teachers.'], stories: ['Bible stories through grace', 'Stories of real people meeting the love of God.'],
@@ -4669,7 +4714,7 @@ const MENU_EXTRA = {
 };
 const MENU_GROUPS = [
   ['bible', 'Bible & study', ['read', 'plans', 'books', 'study', 'concordance', 'learn', 'dictionary', 'topics', 'harmony', 'prophecy', 'memory', 'journal', 'library', 'progress', 'wrapped']],
-  ['cross', 'Grace & the love of God', ['gospel', 'grace-minute', 'grace', 'hard-verses', 'identity', 'receive', 'healing', 'freedom', 'feel', 'love-letter', 'names', 'miracles', 'parables', 'stories', 'teachings', 'notes', 'testimonies', 'devotionals', 'fasting']],
+  ['cross', 'Grace & the love of God', ['gospel', 'series', 'grace-minute', 'grace', 'hard-verses', 'identity', 'receive', 'healing', 'freedom', 'feel', 'love-letter', 'names', 'miracles', 'parables', 'stories', 'teachings', 'notes', 'testimonies', 'devotionals', 'fasting']],
   ['heart', 'Share & community', ['love', 'gospel-1min', 'blessing', 'share-faith', 'pray-sick', 'love-challenge', 'invite', 'flyer', 'messages', 'friends', 'members', 'prayer', 'groups', 'community', 'churches', 'church-family', 'gallery']],
   ['map', 'Bible places & history', ['explore', 'atlas', 'places', 'journeys', 'fly', 'discoveries', 'museums', 'timeline', 'people', 'family', 'chronology', 'kingdoms', 'jerusalem', 'tabernacle', 'distance', 'near', 'feasts', 'measures', 'versepic']],
   ['kids', 'Kids, family & fun', ['kids', 'family-devotion', 'quiz', 'daily', 'battle']],

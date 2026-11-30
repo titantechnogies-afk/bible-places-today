@@ -28,8 +28,18 @@ Deno.serve(async (req) => {
   webpush.setVapidDetails("mailto:" + (Deno.env.get("CONTACT_EMAIL") || "hello@example.com"), Deno.env.get("VAPID_PUBLIC")!, Deno.env.get("VAPID_PRIVATE")!);
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const body = await req.json().catch(() => ({}));
-  const day = Math.floor(Date.now() / 864e5); const [ref, text] = VERSES[day % VERSES.length];
-  const payload = JSON.stringify({ title: body.title || "Verse of the day · " + ref, body: body.body || text, url: body.url || SITE + "#read-" + ref.replace(/^(.+?)\s+(\d+):(\d+).*$/, (_, b, c, v) => b.replace(/\s+/g, "_") + "." + c + "." + v), tag: "votd" });
+  // The verse comes from the app's own list (data/votd.json), so the notification matches the home screen.
+  // The text comes from the app's offline World English Bible. If either can't be loaded, the short list above is used.
+  const day = Math.floor(Date.now() / 864e5);
+  let [ref, text] = VERSES[day % VERSES.length]; let url = SITE + "#read-" + ref.replace(/^(.+?)\s+(\d+):(\d+).*$/, (_, b, c, v) => b.replace(/\s+/g, "_") + "." + c + "." + v);
+  try {
+    const list: [string, string, number, number][] = await (await fetch(SITE + "data/votd.json")).json();
+    const [r, cc, v1, v2] = list[day % list.length];
+    const rows: [number, string][] = await (await fetch(SITE + "data/web/" + cc + ".json")).json();
+    const t = rows.filter(([v]) => v >= v1 && v <= v2).map(([, x]) => x).join(" ").trim();
+    if (t) { ref = r; text = t.length > 230 ? t.slice(0, 227) + "…" : t; url = SITE + "#read-" + cc + "." + v1; }
+  } catch (_) { /* keep the fallback verse */ }
+  const payload = JSON.stringify({ title: body.title || "Verse of the day · " + ref, body: body.body || text, url: body.url || url, tag: "votd" });
   // Runs every hour; each phone gets the verse at the hour its owner chose (send_utc, in UTC; empty = 05:00 UTC = 07:00 in South Africa).
   // Send {"all": true} in the body to send to everyone right now (for testing).
   const hour = new Date().getUTCHours();
