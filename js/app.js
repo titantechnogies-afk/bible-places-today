@@ -465,7 +465,7 @@ async function viewHome() {
   <section class="band"><div class="wrap"><div class="sh"><div><h2>Explore the Bible lands</h2><p>Photographs of each place today, maps, the verses, archaeology and journeys.</p></div><button class="btn" data-go="explore">Explore all places →</button></div>
     <div class="grid" id="feat">${feat.map(placeCard).join('')}</div>
     <div class="linkrow" style="margin-top:14px"><button class="btn ghost sm" data-go="atlas">🧭 Atlas</button><button class="btn ghost sm" data-go="journeys">🐪 Journeys</button><button class="btn ghost sm" data-go="discoveries">🏺 Discoveries</button><button class="btn ghost sm" data-go="timeline">⏳ Timeline</button></div></div></section>
-  <section class="band homeall"><div class="wrap"><button class="homeallbtn" data-menu="1"><span aria-hidden="true">☰</span><span><b>Everything in the app</b><span>Over 80 tools: Bible study, grace teaching, sharing, kids, places and more.</span></span><span aria-hidden="true">→</span></button></div></section>`;
+  <section class="band homeall"><div class="wrap"><button class="homeallbtn" data-menu="1"><span aria-hidden="true">☰</span><span><b>Everything in the app</b><span>Over 80 tools: Bible study, grace teaching, sharing, kids, places and more.</span></span><span aria-hidden="true">→</span></button><p class="small muted" style="margin-top:12px;text-align:center"><button class="inl" data-go="about-us">Our story: the heart behind Just One More Lord</button></p></div></section>`;
   fillCardImages($('#feat'));
   const hb = $('.hero .bg'), im = await heroCrossImage();
   if (im && hb) { const img = new Image(); img.alt = im.local ? 'Jesus walking ahead of his flock of sheep across a sunlit field' : 'The cross'; img.onload = () => { img.classList.add('on'); $('.hero .bg svg')?.remove(); }; img.src = im.src; hb.prepend(img); hb.style.setProperty('--hero-img', `url("${im.src}")`);
@@ -4020,6 +4020,26 @@ function viewFreedom(id) {
   wireHelpForm();
 }
 
+/* ---------- About us: the story behind Just One More Lord (in Marc's own words) ---------- */
+function viewAboutUs() {
+  setNav(''); document.title = 'About us — Just One More Lord';
+  main.innerHTML = `<section class="band"><div class="wrap quizwrap"><p class="kicker">Our story</p><h1>Just One More <span class="neon-txt">Lord…</span></h1>
+    <figure class="aboutfig"><img src="${cimg('sign')}" alt="The words Just one more Lord written above a church doorway" width="1100" height="825"><figcaption>The words above the door that inspired the name of this app.</figcaption></figure>
+    <p class="lead">Just One More Lord was started by Marc Strydom under the ministry of Richard Olivier, Head Pastor of Harvest Church in Umhlanga, South Africa.</p>
+    <div class="aboutduo"><figure><img src="${cimg('pastors')}" alt="Pastors Richard and Tanya Olivier" loading="lazy" width="800" height="800"><figcaption>Pastors Richard and Tanya Olivier, Harvest Church</figcaption></figure>
+      <p>Richard has spent many years preaching and teaching the radical love of God and His grace. His heart has always been for the one, the person Jesus would go after, no matter where they are or what they have been through.</p></div>
+    <h2 class="nch">Marc's story</h2>
+    <p>Marc's own story is one of redemption. Coming from a life of drugs, violence and brokenness, his life was transformed through one encounter with Jesus. He experienced firsthand the relentless love of God, and that encounter changed everything.</p>
+    <p>Today, Marc's heart is to share that same love with others. Through Just One More Lord, his passion is to share the truth of the finished work of Christ, help people discover their true identity in Him, and reveal that their past does not define their future.</p>
+    <h2 class="nch">Why this app</h2>
+    <p>This app was created to reach people wherever they are, bring them closer to the Word, and help them discover the freedom, grace and fullness of life Jesus has already made available.</p>
+    <div class="panel prayerbox aboutheart"><p class="kicker">The heart behind it is simple</p>
+      <p class="rcvp"><i>Just one more, Lord.<br>Just one more life reached.<br>Just one more person encountering Your love.<br>Just one more life transformed by Jesus.</i></p></div>
+    <div class="linkrow" style="margin-top:18px"><button class="btn" data-go="help">🙏 Message our team</button><button class="btn ghost" data-go="freedom">Jesus is the ONE step</button><button class="btn ghost" data-go="church-family">Our church family</button><button class="btn ghost" data-go="invite">Share the app</button></div>
+    <p class="small muted" style="margin-top:16px">Where the maps, photographs, Bible text and archaeology come from: <button class="inl" data-go="about">About &amp; sources</button>.</p>
+    ${backTop}</div></section>`;
+}
+
 /* ---------- grace series: short daily lessons (data/series.js), progress kept on the phone and synced with the profile ---------- */
 const SERIES = window.JOM_SERIES || [];
 function seriesDone(id) { MY.series ||= {}; return MY.series[id] ||= []; }
@@ -4671,6 +4691,7 @@ async function render() {
     else if (h === 'freedom' || h.startsWith('freedom-')) viewFreedom(h.slice(8));
     else if (h === 'hard-verses' || h.startsWith('hard-verses-')) viewHard(h.slice(12));
     else if (h === 'series' || h.startsWith('series-')) viewSeries(h.slice(7));
+    else if (h === 'about-us') viewAboutUs();
     else if (h === 'help-inbox') await viewHelpInbox();
     else if (h === 'help' || h.startsWith('help-')) viewHelp(h.slice(5));
     else if (h === 'install' || h.startsWith('install-')) viewInstall(h.slice(8));
@@ -4734,6 +4755,7 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
 /* ---------- phone layout: bottom tab bar + full menu ---------- */
 /* ---------- the Menu: a few big tiles, then every feature grouped, with a search ---------- */
 const MENU_EXTRA = {
+  'about-us': ['About us', 'Our story: Marc, Harvest Church and the heart behind Just One More Lord.'],
   series: ['Grace series', 'Daily lessons: law and grace, rest, giving from grace, God is good, and Jesus-consciousness.'],
   explore: ['Explore the Bible lands', 'Featured places, how the evidence is graded, journeys and all the places.'], atlas: ['Atlas', 'Every Bible place on one map.'], journeys: ['Journeys', 'Abraham, the Exodus, Jesus, Paul and the apostles, route by route.'],
   discoveries: ['Archaeological discoveries', 'Finds from the Bible lands, each graded honestly.'], museums: ['Where to see Bible finds', 'Museums that hold the discoveries today.'], gospel: ['The gospel of grace', 'Start here: the foundations this app is built on.'],
@@ -4750,7 +4772,7 @@ const MENU_GROUPS = [
   ['heart', 'Share & community', ['love', 'gospel-1min', 'blessing', 'share-faith', 'pray-sick', 'love-challenge', 'invite', 'flyer', 'messages', 'friends', 'members', 'prayer', 'groups', 'community', 'churches', 'church-family', 'gallery']],
   ['map', 'Bible places & history', ['explore', 'atlas', 'places', 'journeys', 'fly', 'discoveries', 'museums', 'timeline', 'people', 'family', 'chronology', 'kingdoms', 'jerusalem', 'tabernacle', 'distance', 'near', 'feasts', 'measures', 'versepic']],
   ['kids', 'Kids, family & fun', ['kids', 'family-devotion', 'quiz', 'daily', 'battle']],
-  ['user', 'Me & help', ['profile', 'settings', 'help', 'install', 'guide', 'about', 'embed', 'devnotes']]
+  ['user', 'Me & help', ['about-us', 'profile', 'settings', 'help', 'install', 'guide', 'about', 'embed', 'devnotes']]
 ];
 function menuAllHTML() {
   const T = {}; for (const [h, t, d] of appTiles()) T[h.startsWith('fly-') ? 'fly' : h] = [h, t, d];

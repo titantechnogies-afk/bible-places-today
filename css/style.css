@@ -1272,3 +1272,9 @@ body.chatmode .composer{position:static;padding-bottom:calc(10px + env(safe-area
 :where(p,div,blockquote,span,li):has(> .sk-on) > .sk-on{display:none}
 @keyframes skx{to{background-position:250% 0,0 0}}
 @media(prefers-reduced-motion:reduce){:where(p,div,blockquote,span,li):has(> .sk-on){animation:none}}
+/* ---------- About us ---------- */
+.aboutfig{margin:16px 0}.aboutfig img{width:100%;height:auto;border-radius:18px;border:1px solid rgba(31,224,208,.3);box-shadow:0 0 24px rgba(0,209,255,.2)}
+.aboutfig figcaption,.aboutduo figcaption{font-size:.85rem;opacity:.75;margin-top:6px}
+.aboutduo{display:grid;gap:16px;align-items:center;margin:16px 0}.aboutduo img{width:100%;height:auto;border-radius:16px}
+@media(min-width:700px){.aboutduo{grid-template-columns:240px 1fr}}
+.aboutheart .rcvp{font-size:1.25rem;line-height:1.7}
