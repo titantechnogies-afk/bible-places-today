@@ -1182,3 +1182,10 @@ body.chatmode .composer{position:static;padding-bottom:calc(10px + env(safe-area
 .hthread .hm{margin:0 0 10px;padding:8px 12px;border-radius:12px;background:var(--card2)}.hthread .hm.team{background:rgba(255,199,44,.1);border:1px solid rgba(255,199,44,.35)}.hthread .hm p{margin:4px 0 0}
 .hthread textarea{width:100%;margin:6px 0}
 :root[data-theme=light] .teamname{color:#8a5d00}
+/* verses that scare people + covenant label */
+.covrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 10px}
+.covtag{border:0;cursor:pointer;font-family:inherit}
+.covhard{background:none;border:1px solid rgba(255,199,44,.5);color:var(--gold,#ffc72c);border-radius:999px;padding:4px 12px;font:600 .8rem inherit;cursor:pointer;text-align:left}
+.hardv{margin:12px 0;padding:14px 16px}.hardv summary{cursor:pointer;list-style:none;display:flex;flex-direction:column;gap:4px}.hardv summary::-webkit-details-marker{display:none}
+.hardv summary b{font-size:1.02rem}.hardv[open] summary{margin-bottom:8px}
+.hardtruth{font-weight:700;color:var(--cyan,#1fe0d0)}
