@@ -4029,7 +4029,8 @@ function viewAboutUs() {
     <div class="aboutduo"><figure><img src="${cimg('pastors')}" alt="Pastors Richard and Tanya Olivier" loading="lazy" width="800" height="800"><figcaption>Pastors Richard and Tanya Olivier, Harvest Church</figcaption></figure>
       <p>Richard has spent many years preaching and teaching the radical love of God and His grace. His heart has always been for the one, the person Jesus would go after, no matter where they are or what they have been through.</p></div>
     <h2 class="nch">Marc's story</h2>
-    <p>Marc's own story is one of redemption. Coming from a life of drugs, violence and brokenness, his life was transformed through one encounter with Jesus. He experienced firsthand the relentless love of God, and that encounter changed everything.</p>
+    <div class="aboutduo"><figure><img src="${cimg('marc')}" alt="Marc Strydom preaching at Harvest Church" loading="lazy" width="720" height="992"><figcaption>Marc Strydom preaching at Harvest Church · Photo: Harvest Church</figcaption></figure>
+      <p>Marc's own story is one of redemption. Coming from a life of drugs, violence and brokenness, his life was transformed through one encounter with Jesus. He experienced firsthand the relentless love of God, and that encounter changed everything.</p></div>
     <p>Today, Marc's heart is to share that same love with others. Through Just One More Lord, his passion is to share the truth of the finished work of Christ, help people discover their true identity in Him, and reveal that their past does not define their future.</p>
     <h2 class="nch">Why this app</h2>
     <p>This app was created to reach people wherever they are, bring them closer to the Word, and help them discover the freedom, grace and fullness of life Jesus has already made available.</p>
