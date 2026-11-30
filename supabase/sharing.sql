@@ -1,10 +1,20 @@
 -- Just One More Lord — members list (people who have joined) and sharing notes & highlights with friends.
 -- Supabase → your project → SQL Editor → New query → paste all of this → Run. Safe to run again.
 -- Needs setup.sql and community.sql first (activate-all.sql includes everything).
--- Privacy: only people who tick "Show me in the members list" (profiles.is_public) appear in the list, and only
+-- Privacy: the list of who has joined can only be read by the app admin (app_admins); everyone else only sees the number. Only
 -- people who tick "Share my notes & highlights with my friends" (profiles.share_notes) are readable, and only by accepted friends.
 
 alter table public.profiles add column if not exists share_notes boolean not null default false;
+
+-- Admin check (also defined in the help section; needed here first so only the admin can list members)
+create table if not exists public.app_admins (user_id uuid primary key references auth.users(id) on delete cascade);
+alter table public.app_admins enable row level security;
+create or replace function public.is_app_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.app_admins where user_id = (select auth.uid()));
+$$;
+revoke all on function public.is_app_admin() from public;
+grant execute on function public.is_app_admin() to anon, authenticated;
 
 -- People who have joined (signed-in members only; only those who chose to be listed)
 create or replace function public.members_list(p_search text default '')
@@ -14,7 +24,7 @@ language sql stable security definer set search_path = public, auth as $$
     (select case when f.status = 'accepted' then 'friends' when f.requester = auth.uid() then 'sent' else 'received' end
        from friendships f where (f.requester = auth.uid() and f.addressee = p.id) or (f.requester = p.id and f.addressee = auth.uid()) limit 1)
   from profiles p join auth.users u on u.id = p.id
-  where auth.uid() is not null and p.is_public and p.id <> auth.uid()
+  where auth.uid() is not null and public.is_app_admin() and p.id <> auth.uid()
     and (coalesce(p_search, '') = '' or p.name ilike '%' || p_search || '%' or p.church ilike '%' || p_search || '%')
   order by u.created_at desc limit 300;
 $$;

@@ -482,7 +482,7 @@ function greetHTML() {
   const line = LINES[(typeof dayIndex === 'function' ? dayIndex() : new Date().getDate()) % LINES.length];
   return `<p class="kicker eyebrow"><span class="ico-sm">${ico('sun')}</span>${part}${st ? ` <span class="streakchip">🔥 ${st}-day streak</span>` : ''}</p>
     <h1 class="greet">${nm ? esc(nm) + ', you' : 'You'} are <span class="neon-txt">loved.</span></h1>
-    <p class="glede">${esc(line)}</p><p class="livenow" id="liveNow" data-go="members" role="link" tabindex="0" hidden></p>`;
+    <p class="glede">${esc(line)}</p><p class="livenow" id="liveNow" hidden></p>`;
 }
 /* quick shortcuts under the hero: continue reading first */
 function homeQuick() {
