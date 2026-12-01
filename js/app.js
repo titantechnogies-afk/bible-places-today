@@ -166,15 +166,15 @@ function findRefs(txt) {
 }
 async function bibleText(ref, tr = 'web') {
   const key = tr + ':' + ref; const c = store.get(key); if (c) return c;
-  if (tr === 'web') { try { const v = await webLocal(ref); if (v) return v; } catch {} }
+  if (tr === 'web' || tr === 'sna') { try { const v = await webLocal(ref, tr); if (v) return v; } catch {} if (tr === 'sna') throw new Error('Shona text not available'); }
   if (!(await isLive())) throw new Error('offline');
   const j = await getJSON('https://bible-api.com/' + encodeURIComponent(ref.replace(/–/g, '-').toLowerCase()) + '?translation=' + tr, { cache: false, timeout: 15000 });
   const v = { ref: j.reference || ref, verses: (j.verses || []).map(x => ({ c: x.chapter, v: x.verse, t: String(x.text || '').trim() })), text: j.text };
   store.set(key, v, 90); return v;
 }
 const WEBC = {};
-async function webChapter(code, ch) { const k = code + '.' + ch; if (!WEBC[k]) WEBC[k] = fetch(`data/web/${k}.json`).then(r => { if (!r.ok) throw new Error('no local text'); return r.json(); }).catch(e => { delete WEBC[k]; throw e; }); return WEBC[k]; }
-async function webLocal(ref) { await loadConc(); const p = parseRef(ref); if (!p) return null; const rows = await webChapter(p.book.code, p.ch);
+async function webChapter(code, ch, dir = 'web') { const k = code + '.' + ch, ck = dir + ':' + k; if (!WEBC[ck]) WEBC[ck] = fetch(`data/${dir}/${k}.json`).then(r => { if (!r.ok) throw new Error('no local text'); return r.json(); }).catch(e => { delete WEBC[ck]; throw e; }); return WEBC[ck]; }
+async function webLocal(ref, dir = 'web') { await loadConc(); const p = parseRef(ref); if (!p) return null; const rows = await webChapter(p.book.code, p.ch, dir);
   const vs = rows.filter(([v]) => v >= p.v1 && v <= p.v2).map(([v, t]) => ({ c: p.ch, v, t })); if (!vs.length) return null; return { ref, verses: vs, text: vs.map(x => x.t).join(' '), local: 1 }; }
 function verseHTML(v) { return v.verses.length ? v.verses.map(x => `<sup>${x.v}</sup>${esc(x.t)} `).join('') : esc(v.text); }
 
@@ -1095,6 +1095,7 @@ async function viewRead(arg) {
   $('#rtr').onchange = e => { localStorage.setItem('jom:tr', e.target.value); localStorage.setItem('jom:ws', '0'); viewRead(`${b.code}.${ch}`); };
   $('#rws').onclick = () => { localStorage.setItem('jom:ws', localStorage.getItem('jom:ws') === '1' ? '0' : '1'); viewRead(`${b.code}.${ch}`); };
   $('#rsrc').textContent = (TRANS.find(t => t[0] === ct.src) || [, 'World English Bible'])[1];
+  if (ct.src === 'sna') $('#rsrc').innerHTML = 'Shona · Biblica® Bhaibheri Dzvene Rakasununguka MuChiShona Chanhasi™ © 2005, 2018 Biblica, Inc. · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> · <a href="https://open.bible" target="_blank" rel="noopener">open.bible</a>';
   if (ct.src === 'gloss') $('#rsrc').textContent = 'Word-for-word English (offline) · from the Hebrew/Greek';
   $('#rtext').innerHTML = ct.verses.map(x => `<span class="rverse${MY.verses[ref(x.v)] ? ' saved' : ''}${MY.notes[ref(x.v)] ? ' noted' : ''}" data-ref="${esc(ref(x.v))}" data-hl="${MY.hl[ref(x.v)] || ''}" id="v${x.v}" tabindex="0" role="button"><sup>${x.v}</sup>${esc(x.t)} </span>`).join('');
   Object.assign($('#rtext').dataset, { book: b.name, code: b.code, ch, tr: ct.src === 'gloss' ? '' : String(ct.src).toUpperCase() }); hideSel();
@@ -1848,7 +1849,7 @@ function viewPrayer() {
 }
 
 /* ---------- Bible translations (public domain, via bible-api.com) ---------- */
-const TRANS = [['web', 'World English Bible'], ['kjv', 'King James Version'], ['asv', 'American Standard Version'], ['bbe', 'Bible in Basic English'], ['ylt', 'Young\'s Literal Translation']];
+const TRANS = [['web', 'World English Bible'], ['kjv', 'King James Version'], ['asv', 'American Standard Version'], ['bbe', 'Bible in Basic English'], ['ylt', 'Young\'s Literal Translation'], ['sna', 'Shona · Bhaibheri Dzvene']];
 const curTr = () => { const t = localStorage.getItem('jom:tr'); return TRANS.some(x => x[0] === t) ? t : 'web'; };
 async function compareHTML(ref) {
   const rows = await Promise.all(TRANS.map(async ([k, n]) => { try { const v = await bibleText(ref, k); return `<div class="cmp"><b>${esc(n)}</b><p>${esc(v.verses.map(x => x.t).join(' ') || v.text)}</p></div>`; } catch { return `<div class="cmp"><b>${esc(n)}</b><p class="muted small">Not available offline.</p></div>`; } }));

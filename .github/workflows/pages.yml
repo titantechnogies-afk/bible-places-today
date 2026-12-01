@@ -31,6 +31,8 @@ jobs:
         run: pip install --quiet pillow && python3 tools/build-og.py || echo "Share pictures skipped"
       - name: Build the offline World English Bible (public domain)
         run: (git clone --depth 1 https://github.com/TehShrike/world-english-bible /tmp/webb && node tools/build-web.mjs /tmp/webb) || echo "Offline WEB skipped"
+      - name: Complete Shona Bible (Biblica Open Shona Contemporary Bible, CC BY-SA 4.0, from eBible.org)
+        run: (curl -sSL --fail -m 180 https://ebible.org/Scriptures/sna_usfm.zip -o /tmp/sna.zip && unzip -q -o /tmp/sna.zip -d /tmp/sna && node tools/build-sna-usfm.mjs /tmp/sna) || echo "Shona download skipped; using the copy in the repo"
       - name: Build cross-references (OpenBible.info, CC BY)
         run: node tools/build-xrefs.mjs || echo "Cross-references skipped"
       - name: Stamp file versions so phones always get matching files
