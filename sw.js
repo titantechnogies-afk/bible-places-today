@@ -19,6 +19,7 @@ self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const u = new URL(req.url);
   if (u.origin === location.origin) {
+    if (/\.(mp4|webm|mov|m4v)$/i.test(u.pathname)) return; // videos stream straight from the server (range requests)
     const root = new URL('./', self.registration.scope).pathname;
     if (req.mode === 'navigate' && u.pathname !== root && !/\/index\.html$/.test(u.pathname)) return e.respondWith(networkFirst(V + '-shell', req)); // privacy, terms, join and share pages open as themselves
     if (req.mode === 'navigate') return e.respondWith(networkFirst(V + '-shell', new Request('index.html', { cache: 'no-cache' })).then(r => r.ok ? r : caches.match('index.html')));

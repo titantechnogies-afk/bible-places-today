@@ -1,8 +1,13 @@
-/* JUST ONE MORE LORD — healing testimonies connected with Andrew Wommack Ministries (AWM).
+/* JUST ONE MORE LORD — healing testimonies: our own video testimonies, plus testimonies connected with Andrew Wommack Ministries (AWM).
    Short summaries in our own words of testimonies that AWM, Andrew Wommack or the people themselves have shared publicly.
    We do not hold medical records for these accounts; each one links to where it was told so readers can hear it first-hand.
-   Fields: id, title, who, when, kind (Healing | Raised from the dead | Conference report | Video series), sum, vs (scriptures), src [[label, url]] */
+   Fields: id, title, who, when, kind (Healing | Raised from the dead | Conference report | Video series), sum, vs (scriptures), src [[label, url]], optional video + poster (files in /video) */
 window.JOM_TESTIMONIES = [
+{ id: 'jom-healing-1', title: 'Just One More Healing Testimony', who: 'Just One More Lord', when: 'Video', kind: 'Video testimony',
+  video: 'video/healing-testimony-1.mp4', poster: 'video/healing-testimony-1.jpg',
+  sum: 'Watch this healing testimony and see what Jesus has done. Healing was paid for at the cross, and what He has done for one, He has already provided for you.',
+  vs: ['Isaiah 53:4-5', '1 Peter 2:24', 'Revelation 12:11', 'Psalm 103:2-3'],
+  src: [] },
 { id: 'jonathan-peter', title: 'Andrew\'s son raised from the dead', who: 'Jonathan Peter Wommack', when: '4 March 2001', kind: 'Raised from the dead',
   sum: 'Andrew tells how his younger son, Jonathan Peter, died and lay in a hospital morgue for between four and five hours. When the news reached Andrew and Jamie, they refused fear, spoke their faith and agreed together in prayer. Andrew says his son sat up, started talking, and has had no brain damage since. Andrew often says the confidence came from years of meditating on God\'s Word before the crisis came.',
   vs: ['Mark 11:23-24', 'Matthew 10:8', 'Matthew 18:19', 'John 11:25-26', 'Romans 8:11'],
@@ -24,4 +29,4 @@ window.JOM_TESTIMONIES = [
   vs: ['Psalm 103:2-3', 'Proverbs 4:20-22'],
   src: [['Read the AWM guestbook', 'https://www.awmi.net/reading/guestbook/']] }
 ];
-window.JOM_TESTIMONY_NOTE = 'These are testimonies as told by Andrew Wommack, AWM and the people involved. We have not seen medical records for them, so please hear them first-hand through the links. If you are ill, keep seeing your doctor while you stand on God\'s Word. Need prayer? AWM\'s prayer line is +1 719-635-1111.';
+window.JOM_TESTIMONY_NOTE = 'These are testimonies as told by Andrew Wommack, AWM and the people involved. We have not seen medical records for them, so please hear them first-hand through the links. If you are ill, keep seeing your doctor while you stand on God\'s Word.';

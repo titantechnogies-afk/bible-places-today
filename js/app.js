@@ -3424,7 +3424,7 @@ function viewNotes(id) {
     main.innerHTML = `<section class="band"><div class="wrap"><div class="crumbs"><button data-go="teachings">Grace teachings</button> › Teaching notes</div><h1>📝 Teaching notes</h1>
       <p class="lead">Study notes on the main teachings of Andrew Wommack, Dan Mohler and Richard Olivier: grace, faith, healing, identity, authority, prayer and the love of God. Read the key points and scriptures, then watch the full teaching free.</p>
       <div class="chips" id="tnf"><button class="chip on" data-tp="">All</button>${topics.map(t => `<button class="chip" data-tp="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-      <div class="tngrid">${TNOTES.map(x => `<button class="tncard" data-go="notes-${x.id}" data-tp="${esc(x.topic)}"><span class="kicker">${esc(x.topic)} · ${esc(TNAME[x.t])}</span><b>${esc(x.title)}</b><span>${esc(x.sum.slice(0, 140))}…</span></button>`).join('')}</div>
+      <div class="tngrid">${TNOTES.map(x => `<button class="tncard" data-go="notes-${x.id}" data-tp="${esc(x.topic)}"><span class="kicker">${esc(x.topic)} · ${esc(TNAME[x.t])}</span><b>${x.video ? '▶ ' : ''}${esc(x.title)}</b><span>${esc(x.sum.slice(0, 140))}…</span></button>`).join('')}</div>
       <p class="small muted" style="margin-top:16px">These are study summaries written for this app in our own words. They are not the teachers' own notes. For the complete teaching and official study guides, see <a href="https://www.awmi.net/" target="_blank" rel="noopener">awmi.net</a> (Andrew Wommack Ministries, free teaching) and the teachers' YouTube channels.</p></div></section>`;
     $('#tnf').onclick = e => { const b = e.target.closest('[data-tp]'); if (!b) return; $$('#tnf .chip').forEach(x => x.classList.toggle('on', x === b)); $$('.tncard').forEach(c => c.hidden = b.dataset.tp && c.dataset.tp !== b.dataset.tp); };
     return; }
@@ -3471,19 +3471,36 @@ function viewStories(id) {
   setNav('teachings'); const t = TESTI.find(x => x.id === id);
   if (!t) { document.title = 'Healing testimonies — Just One More Lord';
     main.innerHTML = `<section class="band"><div class="wrap"><div class="crumbs"><button data-go="teachings">Grace teachings</button> › Healing testimonies</div><p class="kicker">“They overcame by the blood of the Lamb and the word of their testimony” · Revelation 12:11</p><h1>🙌 Healing testimonies</h1>
-      <p class="lead">Stories of healing shared through Andrew Wommack Ministries. God wants you well, and what He has done for others He has already provided for you through Jesus.</p>
-      <div class="tngrid">${TESTI.map(x => `<button class="tncard" data-go="stories-${x.id}"><span class="kicker">${esc(x.kind)} · ${esc(x.when)}</span><b>${esc(x.title)}</b><span>${esc(x.sum.slice(0, 140))}…</span></button>`).join('')}</div>
+      <p class="lead">Our own Just One More healing testimonies, and stories of healing shared through Andrew Wommack Ministries. God wants you well, and what He has done for others He has already provided for you through Jesus.</p>
+      <div class="tngrid">${TESTI.map(x => `<button class="tncard" data-go="stories-${x.id}"><span class="kicker">${esc(x.kind)} · ${esc(x.when)}</span><b>${x.video ? '▶ ' : ''}${esc(x.title)}</b><span>${esc(x.sum.slice(0, 140))}…</span></button>`).join('')}</div>
       <div class="linkrow" style="margin-top:16px"><button class="btn" data-go="notes-healing">📝 Teaching notes: God wants you well</button><a class="btn ghost" href="https://www.awmi.net/" target="_blank" rel="noopener">awmi.net ↗</a><button class="btn ghost" data-go="testimonies">Share your own testimony</button></div>
       <p class="small muted" style="margin-top:16px">${esc(window.JOM_TESTIMONY_NOTE || '')}</p></div></section>`;
     return; }
   document.title = `${t.title} — healing testimonies — Just One More Lord`; const i = TESTI.indexOf(t), nx = TESTI[(i + 1) % TESTI.length];
   main.innerHTML = `<section class="band"><div class="wrap quizwrap"><div class="crumbs"><button data-go="teachings">Grace teachings</button> › <button data-go="stories">Healing testimonies</button> › ${esc(t.title)}</div>
     <p class="kicker">${esc(t.kind)} · ${esc(t.when)}</p><h1>${esc(t.title)}</h1><p class="small muted">${esc(t.who)}</p><p class="lead">${esc(t.sum)}</p>
+    ${t.video ? `<div class="panel" style="padding:0;overflow:hidden"><video src="${esc(t.video)}" poster="${esc(t.poster || '')}" controls playsinline preload="metadata" style="display:block;width:100%;height:auto;background:#000"></video></div>` : ''}
     <div class="panel"><h2>Scriptures behind it</h2><p class="small muted">Tap to read each one.</p>${vchips(t.vs)}</div>
-    <div class="panel"><h2>Hear it first-hand</h2><div class="linkrow">${t.src.map(([l, u]) => `<a class="btn ghost sm" href="${esc(u)}" target="_blank" rel="noopener">${esc(l)} ↗</a>`).join('')}</div></div>
+    ${t.src.length ? `<div class="panel"><h2>Hear it first-hand</h2><div class="linkrow">${t.src.map(([l, u]) => `<a class="btn ghost sm" href="${esc(u)}" target="_blank" rel="noopener">${esc(l)} ↗</a>`).join('')}</div></div>` : ''}
     <div class="linkrow"><button class="btn ghost" id="tssh">${ICON.share} Share</button><button class="btn ghost sm" data-go="stories-${nx.id}">Next: ${esc(nx.title)} →</button></div>
     <p class="small muted" style="margin-top:14px">${esc(window.JOM_TESTIMONY_NOTE || '')}</p></div></section>`;
-  $('#tssh').onclick = () => shareIt({ title: t.title, text: `${t.title}\n\n${t.sum}`, hash: 'stories-' + t.id });
+  $('#tssh').onclick = () => shareIt(testiShare(t));
+}
+/* featured video pop-up: shows on opening the app until FEATURED.until; once someone closes it, it stays closed for them.
+   The video stays saved under Healing testimonies afterwards. To feature a new one, change the id and the date. */
+const testiShare = t => ({ title: t.title, text: t.video ? `🙌 Watch "${t.title}" on Just One More Lord, a free grace-based Bible app. Jesus still heals!` : `${t.title}\n\n${t.sum}`, hash: 'stories-' + t.id });
+const FEATURED = { id: 'jom-healing-1', until: '2026-12-05T23:59:59+02:00' };
+function featuredPopup() {
+  const t = TESTI.find(x => x.id === FEATURED.id), key = 'jom:featx:' + FEATURED.id;
+  if (!t || !t.video || Date.now() > Date.parse(FEATURED.until) || dlg.open || document.documentElement.classList.contains('gated') || document.documentElement.classList.contains('embed') || document.body.classList.contains('chatmode')) return;
+  try { if (localStorage.getItem(key)) return; } catch {}
+  const b = openDlg(`<p class="kicker">🙌 New · Healing testimony</p><h2>${esc(t.title)}</h2>
+    <video src="${esc(t.video)}" poster="${esc(t.poster || '')}" controls playsinline preload="metadata" style="display:block;width:100%;height:auto;border-radius:12px;background:#000;margin:10px 0"></video>
+    <p class="small muted">${esc(t.sum)}</p><div class="linkrow"><button class="btn ghost sm" data-go="stories-${t.id}">Open in Healing testimonies</button><button class="btn ghost sm" id="featsh">${ICON.share} Share</button><button class="btn sm" id="featx">Close</button></div>`, t.title);
+  dlg.addEventListener('close', () => { try { localStorage.setItem(key, '1'); } catch {} dlgBody.querySelector('video')?.pause(); }, { once: true });
+  $('#featx', b).onclick = () => dlg.close();
+  $('#featsh', b).onclick = () => shareIt(testiShare(t));
+  $$('[data-go]', b).forEach(x => x.addEventListener('click', () => { if (dlg.open) dlg.close(); }));
 }
 /* ---------- milestones (prayed to receive Jesus / the Holy Spirit) ---------- */
 function markMilestone(k) { if (!MY.milestones || typeof MY.milestones !== 'object') MY.milestones = {}; if (!MY.milestones[k]) MY.milestones[k] = Date.now(); MY.days[today()] = (MY.days[today()] || 0) + 1; saveMy(); }
@@ -4779,6 +4796,7 @@ async function render() {
   try { applyLang(); } catch {}
   try { addPendingFriend(); } catch {}
   try { helpFab(); } catch {}
+  setTimeout(() => { try { featuredPopup(); } catch {} }, 2500);
   main.focus({ preventScroll: true });
 }
 window.addEventListener('hashchange', render);
