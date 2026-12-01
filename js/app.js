@@ -4035,13 +4035,14 @@ async function memberCount() {
   if (!window.JOM_CONFIG?.supabase?.url) return null;
   try { const v = await sbFetch('/rest/v1/rpc/member_count', { method: 'POST', body: '{}' }, false); if (!v || (typeof v.online !== 'number' && typeof v.members !== 'number')) return null; try { sessionStorage.setItem('jom:members', JSON.stringify({ t: Date.now(), v })); } catch {} return v; } catch { return null; }
 }
-/* "🟢 12 online now" on the home screen, refreshed every minute (members are never shown) */
+/* "🟢 12 online now · 340 joined" on the home screen, refreshed every minute (the number only; who has joined is never shown) */
 async function liveNow() {
   const el = $('#liveNow'); if (!el) return; const v = await memberCount(); if (!el.isConnected) return;
   if (!v) { el.hidden = true; return; }
   let on = typeof v.online === 'number' ? v.online : null; if (on != null && signedIn()) on = Math.max(on, 1);
-  if (on == null) { el.hidden = true; return; } // the online number only; who has joined, and how many, is never shown
-  el.innerHTML = `<span class="livedot" aria-hidden="true"></span><b>${on.toLocaleString('en-ZA')}</b> online now`;
+  const mem = typeof v.members === 'number' && v.members > 0 ? Math.max(v.members, on || 0) : null;
+  if (on == null && mem == null) { el.hidden = true; return; } // numbers only; who has joined is never shown
+  el.innerHTML = (on != null ? `<span class="livedot" aria-hidden="true"></span><b>${on.toLocaleString('en-ZA')}</b> online now` : '') + (on != null && mem != null ? '<span class="livesep">·</span>' : '') + (mem != null ? `<b>${mem.toLocaleString('en-ZA')}</b> joined` : '');
   el.hidden = false; clearTimeout(liveNow.t); liveNow.t = setTimeout(() => { if ((location.hash.slice(1) || 'home') === 'home') liveNow(); }, 60000);
 }
 async function membersBadge() { /* members and member counts are private: nothing is shown */ }
