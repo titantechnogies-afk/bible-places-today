@@ -1,5 +1,6 @@
 // Complete Shona Bible from eBible.org USFM (run at deploy time; the build machine can reach ebible.org).
 // Biblica® Bhaibheri Dzvene Rakasununguka MuChiShona Chanhasi, © 2005, 2018 Biblica, Inc., CC BY-SA 4.0. Text used unmodified.
+// Also used for Setswana (Biblica Open Tswana Living New Testament, CC BY-SA 4.0): node tools/build-sna-usfm.mjs /tmp/tsn data/tsn 7900 Setswana
 // Usage: curl -sSL https://ebible.org/Scriptures/sna_usfm.zip -o /tmp/sna.zip && unzip -q -o /tmp/sna.zip -d /tmp/sna && node tools/build-sna-usfm.mjs /tmp/sna
 // Writes data/sna/<Code>.<ch>.json only if the whole Bible parsed (otherwise the files already in the repo stay).
 import fs from 'node:fs'; import path from 'node:path';
@@ -9,7 +10,8 @@ const U = ['GEN','EXO','LEV','NUM','DEU','JOS','JDG','RUT','1SA','2SA','1KI','2K
   'MAT','MRK','LUK','JHN','ACT','ROM','1CO','2CO','GAL','EPH','PHP','COL','1TH','2TH','1TI','2TI','TIT','PHM','HEB','JAS','1PE','2PE','1JN','2JN','3JN','JUD','REV'];
 const codeOf = Object.fromEntries(U.map((u, i) => [u, books[i][0]]));
 const HEAD = /^\\(id|ide|h|toc\d*|toca\d*|mt\d*|mte\d*|imt\d*|is\d*|ip|ipr|iot|io\d*|ie|rem|s\d*|ms\d*|mr|r|sr|sp|d|cl|cd|sd\d*|periph|usfm|sts|restore)\b.*$/gm;
-const MIN = +(process.env.SNA_MIN ?? 30900);
+const OUT = process.argv[3] || 'data/sna', LABEL = process.argv[5] || 'Shona';
+const MIN = +(process.argv[4] ?? process.env.SNA_MIN ?? 30900);
 const out = {}; let verses = 0;
 for (const f of fs.readdirSync(dir).filter(f => /\.(usfm|sfm)$/i.test(f))) {
   let s = fs.readFileSync(path.join(dir, f), 'utf8'); const id = (s.match(/^\\id\s+(\w{3})/m) || [])[1]; const code = codeOf[id]; if (!code) continue;
@@ -25,7 +27,7 @@ for (const f of fs.readdirSync(dir).filter(f => /\.(usfm|sfm)$/i.test(f))) {
   }
 }
 const chapters = Object.keys(out).length;
-if (verses < MIN) { console.log(`Shona USFM: only ${chapters} chapters / ${verses} verses parsed — keeping the files already in the repo`); process.exit(0); }
-fs.mkdirSync('data/sna', { recursive: true });
-for (const [k, rows] of Object.entries(out)) fs.writeFileSync(`data/sna/${k}.json`, JSON.stringify(rows));
-console.log(`Shona USFM: ${chapters} chapters, ${verses} verses`);
+if (verses < MIN) { console.log(`${LABEL} USFM: only ${chapters} chapters / ${verses} verses parsed — keeping the files already in the repo`); process.exit(0); }
+fs.mkdirSync(OUT, { recursive: true });
+for (const [k, rows] of Object.entries(out)) fs.writeFileSync(`${OUT}/${k}.json`, JSON.stringify(rows));
+console.log(`${LABEL} USFM: ${chapters} chapters, ${verses} verses`);

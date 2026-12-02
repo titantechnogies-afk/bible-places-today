@@ -167,7 +167,7 @@ function findRefs(txt) {
 }
 async function bibleText(ref, tr = 'web') {
   const key = tr + ':' + ref; const c = store.get(key); if (c) return c;
-  if (tr === 'web' || tr === 'sna') { try { const v = await webLocal(ref, tr); if (v) return v; } catch {} if (tr === 'sna') throw new Error('Shona text not available'); }
+  if (tr === 'web' || tr === 'sna' || tr === 'tsn') { try { const v = await webLocal(ref, tr); if (v) return v; } catch {} if (tr === 'sna') throw new Error('Shona text not available'); if (tr === 'tsn') throw new Error('Setswana text not available'); }
   if (!(await isLive())) throw new Error('offline');
   const j = await getJSON('https://bible-api.com/' + encodeURIComponent(ref.replace(/–/g, '-').toLowerCase()) + '?translation=' + tr, { cache: false, timeout: 15000 });
   const v = { ref: j.reference || ref, verses: (j.verses || []).map(x => ({ c: x.chapter, v: x.verse, t: String(x.text || '').trim() })), text: j.text };
@@ -423,7 +423,8 @@ function heroSVG() {
   <rect width="1600" height="800" fill="url(#vig)"/></svg>`;
 }
 /* hero picture: a self-hosted file first (img/hero.webp), else a dramatic cross photo from Wikimedia Commons */
-const HERO_FILE = innerWidth <= 700 ? 'img/hero-sm.webp' : 'img/hero.webp', HERO_CREDIT = 'Image: @wallpaper_233 (TikTok)';
+const HERO_KIND = innerHeight >= innerWidth ? 'cross' : 'stripes', HERO_FILE = `img/hero-${HERO_KIND}.webp`, HERO_CREDIT = '';
+const HERO_ALT = { cross: 'A rugged wooden cross on a hill above Jerusalem, blood-stained and marked with nail holes, with “For You” scratched into it, as light breaks through the clouds', stripes: 'The whipping post, stained with blood, with “By his stripes you were healed” carved in the stone, below Jerusalem' };
 async function heroCrossImage() {
   const local = await new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalWidth > 0); i.onerror = () => r(false); i.src = HERO_FILE; });
   if (local) return { src: HERO_FILE, local: true };
@@ -474,9 +475,26 @@ async function viewHome() {
   <section class="band homeall"><div class="wrap"><button class="homeallbtn" data-menu="1"><span aria-hidden="true">☰</span><span><b>Everything in the app</b><span>Over 80 tools: Bible study, grace teaching, sharing, kids, places and more.</span></span><span aria-hidden="true">→</span></button></div></section>`;
   fillCardImages($('#feat'));
   const hb = $('.hero .bg'), im = await heroCrossImage();
-  if (im && hb) { const img = new Image(); img.alt = im.local ? 'Jesus walking ahead of his flock of sheep across a sunlit field' : 'The cross'; img.onload = () => { img.classList.add('on'); $('.hero .bg svg')?.remove(); }; img.src = im.src; hb.prepend(img); hb.style.setProperty('--hero-img', `url("${im.src}")`);
-    const c = $('#heroCredit'); c.hidden = false; c.innerHTML = im.local ? esc(HERO_CREDIT) : 'Photo: ' + credit(im); }
+  if (im && hb) { const img = new Image(); img.alt = im.local ? HERO_ALT[HERO_KIND] : 'The cross'; img.onload = () => { img.classList.add('on'); $('.hero .bg svg')?.remove(); }; img.src = im.src; hb.prepend(img); hb.style.setProperty('--hero-img', `url("${im.src}")`);
+    const c = $('#heroCredit'); c.hidden = !(im.local ? HERO_CREDIT : 1); c.innerHTML = im.local ? esc(HERO_CREDIT) : 'Photo: ' + credit(im); if (im.local) heroLife(hb, HERO_KIND); }
   heroVideo(hb);
+}
+/* the home picture comes alive: a 7-second slow push-in, a breathing shaft of light and dust drifting in it */
+function heroLife(hb, kind) {
+  if (!hb || $('.hlight', hb)) return; hb.classList.add('alive', 'k-' + kind);
+  hb.insertAdjacentHTML('beforeend', '<div class="hlight" aria-hidden="true"></div><canvas class="hdust" aria-hidden="true"></canvas>');
+  if (PREF.rm || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv = $('.hdust', hb), x = cv.getContext('2d'); let W = 0, H = 0, raf = 0; const t0 = performance.now(), T = 7;
+  const src = kind === 'cross' ? [.78, .05] : [.4, .12];
+  const motes = Array.from({ length: 46 }, (_, i) => ({ a: (i * 97 % 100) / 100, d: (i * 61 % 100) / 100, r: .6 + (i * 37 % 10) / 7, n: 1 + i % 2, ph: (i * 13 % 7) }));
+  const size = () => { const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  const frame = now => { if (!cv.isConnected) return; const f = (((now - t0) / 1000) % T) / T, w = f * 6.2832; x.clearRect(0, 0, W, H);
+    for (const m of motes) { const k = ((m.d + f * m.n) % 1), ang = (kind === 'cross' ? 2.1 : 1.35) + (m.a - .5) * .5, dist = k * H * 1.05;
+      const px = src[0] * W + Math.cos(ang) * dist + Math.sin(w + m.ph) * 6, py = src[1] * H + Math.sin(ang) * dist, al = Math.sin(k * Math.PI) * (.35 + .4 * (.5 + .5 * Math.sin(w * 2 + m.ph)));
+      x.fillStyle = `rgba(255,236,190,${al})`; x.beginPath(); x.arc(px, py, m.r, 0, 7); x.fill(); }
+    raf = requestAnimationFrame(frame); };
+  size(); new ResizeObserver(size).observe(cv); raf = requestAnimationFrame(frame);
+  document.addEventListener('visibilitychange', () => { cancelAnimationFrame(raf); if (!document.hidden && cv.isConnected) raf = requestAnimationFrame(frame); });
 }
 /* silent looping video behind the home greeting (video/hero.mp4). Skipped for reduce-motion and data-saver; the picture stays as the fallback. */
 const HERO_VIDEO = 'video/hero.mp4';
@@ -994,7 +1012,8 @@ function showSugg(inp) {
   if (!sn && /^[a-z' ]{3,30}$/i.test(q) && (items[0]?.sc || 0) < 80) items = [{ conc: q, t: `“${q}” in Hebrew and Greek`, s: "Strong's Concordance: original words and meanings", k: 'Concordance' }, ...items.filter(x => x.sc >= 60).slice(0, 4)];
   if (!conc.books) loadConc().catch(() => {});
   const rj = refJump(q), ap = searchApp(q, 3), mn = searchMine(q, 2);
-  items = [...(rj ? [{ go: rj.go, t: 'Open ' + rj.ref, s: 'Bible reader with study tools', k: 'Bible', sc: 999 }] : []), ...items.slice(0, 5), ...ap.map(x => ({ go: x.go, t: x.t, s: x.k === 'Tool in the app' ? x.body : x.k, k: x.k.split(' · ')[0] })), ...mn.map(x => ({ go: x.go || ('read-' + readHash(x.v)), t: x.t, s: x.sn, k: x.k }))];
+  if (/^#\S/.test(q)) items = searchMine(q, 8).map(x => ({ go: 'read-' + readHash(x.v), t: x.t, s: x.sn, k: 'My note' }));
+  else items = [...(rj ? [{ go: rj.go, t: 'Open ' + rj.ref, s: 'Bible reader with study tools', k: 'Bible', sc: 999 }] : []), ...items.slice(0, 5), ...ap.map(x => ({ go: x.go, t: x.t, s: x.k === 'Tool in the app' ? x.body : x.k, k: x.k.split(' · ')[0] })), ...mn.map(x => ({ go: x.go || ('read-' + readHash(x.v)), t: x.t, s: x.sn, k: x.k }))];
   suggItems = [...(sn ? [{ go: 'strong-' + sn[1].toUpperCase() + (+sn[2]), t: `Strong's ${sn[1].toUpperCase()}${+sn[2]}`, s: 'Meaning and every occurrence', k: 'Concordance' }] : []), ...items.slice(0, 8),
     ...(!sn && /^[a-z' ]{3,30}$/i.test(q) && (items[0]?.sc || 0) >= 80 ? [{ conc: q, t: `“${q}” in Hebrew and Greek`, s: "Strong's Concordance: original words and meanings", k: 'Concordance' }] : []),
     { search: q, t: `Search everything for “${q}”`, s: 'Verses, teachings, places, people, your notes and Wikipedia', k: '↵' }];
@@ -1039,7 +1058,7 @@ function verseTools(ref) {
     <span class="hlrow" role="group" aria-label="Highlight colour">${HLC.map(([c, l]) => `<button class="hl-dot hl-${c}${MY.hl[ref] === c ? ' on' : ''}" data-hl="${c}" aria-label="Highlight ${l}" aria-pressed="${MY.hl[ref] === c}"></button>`).join('')}<button class="hl-dot hl-none" data-hl="" aria-label="Remove highlight">×</button></span>
     <button class="pill" data-act="share">${ICON.share}<span>Share</span></button>
     <button class="pill" data-act="read">Read chapter</button><button class="pill" data-act="cmp">Compare translations</button><a class="pill" href="${esc(nkjvLink(ref))}" target="_blank" rel="noopener">Read in NKJV ↗</a><button class="pill" data-act="mem">Memorise</button><button class="pill" data-act="cmt">Commentary</button><button class="pill" data-act="pic">Make a picture</button><button class="pill" data-act="journal">✏️ Journal</button><button class="pill" data-act="friend">Send to a friend</button><button class="pill" data-act="les">Add to lesson</button></div>
-    <label class="notebox"><span class="kicker">My note</span><textarea rows="2" placeholder="Write a thought, prayer or question…" data-note>${esc(MY.notes[ref]?.t || '')}</textarea></label>`;
+    <label class="notebox"><span class="kicker">My note</span><textarea rows="2" placeholder="Write a thought, prayer or question… Add #tags like #healing to group your notes" data-note>${esc(MY.notes[ref]?.t || '')}</textarea></label>`;
 }
 function wireVerseTools(box, ref, getText) {
   const t = $('.vtools', box); if (!t) return;
@@ -1082,6 +1101,7 @@ async function glossVerse(ref) { await loadConc(); const p = parseRef(ref); if (
   return d.filter(([v]) => v >= p.v1 && v <= p.v2).map(([, rows]) => rows.map(r => r[2]).filter(Boolean).join(' ').replace(/[<>]/g, '')).join(' '); }
 async function chapterText(b, ch) {
   try { const v = await bibleText(`${b.name} ${ch}`, curTr()); if (v.verses.length) return { src: curTr(), verses: v.verses.map(x => ({ v: x.v, t: x.t })) }; } catch {}
+  if (curTr() === 'tsn') { try { const v = await bibleText(`${b.name} ${ch}`, 'web'); if (v.verses.length) return { src: 'web', note: 'tsn', verses: v.verses.map(x => ({ v: x.v, t: x.t })) }; } catch {} }
   const data = await getLocal(`text/${b.code}.${ch}.json`);
   return { src: 'gloss', verses: data.map(([v, rows]) => ({ v, t: rows.map(r => r[2]).filter(Boolean).join(' ').replace(/\s+([,.;:?!])/g, '$1').replace(/[<>]/g, '') })) };
 }
@@ -1114,6 +1134,8 @@ async function viewRead(arg) {
   const ct = await chapterText(b, ch); const ref = v => `${b.name} ${ch}:${v}`;
   $('#rtr').onchange = e => { localStorage.setItem('jom:tr', e.target.value); localStorage.setItem('jom:ws', '0'); viewRead(`${b.code}.${ch}`); };
   $('#rsrc').textContent = (TRANS.find(t => t[0] === ct.src) || [, 'World English Bible'])[1];
+  if (ct.src === 'tsn') $('#rsrc').innerHTML = 'Setswana · Biblica® Open Lefoko: La Botshelo Kgolagano e Ntsha™ © 1993 Biblica, Inc. · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> · eBible.org';
+  if (ct.note === 'tsn') $('#rsrc').textContent = 'Setswana has the New Testament only · showing the World English Bible for this chapter';
   if (ct.src === 'sna') $('#rsrc').innerHTML = 'Shona · Biblica® Bhaibheri Dzvene Rakasununguka MuChiShona Chanhasi™ © 2005, 2018 Biblica, Inc. · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> · <a href="https://open.bible" target="_blank" rel="noopener">open.bible</a>';
   if (ct.src === 'gloss') $('#rsrc').textContent = 'Word-for-word English (offline) · from the Hebrew/Greek';
   $('#rtext').innerHTML = ct.verses.map(x => `<span class="rverse${MY.verses[ref(x.v)] ? ' saved' : ''}${MY.notes[ref(x.v)] ? ' noted' : ''}" data-ref="${esc(ref(x.v))}" data-hl="${MY.hl[ref(x.v)] || ''}" id="v${x.v}" tabindex="0" role="button"><sup>${x.v}</sup>${esc(x.t)} </span>`).join('');
@@ -1248,7 +1270,7 @@ function viewLibrary() {
     <h2 class="libh">Saved places</h2>${pl.length ? `<div class="grid" id="libp">${pl.map(placeCard).join('')}</div>` : '<p class="empty">Tap “Save place” on any place page.</p>'}
     <h2 class="libh">Saved verses</h2>${vs.length ? `<div class="rlist">${vs.map(([r, x]) => vbtn(r, x.t ? `<span>${esc(x.t.slice(0, 160))}${x.t.length > 160 ? '…' : ''}</span>` : '')).join('')}</div>` : '<p class="empty">Tap any verse, then “Save verse”.</p>'}
     <h2 class="libh">Highlights</h2>${hls.length ? `<div class="chips">${hls.map(([r, c]) => `<button class="chip hlchip hl-${c}" data-verse="${esc(r)}">${esc(r)}</button>`).join('')}</div>` : '<p class="empty">No highlights yet.</p>'}
-    <h2 class="libh">Notes</h2>${ns.length ? `<div class="rlist">${ns.map(([r, x]) => vbtn(r, `<span>${esc(x.t.slice(0, 220))}</span>`)).join('')}</div>` : '<p class="empty">No notes yet.</p>'}
+    <h2 class="libh">Notes</h2>${notesByTagHTML()}
     <h2 class="libh">Reading plans</h2>${plans.length ? `<div class="rlist">${plans.map(([j, d]) => `<button class="ritem" data-go="plan-${j.id}"><div><b>${esc(j.n)}</b><span>${(d.done || []).length} of ${j.stops.length} days done</span></div><span class="tag">${Math.round(100 * (d.done || []).length / j.stops.length)}%</span></button>`).join('')}</div>` : '<p class="empty">Start a plan from the <button class="inl" data-go="plans">Plans</button> page.</p>'}
     <h2 class="libh">Offline Bible</h2><p class="muted">Save the whole English Bible (World English Bible) plus the Hebrew and Greek with word-by-word English (about 45 MB), so the reader, search and concordance work without signal.</p>
     <div class="linkrow"><button class="btn sm" id="offl">Save the Bible for offline use</button><span class="small muted" id="offp"></span></div></div></section>`;
@@ -1320,9 +1342,18 @@ function viewPlan(id) {
       <ol class="days">${j.stops.map((s, i) => { const p = byId[s[0]]; return `<li class="${d.includes(i) ? 'done' : ''}${i === nextDay ? ' today' : ''}"><label class="chk"><input type="checkbox" data-day="${i}" ${d.includes(i) ? 'checked' : ''}><span>Day ${i + 1}</span></label>
         <div>${p ? `<b>${esc(p.n)}</b> · ` : ''}${s[3] ? `<b>${esc(s[2])}</b>` : `<button class="vref" data-verse="${esc(s[1])}">${esc(s[1])}</button><p class="muted small">${esc(s[2] || '')}</p>`}
         <div class="linkrow"><button class="btn ghost sm" data-go="read-${esc(readHash(s[1]))}">Read</button>${p ? `<button class="btn ghost sm" data-go="place-${p.id}">The place</button>` : planDayLinks(s[1])}</div></div></li>`; }).join('')}</ol>
-      <div class="linkrow">${byId[j.stops[0][0]] ? `<button class="btn ghost sm" data-go="journey-${j.id}">See the whole journey on the map</button><button class="btn ghost sm" data-go="fly-${j.id}">3D fly-over</button>` : ''}<button class="btn ghost sm" id="rstPlan">Restart plan</button></div></div></section>`;
+      <div class="linkrow">${byId[j.stops[0][0]] ? `<button class="btn ghost sm" data-go="journey-${j.id}">See the whole journey on the map</button><button class="btn ghost sm" data-go="fly-${j.id}">3D fly-over</button>` : ''}<button class="btn ghost sm" id="rstPlan">Restart plan</button></div>
+      <div class="panel planrem"><h2>Daily reminder</h2><p class="small muted">Get a reminder on your phone every day at the time you choose, with a link straight to today's reading. It goes into your phone's calendar, so it works even when the app is closed.</p>
+        <div class="linkrow"><label class="sr" for="prt">Reminder time</label><input type="time" id="prt" value="${esc(st.rt || '07:00')}"><a class="btn sm" id="prcal" download="${esc(j.id)}-reminder.ics">Add daily reminder</a></div>
+        ${st.rt ? `<p class="small okt">Reminder set for ${esc(st.rt)} every day.</p>` : ''}</div></div></section>`;
     main.querySelector('.days').onchange = e => { const i = +e.target.dataset.day; if (e.target.checked) { if (!st.done.includes(i)) st.done.push(i); } else st.done = st.done.filter(x => x !== i); saveMy(); draw(); track(); if (e.target.checked) toast(st.done.length === j.stops.length ? 'Plan complete — well done!' : `Day ${i + 1} done`); };
-    $('#rstPlan').onclick = () => { if (confirm('Clear your progress for this plan?')) { st.done = []; saveMy(); draw(); } }; };
+    $('#rstPlan').onclick = () => { if (confirm('Clear your progress for this plan?')) { st.done = []; saveMy(); draw(); } };
+    const mk = () => { const [hh, mm] = ($('#prt').value || '07:00').split(':'), d = new Date(), day = d.toISOString().slice(0, 10).replace(/-/g, '');
+      const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Just One More Lord//EN', 'BEGIN:VEVENT', `UID:plan-${j.id}-${Date.now()}@justonemorelord`, 'DTSTAMP:' + d.toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z',
+        `DTSTART:${day}T${hh}${mm}00`, 'DURATION:PT15M', `RRULE:FREQ=DAILY;COUNT=${Math.max(1, j.stops.length - st.done.length)}`, `SUMMARY:Today's reading: ${j.n.replace(/[,;]/g, ' ')}`,
+        `DESCRIPTION:Open today's reading in Just One More Lord: ${SITE}#plan-${j.id}`, `URL:${SITE}#plan-${j.id}`, 'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', "DESCRIPTION:Time for today's reading", 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+      $('#prcal').href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); };
+    mk(); $('#prt').onchange = mk; $('#prcal').onclick = () => { st.rt = $('#prt').value || '07:00'; saveMy(); setTimeout(() => { toast(`Open the file to add the reminder for ${st.rt} every day`); draw(); }, 400); }; };
   draw();
 }
 function markPlanProgress(chapter) { // reading a plan's chapter in the reader ticks that day
@@ -1873,7 +1904,7 @@ function viewPrayer() {
 }
 
 /* ---------- Bible translations (public domain, via bible-api.com) ---------- */
-const TRANS = [['web', 'World English Bible'], ['kjv', 'King James Version'], ['asv', 'American Standard Version'], ['bbe', 'Bible in Basic English'], ['ylt', 'Young\'s Literal Translation'], ['sna', 'Shona · Bhaibheri Dzvene']];
+const TRANS = [['web', 'World English Bible'], ['kjv', 'King James Version'], ['asv', 'American Standard Version'], ['bbe', 'Bible in Basic English'], ['ylt', 'Young\'s Literal Translation'], ['tsn', 'Setswana · Lefoko (New Testament)'], ['sna', 'Shona · Bhaibheri Dzvene']];
 const curTr = () => { const t = localStorage.getItem('jom:tr'); return TRANS.some(x => x[0] === t) ? t : 'web'; };
 async function compareHTML(ref) {
   const rows = await Promise.all(TRANS.map(async ([k, n]) => { try { const v = await bibleText(ref, k); return `<div class="cmp"><b>${esc(n)}</b><p>${esc(v.verses.map(x => x.t).join(' ') || v.text)}</p></div>`; } catch { return `<div class="cmp"><b>${esc(n)}</b><p class="muted small">Not available offline.</p></div>`; } }));
@@ -2359,9 +2390,11 @@ function viewProfile(gate) {
   const vs = Object.entries(MY.verses || {}).sort((a, b) => (b[1].d || 0) - (a[1].d || 0)), pl = Object.keys(MY.places || {}).map(id => byId[id]).filter(Boolean), hls = Object.entries(MY.hl || {}).sort((a, b) => (MY.hlAt?.[b[0]] || 0) - (MY.hlAt?.[a[0]] || 0));
   $('#pfsaved').innerHTML = `<div class="statrow">${[[vs.length, 'verses'], [pl.length, 'places'], [hls.length, 'highlights'], [Object.keys(MY.notes || {}).length, 'notes']].map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join('')}</div>
     <h2 class="libh">Saved verses</h2>${vs.length ? vs.map(([r, x]) => `<article class="pfitem" data-verse="${esc(r)}" role="button" tabindex="0"><div class="pfitop"><p><b>${esc(r)}</b></p>${x.d ? `<time>${ago(x.d)}</time>` : ''}</div>${x.t ? `<blockquote class="pfverse">${esc(x.t)}</blockquote>` : ''}</article>`).join('') : '<p class="empty">Tap ☆ Save on any verse to keep it here.</p>'}
+    <h2 class="libh">My notes</h2>${notesByTagHTML()}
     <h2 class="libh">Saved places</h2>${pl.length ? `<div class="chips">${pl.map(p => `<button class="chip" data-go="place-${esc(p.id)}">${esc(p.n)}</button>`).join('')}</div>` : '<p class="empty">Save a Bible place to find it here.</p>'}
     <h2 class="libh">Highlights</h2>${hls.length ? `<div class="chips">${hls.map(([r, c]) => `<button class="chip hlchip hl-${esc(c)}" data-verse="${esc(r)}">${esc(r)}</button>`).join('')}</div>` : '<p class="empty">No highlights yet.</p>'}
     <div class="linkrow" style="margin-top:18px"><button class="btn ghost" data-go="library">Open my library &amp; backup</button></div>`;
+  wireNotesByTag($('#pfsaved'));
   /* header buttons */
   $('#pgive').onclick = () => { const url = CFG.giveUrl || CFG.donateUrl; if (url) { window.open(url, '_blank', 'noopener'); return; }
     openDlg(`<p class="kicker">2 Corinthians 9:7 · a cheerful giver</p><h2>Give</h2><p>Just One More Lord is free for everyone, with no ads. Online giving to the ministry is being set up and will open here soon.</p><p>You can already give the gospel away: share the app with someone who needs to know how much the Father loves them.</p><div class="linkrow"><button class="btn" data-go="invite">🔗 Share the app</button><button class="btn ghost" data-go="love">Share the love</button></div>`, 'Give'); };
@@ -2549,7 +2582,9 @@ function appIndex() { if (APPIDX) return APPIDX; const D = []; const add = (go, 
   for (const [h, t, d] of Object.values(toolInfo())) add(h, t, 'Tool in the app', d);
   return APPIDX = D; }
 function searchApp(q, n = 8) { const w = sWords(q); return appIndex().map(x => ({ ...x, s: sScore(w, x.t, x.body) + (x.k === 'Tool in the app' ? 1 : 0) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s).slice(0, n); }
-function searchMine(q, n = 8) { const w = sWords(q), out = [];
+function searchMine(q, n = 8) { const w = sWords(q), out = []; const tg = (String(q).trim().match(/^#([\p{L}\p{N}_-]{2,30})$/u) || [])[1]?.toLowerCase();
+  if (tg) for (const [r, x] of Object.entries(MY.notes || {})) if (noteTags(x.t).includes(tg)) out.push({ s: 99, v: r, t: r, k: 'My note #' + tg, sn: x.t });
+  if (tg) return out.slice(0, n);
   for (const [r, x] of Object.entries(MY.notes || {})) { const s = sScore(w, r, x.t); if (s) out.push({ s: s + 1, v: r, t: r, k: 'My note', sn: x.t }); }
   for (const [r, x] of Object.entries(MY.verses || {})) { const s = sScore(w, r, x.t); if (s) out.push({ s, v: r, t: r, k: 'Saved verse', sn: x.t }); }
   for (const r of Object.keys(MY.hl || {})) { const s = sScore(w, r, ''); if (s) out.push({ s, v: r, t: r, k: 'Highlight', sn: '' }); }
@@ -2565,6 +2600,15 @@ async function addEverything(q) { if (!q) return; await loadConc().catch(() => {
     + (!rj && sWords(q).length ? `<div class="linkrow" style="margin:12px 0"><button class="btn ghost sm" data-go="search-${encodeURIComponent(q)}">Search every Bible verse for “${esc(q)}”</button></div>` : '');
   const host = document.getElementById('sall'); if (!host) return; host.innerHTML = html; h1.after(host); const pj = $('.pillstart', host); if (pj) h1.after(pj); }
 
+/* notes with #tags: any word starting with # in a note is a tag; filter notes by tag in My profile → Saved, and search #tag */
+const noteTags = t => [...new Set((String(t || '').match(/#[\p{L}\p{N}_-]{2,30}/gu) || []).map(x => x.slice(1).toLowerCase()))];
+function allNoteTags() { const c = {}; for (const x of Object.values(MY.notes || {})) for (const g of noteTags(x.t)) c[g] = (c[g] || 0) + 1; return Object.entries(c).sort((a, b) => b[1] - a[1]); }
+function notesByTagHTML(tag = '') { const ns = Object.entries(MY.notes || {}).filter(([, x]) => !tag || noteTags(x.t).includes(tag)).sort((a, b) => (b[1].d || 0) - (a[1].d || 0)), tags = allNoteTags();
+  const hi = t => esc(t).replace(/#([\p{L}\p{N}_-]{2,30})/gu, '<b class="ntag">#$1</b>');
+  return `<div class="notesbytag">${tags.length ? `<div class="chips ntags"><button class="chip" data-ntag="" aria-pressed="${!tag}">All notes (${Object.keys(MY.notes || {}).length})</button>${tags.map(([g, n]) => `<button class="chip" data-ntag="${esc(g)}" aria-pressed="${g === tag}">#${esc(g)} <span class="muted">${n}</span></button>`).join('')}</div>` : '<p class="small muted">Tip: add #tags to your notes, like #healing or #sermon, and they will be grouped here.</p>'}
+    ${ns.length ? `<div class="rlist">${ns.slice(0, 60).map(([r, x]) => `<button class="ritem" data-verse="${esc(r)}"><div><b>${esc(r)}</b><span>${hi(x.t.slice(0, 260))}</span></div></button>`).join('')}</div>` : '<p class="empty">No notes yet. Tap any verse in the Bible and write a note.</p>'}</div>`; }
+function wireNotesByTag() {}
+document.addEventListener('click', e => { const b = e.target.closest('[data-ntag]'); if (!b) return; const box = b.closest('.notesbytag'); if (box) box.outerHTML = notesByTagHTML(b.dataset.ntag); });
 /* ---------- extras switched on in js/config.js ---------- */
 (() => {
   if (CFG.cloudflareToken) { const s = document.createElement('script'); s.defer = true; s.src = 'https://static.cloudflareinsights.com/beacon.min.js'; s.setAttribute('data-cf-beacon', JSON.stringify({ token: CFG.cloudflareToken })); document.head.append(s); }

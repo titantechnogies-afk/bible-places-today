@@ -3,7 +3,7 @@
    Live sources (Wikipedia, Commons, Bible text, map tiles): network first, cached copy when offline. */
 const V = 'jom-v9';
 const SHELL = ['./', 'index.html', 'css/style.css', 'css/light.css', 'js/app.js', 'data/places.js', 'data/discoveries.js', 'data/journeys.js', 'data/story.js', 'data/study.js', 'data/books-intro.js', 'data/grace.js', 'data/gospel.js', 'data/teachnotes.js', 'data/testimonies.js', 'data/newcreation.js', 'data/receive.js', 'data/miracles.js', 'data/parables.js', 'data/names.js', 'data/measures.js', 'data/love.js', 'data/freedom.js', 'data/hardverses.js', 'data/votd.js', 'data/series.js', 'data/strydom.js', 'img/community/sign.webp', 'js/config.js',
-  'manifest.webmanifest', 'icons/app-192.png', 'icons/app-512.png', 'icons/app-favicon-32.png', 'img/hero-sm.webp', 'img/logo-gate.webp', 'img/logo-sm.webp', 'img/community/marc-sm.webp',
+  'manifest.webmanifest', 'icons/app-192.png', 'icons/app-512.png', 'icons/app-favicon-32.png', 'img/hero-cross.webp', 'img/logo-gate.webp', 'img/logo-sm.webp', 'img/community/marc-sm.webp',
   'data/concordance/books.json'];
 const BIBLE = 'jom-bible-1', IMG = 'jom-img-1'; // kept across updates so offline downloads are not lost
 const LIMITS = { [IMG]: 600, [V + '-live']: 600 };
@@ -23,7 +23,7 @@ self.addEventListener('fetch', e => {
     const root = new URL('./', self.registration.scope).pathname;
     if (req.mode === 'navigate' && u.pathname !== root && !/\/index\.html$/.test(u.pathname)) return e.respondWith(networkFirst(V + '-shell', req)); // privacy, terms, join and share pages open as themselves
     if (req.mode === 'navigate') return e.respondWith(networkFirst(V + '-shell', new Request('index.html', { cache: 'no-cache' })).then(r => r.ok ? r : caches.match('index.html')));
-    if (u.pathname.includes('/data/concordance/') || u.pathname.includes('/data/xrefs/') || /\/data\/(people|topics|dict|sites|web|sna|gracech)\//.test(u.pathname)) return e.respondWith(cacheFirst(BIBLE, req));
+    if (u.pathname.includes('/data/concordance/') || u.pathname.includes('/data/xrefs/') || /\/data\/(people|topics|dict|sites|web|sna|tsn|gracech)\//.test(u.pathname)) return e.respondWith(cacheFirst(BIBLE, req));
     if (/\.(js|css|html|webmanifest)$/.test(u.pathname) || u.pathname.endsWith('/')) return e.respondWith(networkFirst(V + '-shell', req));
     return e.respondWith(staleWhileRevalidate(V + '-shell', req));
   }

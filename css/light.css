@@ -441,6 +441,9 @@ html[data-theme=light].embed body{background:#f5f9fb}
 :root[data-theme=light] .hero .bg.hasvid::after{background:linear-gradient(180deg,rgba(245,249,251,0.25),rgba(245,249,251,0.55) 70%,rgba(245,249,251,0.85))}
 :root[data-theme=light] .pfacts button{background:rgba(237,244,248,0.55)}
 :root[data-theme=light] #sugg{background:#eaf2f7;box-shadow:0 18px 40px rgba(0,40,60,0.15)}
+:root[data-theme=light] .hero .bg.alive::after{background:linear-gradient(180deg,rgba(245,249,251,0.15),rgba(245,249,251,0.2) 40%,rgba(245,249,251,0.7) 85%,rgba(245,249,251,0.9))}
+:root[data-theme=light] .hero .bg.alive::after{background:linear-gradient(180deg,rgba(245,249,251,0.0) 0,rgba(245,249,251,0.1) 45%,rgba(245,249,251,0.55) 88%,rgba(245,249,251,0.85))}
+:root[data-theme=light] .planrem input[type=time]{background:rgba(237,244,248,0.7)}
 /* hand fixes */
 :root[data-theme=light] .tiles-night{filter:saturate(.85)}
 :root[data-theme=light] .gname{color:#8a5d00}
