@@ -1381,3 +1381,30 @@ body.chatmode .composer{position:static;padding-bottom:calc(10px + env(safe-area
 .raa[aria-expanded=true]{border-color:var(--gold);color:var(--gold2)}
 .rmodewrap{flex-basis:100%}
 .hub button[aria-pressed=true]{background:rgba(0,209,255,.16);border-color:var(--gold)}
+
+/* ---------- six ways in: section cards, section pages, menu ---------- */
+.pillgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.pillgrid.small,.pillgrid.menupills{grid-template-columns:repeat(2,1fr);gap:10px}
+.pillcard{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:18px;border-radius:22px;background:var(--glass);border:1px solid rgba(31,224,208,.24);color:var(--ink)}
+.pillcard:hover{border-color:var(--gold);box-shadow:0 0 18px rgba(0,209,255,.28)}
+.pillcard b{font-family:"Sora",system-ui,sans-serif;font-size:calc(19px * var(--fs,1));line-height:1.2;margin-top:4px}
+.pillcard>span:last-child{color:var(--mute);font-size:calc(15px * var(--fs,1));line-height:1.35}
+.pillgrid.small .pillcard,.menupills .pillcard{padding:14px}
+.pillgrid.small .pillcard>span:last-child,.menupills .pillcard>span:last-child{display:none}
+.pillgrid.small .pillcard b,.menupills .pillcard b{font-size:calc(16px * var(--fs,1))}
+.menupills .contic{width:38px;height:38px}
+.menume{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.menume button{flex:1;min-height:44px;border-radius:999px;border:1px solid rgba(0,209,255,.28);background:var(--card2);color:var(--ink);font-weight:600;font-size:calc(14px * var(--fs,1))}
+.pillband .wrap{max-width:900px}
+.pillhead{display:flex;gap:16px;align-items:flex-start}
+.contic.big{width:64px;height:64px;border-radius:20px;flex:none}.contic.big svg{width:34px;height:34px}
+.pillhead h1{font-family:"Sora",system-ui,sans-serif;font-weight:800;font-size:clamp(32px,7vw,48px);letter-spacing:-.02em}
+.pillhead .kicker{margin:0 0 4px}.pillhead .lead{margin:8px 0 0}
+.pillverse{margin:18px 0;padding:6px 0 6px 16px;border-left:3px solid var(--gold);font-family:"Cormorant Garamond",Georgia,serif;font-size:calc(22px * var(--fs,1));line-height:1.4;color:var(--sand)}
+.pillverse .inl{font-family:"Source Sans 3",system-ui,sans-serif;font-size:calc(15px * var(--fs,1))}
+.pillstart{display:flex;align-items:center;justify-content:space-between;width:100%;padding:18px 22px;border-radius:20px;border:0;background:var(--neon);color:#05141c;font:800 calc(19px * var(--fs,1)) "Sora",sans-serif;box-shadow:0 0 24px rgba(0,209,255,.35)}
+.pillstart b{font-size:24px}
+.tooltiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px}
+.tooltile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px 16px;border-radius:16px;background:var(--glass);border:1px solid rgba(31,224,208,.2);color:var(--ink)}
+.tooltile:hover{border-color:var(--gold)}
+.tooltile b{font-size:calc(17px * var(--fs,1))}.tooltile span{color:var(--mute);font-size:calc(14px * var(--fs,1));line-height:1.35}

@@ -468,6 +468,7 @@ async function viewHome() {
   <section class="band"><div class="wrap"><div class="sh"><div><h2>Explore the Bible lands</h2><p>Photographs of each place today, maps, the verses, archaeology and journeys.</p></div><button class="btn" data-go="explore">Explore all places →</button></div>
     <div class="grid" id="feat">${feat.map(placeCard).join('')}</div>
     <div class="linkrow" style="margin-top:14px"><button class="btn ghost sm" data-go="atlas">🧭 Atlas</button><button class="btn ghost sm" data-go="journeys">🐪 Journeys</button><button class="btn ghost sm" data-go="discoveries">🏺 Discoveries</button><button class="btn ghost sm" data-go="timeline">⏳ Timeline</button></div></div></section>
+  <section class="band"><div class="wrap"><div class="sh"><div><p class="kicker">Six ways in</p><h2>Everything in the app</h2></div></div>${pillarCards()}</div></section>
   <section class="band homeall"><div class="wrap"><button class="homeallbtn" data-menu="1"><span aria-hidden="true">☰</span><span><b>Everything in the app</b><span>Over 80 tools: Bible study, grace teaching, sharing, kids, places and more.</span></span><span aria-hidden="true">→</span></button></div></section>`;
   fillCardImages($('#feat'));
   const hb = $('.hero .bg'), im = await heroCrossImage();
@@ -2405,6 +2406,48 @@ function continueHTML() { // honest, optional suggestions from what you have act
   if (fresh) C.push(['read-Jhn.1', 'book', 'Start reading', 'John 1', 'The best place to begin: Jesus, full of grace and truth'], ['gospel', 'grace', 'Start here', 'The gospel of grace', 'What Jesus did for you, simply explained'], ['grace-minute', 'teach', 'One minute a day', 'Grace minute', 'A verse, a reflection and a prayer'], ['plans', 'compare', 'Grow daily', 'Reading plans', 'John in 21 days, Psalms of hope and more']);
   return `<section class="band contband"><div class="wrap"><div class="sh"><div><p class="kicker">${fresh ? 'New here?' : 'For you'}</p><h2>${fresh ? 'Start here' : 'Pick up where you left off'}</h2></div></div>
     <div class="controw">${C.slice(0, 7).map(([g, ic, k, t, s, v]) => `<button class="contcard" ${v ? `data-verse="${esc(v)}"` : `data-go="${esc(g)}"`}><span class="contic">${hubIco(ic)}</span><span class="kicker">${esc(k)}</span><b>${esc(t)}</b><span>${esc(s)}</span></button>`).join('')}</div></div></section>`; }
+
+
+/* ======================================================================================
+   SIX WAYS IN: the app's tools grouped into six sections, each with its own page (#hub-read, #hub-grace …).
+   The menu, the home screen and these pages all use the same groups, so nothing is listed twice.
+   ====================================================================================== */
+const PILLARS = [
+  { id: 'read', ic: 'book', t: 'Read & study', p: 'Read the Bible, hear it, and dig into the Hebrew and Greek.', v: ['Psalm 119:105', 'Your word is a lamp to my feet and a light to my path.'], start: ['read', 'Open the Bible'],
+    ids: ['read', 'books', 'study', 'concordance', 'learn', 'dictionary', 'topics', 'harmony', 'prophecy', 'library', 'journal'] },
+  { id: 'grace', ic: 'grace', t: 'Grace', p: 'Discover the finished work of Jesus and how much the Father loves you.', v: ['John 1:17', 'Grace and truth came through Jesus Christ.'], start: ['gospel', 'Start with the gospel of grace'],
+    ids: ['gospel', 'grace-minute', 'series', 'grace', 'identity', 'receive', 'hard-verses', 'healing', 'freedom', 'feel', 'love-letter', 'names', 'miracles', 'parables', 'stories', 'teachings', 'notes'] },
+  { id: 'grow', ic: 'compare', t: 'Grow daily', p: 'A little of the Word every day: plans, memory, prayer and your streak.', v: ['1 Peter 2:2', 'Long for the pure milk of the word, that you may grow.'], start: ['plans', 'Choose a reading plan'],
+    ids: ['plans', 'daily', 'memory', 'prayer', 'devotionals', 'fasting', 'progress', 'wrapped', 'family-devotion', 'kids', 'quiz', 'battle'] },
+  { id: 'connect', ic: 'teach', t: 'Connect', p: 'Friends, prayer partners, church groups and testimonies.', v: ['Hebrews 10:24', 'Let us consider how to provoke one another to love and good works.'], start: ['friends', 'Find your friends'],
+    ids: ['friends', 'messages', 'groups', 'partner', 'testimonies', 'churches', 'church-family', 'community', 'gallery'] },
+  { id: 'explore', ic: 'map', t: 'Explore the Bible lands', p: 'Walk where it happened: places, journeys, people and discoveries.', v: ['Luke 24:27', 'He explained to them in all the Scriptures the things concerning himself.'], start: ['explore', 'Explore the places'],
+    ids: ['explore', 'atlas', 'places', 'journeys', 'fly', 'discoveries', 'museums', 'people', 'family', 'timeline', 'chronology', 'kingdoms', 'jerusalem', 'tabernacle', 'distance', 'near', 'feasts', 'measures'] },
+  { id: 'share', ic: 'share', t: 'Share the love', p: 'Tell someone how much God loves them: links, verse pictures and blessings.', v: ['Mark 16:15', 'Go into all the world and preach the good news.'], start: ['invite', 'Share the app'],
+    ids: ['love', 'invite', 'gospel-1min', 'versepic', 'blessing', 'share-faith', 'pray-sick', 'love-challenge', 'flyer', 'embed'] }
+];
+const ME_IDS = ['profile', 'settings', 'help', 'about-us', 'install', 'guide', 'about', 'devnotes'];
+const EXTRA_TILES = { partner: ['Prayer partner', 'Each week you are paired with a believer to pray for each other.'], fly: ['3D fly-overs', 'Fly over the real terrain of the Bible journeys.'] };
+function toolInfo() { const T = {}; for (const [h, t, d] of appTiles()) T[h.startsWith('fly-') ? 'fly' : h] = [h, t, d];
+  for (const [k, v] of Object.entries(MENU_EXTRA)) if (!T[k]) T[k] = [k, ...v];
+  for (const [k, v] of Object.entries(EXTRA_TILES)) if (!T[k]) T[k] = [k === 'fly' ? 'journeys' : k, ...v]; return T; }
+function pillarCards(cls = 'pillgrid') { return `<div class="${cls}">${PILLARS.map(P => `<button class="pillcard" data-go="hub-${P.id}"><span class="contic">${hubIco(P.ic)}</span><b>${esc(P.t)}</b><span>${esc(P.p)}</span></button>`).join('')}</div>`; }
+function viewPillar(id) {
+  const P = PILLARS.find(x => x.id === id); if (!P) { viewNotFound(); return; }
+  setNav(''); document.title = `${P.t} — Just One More Lord`; const T = toolInfo();
+  const tiles = P.ids.map(i => T[i]).filter(Boolean);
+  let cont = ''; try { cont = continueHTML(); } catch {}
+  const keep = { read: ['Continue reading', 'Revisit a saved passage', 'Your note from before', 'Start reading'], grace: ['Continue the series', 'A grace lesson', 'Start here', 'One minute a day'], grow: ['Continue your plan', 'Scripture memory', 'Grow daily'] }[id];
+  if (cont && keep) { const box = document.createElement('div'); box.innerHTML = cont; $$('.contcard', box).forEach(c => { const k = $('.kicker', c)?.textContent || ''; if (!keep.some(x => k.toLowerCase().startsWith(x.toLowerCase()))) c.remove(); }); cont = $$('.contcard', box).length ? `<div class="controw">${$$('.contcard', box).map(c => c.outerHTML).join('')}</div>` : ''; } else cont = '';
+  main.innerHTML = `<section class="band pillband"><div class="wrap">
+    <div class="pillhead"><span class="contic big">${hubIco(P.ic)}</span><div><p class="kicker">${esc(P.v[0])}</p><h1>${esc(P.t)}</h1><p class="lead">${esc(P.p)}</p></div></div>
+    <blockquote class="pillverse">“${esc(P.v[1])}” <button class="inl" data-verse="${esc(P.v[0])}">${esc(P.v[0])}</button></blockquote>
+    <button class="pillstart" data-go="${esc(P.start[0])}"><span>${esc(P.start[1])}</span><b aria-hidden="true">→</b></button>
+    ${cont ? `<h2 class="libh">Pick up where you left off</h2>${cont}` : ''}
+    <h2 class="libh">Everything in ${esc(P.t.split(' ')[0] === 'Explore' ? 'Explore' : P.t)}</h2>
+    <div class="tooltiles">${tiles.map(([h, t, d]) => `<button class="tooltile" data-go="${esc(h)}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join('')}</div>
+    <h2 class="libh">The other five</h2>${pillarCards('pillgrid small')}</div></section>`;
+}
 
 /* ---------- extras switched on in js/config.js ---------- */
 (() => {
@@ -4844,6 +4887,7 @@ async function render() {
     else if (h === 'groups') await viewGroups('');
     else if (h.startsWith('group-')) await viewGroups(h.slice(6));
     else if (h === 'study') viewStudyHub();
+    else if (h.startsWith('hub-')) viewPillar(h.slice(4));
     else if (h === 'people' || h.startsWith('people-')) await viewPeople(decodeURIComponent(h.slice(7)));
     else if (h.startsWith('person-')) await viewPerson(h.slice(7));
     else if (h === 'chronology') await viewChronology();
@@ -4949,15 +4993,16 @@ const MENU_EXTRA = {
   harmony: ['The four Gospels side by side', 'Every event in the life of Jesus across the Gospels.'], prophecy: ['Prophecies fulfilled', 'Old Testament promises and how Jesus fulfilled them.'], dictionary: ['Bible dictionary', 'Look up people, places and words.'], topics: ['Topical Bible', 'Every verse on a subject.']
 };
 const MENU_GROUPS = [
-  ['bible', 'Bible & study', ['read', 'plans', 'books', 'study', 'concordance', 'learn', 'dictionary', 'topics', 'harmony', 'prophecy', 'memory', 'journal', 'library', 'progress', 'wrapped']],
-  ['cross', 'Grace & the love of God', ['gospel', 'series', 'grace-minute', 'grace', 'hard-verses', 'identity', 'receive', 'healing', 'freedom', 'feel', 'love-letter', 'names', 'miracles', 'parables', 'stories', 'teachings', 'notes', 'testimonies', 'devotionals', 'fasting']],
-  ['heart', 'Share & community', ['love', 'gospel-1min', 'blessing', 'share-faith', 'pray-sick', 'love-challenge', 'invite', 'flyer', 'messages', 'friends', 'prayer', 'groups', 'community', 'churches', 'church-family', 'gallery']],
-  ['map', 'Bible places & history', ['explore', 'atlas', 'places', 'journeys', 'fly', 'discoveries', 'museums', 'timeline', 'people', 'family', 'chronology', 'kingdoms', 'jerusalem', 'tabernacle', 'distance', 'near', 'feasts', 'measures', 'versepic']],
-  ['kids', 'Kids, family & fun', ['kids', 'family-devotion', 'quiz', 'daily', 'battle']],
-  ['user', 'Me & help', ['about-us', 'profile', 'settings', 'help', 'install', 'guide', 'about', 'embed', 'devnotes']]
+  ['bible', 'Read & study', ['read', 'books', 'study', 'concordance', 'learn', 'dictionary', 'topics', 'harmony', 'prophecy', 'library', 'journal']],
+  ['cross', 'Grace', ['gospel', 'grace-minute', 'series', 'grace', 'identity', 'receive', 'hard-verses', 'healing', 'freedom', 'feel', 'love-letter', 'names', 'miracles', 'parables', 'stories', 'teachings', 'notes']],
+  ['plans', 'Grow daily', ['plans', 'daily', 'memory', 'prayer', 'devotionals', 'fasting', 'progress', 'wrapped', 'family-devotion', 'kids', 'quiz', 'battle']],
+  ['heart', 'Connect', ['friends', 'messages', 'groups', 'partner', 'testimonies', 'churches', 'church-family', 'community', 'gallery']],
+  ['map', 'Explore the Bible lands', ['explore', 'atlas', 'places', 'journeys', 'fly', 'discoveries', 'museums', 'people', 'family', 'timeline', 'chronology', 'kingdoms', 'jerusalem', 'tabernacle', 'distance', 'near', 'feasts', 'measures']],
+  ['share', 'Share the love', ['love', 'invite', 'gospel-1min', 'versepic', 'blessing', 'share-faith', 'pray-sick', 'love-challenge', 'flyer', 'embed']],
+  ['user', 'Me & help', ['profile', 'settings', 'help', 'about-us', 'install', 'guide', 'about', 'devnotes']]
 ];
 function menuAllHTML() {
-  const T = {}; for (const [h, t, d] of appTiles()) T[h.startsWith('fly-') ? 'fly' : h] = [h, t, d];
+  const T = toolInfo();
   const row = id => { const x = T[id] || (MENU_EXTRA[id] && [id, ...MENU_EXTRA[id]]); if (!x) return ''; return `<button class="mrow" data-go="${x[0]}" data-s="${esc((x[1] + ' ' + x[2]).toLowerCase())}"><b>${esc(x[1])}</b><span>${esc(x[2])}</span></button>`; };
   return `<input class="gfind menufind" id="menuFind" type="search" placeholder="🔎 Find anything in the app" aria-label="Find a feature">
     ${MENU_GROUPS.map(([ic, h, ids]) => `<details class="mgroup"><summary>${ico(ic)}${esc(h)}<i>${ids.filter(i => T[i] || MENU_EXTRA[i]).length}</i></summary><div class="mrows">${ids.map(row).join('')}</div></details>`).join('')}
@@ -4965,7 +5010,7 @@ function menuAllHTML() {
 }
 (() => { const sheet = $('#menuSheet'), btn = $('#menuBtn'); if (!sheet || !btn) return;
   const open = on => { sheet.hidden = !on; btn.setAttribute('aria-expanded', on); document.body.classList.toggle('menuopen', on); };
-  fillIcons();
+  fillIcons(); { const g = $('.menugrid', sheet); if (g) { g.outerHTML = `<p class="kicker" style="margin:4px 0 8px">Six ways in</p>${pillarCards('pillgrid menupills')}<div class="menume"><button data-go="profile">My profile</button><button data-go="settings">Settings</button><button data-go="help">Need help?</button></div><p class="kicker" style="margin:14px 0 6px">Or find any tool</p>`; } }
   const all = $('#menuAll'); if (all) { all.innerHTML = menuAllHTML(); const f = $('#menuFind');
     f.oninput = () => { const q = f.value.trim().toLowerCase(); let n = 0; $$('#menuAll .mgroup').forEach(g => { let k = 0; $$('.mrow', g).forEach(r => { const ok = !q || r.dataset.s.includes(q); r.hidden = !ok; if (ok) k++; }); g.hidden = !k; g.open = !!q && k > 0; n += k; }); $('#menuNone').hidden = n > 0; }; }
   document.addEventListener('click', e => { if (e.target.closest('[data-menu]')) open(true); if (e.target.closest('[data-welcome]')) showWelcome(0); });
