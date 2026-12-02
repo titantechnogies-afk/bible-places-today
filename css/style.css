@@ -1295,3 +1295,11 @@ body.chatmode .composer{position:static;padding-bottom:calc(10px + env(safe-area
 /* Marc Strydom lessons */
 .lsec{margin:26px 0}.lsec h2{margin-bottom:10px}.lsec p{line-height:1.7;margin:0 0 10px}
 .lqt{margin:14px 0;padding:14px 18px;border-left:3px solid var(--gold,#f5c84c);border-radius:0 12px 12px 0;background:var(--glass);font-style:italic}.lqt p{margin:0 0 8px;font-size:calc(18px * var(--fs,1))}.lqt .vref{font-style:normal}
+
+/* phones: the full Bible options bar scrolls away with the page; a slim bar (prev · book chapter · next) stays on top instead */
+.readmini{display:none}
+@media(max-width:900px){
+  .readbar{position:static}
+  .readmini:not([hidden]){display:flex;position:sticky;top:calc(env(safe-area-inset-top) + 8px);z-index:30;align-items:center;gap:8px;padding:6px;margin:-12px 0 12px;border-radius:12px;background:rgba(3,12,18,.9);backdrop-filter:blur(14px);border:1px solid rgba(31,224,208,.25)}
+  .readmini .rmt{flex:1;background:none;border:0;color:var(--ink);font:inherit;font-weight:700;font-size:1rem;min-height:40px;cursor:pointer}
+}
