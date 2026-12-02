@@ -2516,6 +2516,12 @@ function prayerScriptures(text) { const L = (typeof LOVE === 'object' && LOVE.fe
   if (!hits.length) return ''; const vs = [...new Set(hits.flatMap(f => f.v.slice(0, 3)))].slice(0, 4);
   return `<div class="prscr"><span class="kicker">Scripture for this</span><div class="chips">${vs.map(v => `<button class="chip xr" data-verse="${esc(v)}">${esc(v)}</button>`).join('')}${hits.map(f => `<button class="chip" data-go="feel-${f.id}">${f.ic} When you feel ${esc(f.l.toLowerCase())}</button>`).join('')}${hits.some(f => f.id === 'sick') ? '<button class="chip" data-go="healing">Healing scriptures</button>' : ''}</div></div>`; }
 
+/* one look everywhere: action buttons carry words, not emoji (emoji stay in stories, cards and chips) */
+const LEAD_EMO = /^\s*(?:\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*|[\u{1F1E6}-\u{1F1FF}]{2})\s+/u;
+function tidyUI(root) { if (!root) return; root.querySelectorAll('.btn, .pill').forEach(b => { if (b.dataset.keepemo != null) return; const t = [...b.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());
+  if (t && t === [...b.childNodes].find(n => n.nodeType === 3 ? n.textContent.trim() : true) && LEAD_EMO.test(t.textContent) && t.textContent.replace(LEAD_EMO, '').trim()) t.textContent = t.textContent.replace(LEAD_EMO, ''); }); }
+new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) tidyUI(n.matches?.('.btn,.pill') ? n.parentElement : n); }).observe(document.getElementById('main') || document.body, { childList: true, subtree: true });
+try { new MutationObserver(() => tidyUI(document.getElementById('dlgBody'))).observe(document.getElementById('dlgBody'), { childList: true }); } catch {}
 /* ---------- extras switched on in js/config.js ---------- */
 (() => {
   if (CFG.cloudflareToken) { const s = document.createElement('script'); s.defer = true; s.src = 'https://static.cloudflareinsights.com/beacon.min.js'; s.setAttribute('data-cf-beacon', JSON.stringify({ token: CFG.cloudflareToken })); document.head.append(s); }
@@ -5032,6 +5038,7 @@ async function render() {
   try { applyLang(); } catch {}
   try { addPendingFriend(); } catch {}
   try { helpFab(); } catch {}
+  try { tidyUI(main); } catch {}
   setTimeout(() => { try { featuredPopup(); } catch {} }, 2500);
   main.focus({ preventScroll: true });
 }

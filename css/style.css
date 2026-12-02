@@ -1425,3 +1425,25 @@ body.chatmode .composer{position:static;padding-bottom:calc(10px + env(safe-area
 .prscr .kicker{display:block;margin:0 0 6px}.prscr .chips{margin-top:0}
 .pfacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .pfacts button{border-radius:999px;border:1px solid rgba(0,209,255,.3);background:rgba(5,20,28,.5);color:var(--ink);padding:7px 14px;min-height:38px;font-size:calc(14px * var(--fs,1));font-weight:600}
+
+/* ======================================================================
+   DESIGN SYSTEM — one look for every page. Tokens first, then the shared parts.
+   Cards: glass, 20px corners · Controls: round, at least 44px tall · Stats: equal grid.
+   ====================================================================== */
+:root{--r-card:20px;--r-item:16px;--r-ctl:999px;--tap:44px;--card-bd:rgba(31,224,208,.22)}
+.btn,.btn.sm{border-radius:var(--r-ctl)}
+.btn.sm{min-height:var(--tap);padding:8px 16px}
+.pill,.chip{min-height:var(--tap)}
+.linkrow{gap:10px}
+.panel,.pcard,.scard,.jcard,.dcard,.stopcard,.gcard,.tncard,.verse,.wikibox,.votdcard,.sercard,.feelbtn,.pfstat,.pfitem,.connbox,.pillcard,.contcard{border-radius:var(--r-card)}
+.ritem,.tooltile,.qopt,.occ,.mrow{border-radius:var(--r-item)}
+.panel,.scard,.ritem,.tooltile{border-color:var(--card-bd)}
+.statrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:10px}
+.statrow>div{border-radius:var(--r-item);padding:12px 14px;text-align:left}
+.statrow b{font-family:"Sora",system-ui,sans-serif}
+.sh h1,.band>.wrap>h1,.quizwrap>h1{font-family:"Sora",system-ui,sans-serif;font-weight:800;letter-spacing:-.02em}
+.libh{font-family:"Sora",system-ui,sans-serif;font-weight:700;font-size:calc(22px * var(--fs,1));margin:28px 0 12px}
+.empty{border-radius:var(--r-item)}
+.progbox{display:grid;grid-template-columns:1fr;gap:10px}
+.progbox .streak{display:flex;align-items:center;justify-content:flex-start;gap:12px;border-radius:var(--r-item)}
+.progbox .statrow{margin:0}
