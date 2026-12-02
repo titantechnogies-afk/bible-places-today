@@ -1,6 +1,6 @@
 // Complete Shona Bible from eBible.org USFM (run at deploy time; the build machine can reach ebible.org).
 // Biblica® Bhaibheri Dzvene Rakasununguka MuChiShona Chanhasi, © 2005, 2018 Biblica, Inc., CC BY-SA 4.0. Text used unmodified.
-// Also used for Setswana (Biblica Open Tswana Living New Testament, CC BY-SA 4.0): node tools/build-sna-usfm.mjs /tmp/tsn data/tsn 7900 Setswana
+// Also used for Setswana (Biblica Open Tswana Living New Testament, CC BY-SA 4.0): node tools/build-sna-usfm.mjs /tmp/tsn data/tsn 7000 Setswana
 // Usage: curl -sSL https://ebible.org/Scriptures/sna_usfm.zip -o /tmp/sna.zip && unzip -q -o /tmp/sna.zip -d /tmp/sna && node tools/build-sna-usfm.mjs /tmp/sna
 // Writes data/sna/<Code>.<ch>.json only if the whole Bible parsed (otherwise the files already in the repo stay).
 import fs from 'node:fs'; import path from 'node:path';
