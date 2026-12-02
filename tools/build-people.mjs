@@ -44,6 +44,11 @@ fs.mkdirSync('data/people', { recursive: true });
 index.sort((a, b) => b[5] - a[5]);
 fs.writeFileSync('data/people/index.json', JSON.stringify(index));
 for (const [L, m] of Object.entries(shards)) fs.writeFileSync(`data/people/${L}.json`, JSON.stringify(m));
+// people connected to each place (by place name): who is named most often in the same verses
+const byPlace = {}; for (const m of Object.values(shards)) for (const d of Object.values(m)) for (const x of d.pl) if (x.c >= 1 && !/^god_/.test(d.s)) (byPlace[x.n] ||= []).push([d.s, d.n, x.c, d.vc]);
+for (const k in byPlace) byPlace[k] = byPlace[k].sort((a, b) => b[2] - a[2] || b[3] - a[3]).slice(0, 14).map(r => [r[0], r[1], r[2]]);
+fs.writeFileSync('data/people/byplace.json', JSON.stringify(byPlace));
+console.log(`People by place: ${Object.keys(byPlace).length} places`);
 console.log(`People: ${index.length} profiles in ${Object.keys(shards).length} files`);
 
 // ---- All Bible places (with coordinates) and Bible events, from the same dataset

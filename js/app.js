@@ -345,6 +345,7 @@ async function openVerse(ref, ctx) {
   const others = PLACES.filter(p => (p.v || []).some(v => chapterKey(v[0]) === ck)).slice(0, 12);
   const b = openDlg(`<p class="kicker">World English Bible</p><h2>${esc(ref)}</h2>${ctx ? `<p class="muted">${esc(ctx)}</p>` : ''}<div class="vtext" id="vt"><span class="spin sk-on"></span>Loading verse text…</div>
     ${verseTools(ref)}
+    ${(() => { const m = ck.match(/^(.+)\s(\d+)$/), t = m ? chapterTeach(m[1], +m[2]).slice(0, 4) : []; return t.length ? `<h3 style="margin-top:20px">Teachings on ${esc(ck)}</h3>${teachList(t)}` : ''; })()}
     ${others.length ? `<h3 style="margin-top:20px">Places in ${esc(ck)}</h3><div class="chips">${others.map(p => `<button class="chip" data-go="place-${p.id}">${esc(p.n)}</button>`).join('')}</div>` : ''}`, 'Bible verse');
   let vtxt = ''; wireVerseTools(b, ref, () => vtxt);
   loadConc().then(() => { const pr = parseRef(ref); if (!pr) return; const ns = graceNotesFor(pr.book.code, pr.ch, pr.v1); if (!ns.length || !b.isConnected) return; $('#vt', b)?.insertAdjacentHTML('afterend', `<details class="gracepanel" open><summary><h3 style="display:inline">Grace lens</h3></summary>${ns.map(n => graceNoteHTML(pr.book, pr.ch, n)).join('')}</details>`); }).catch(() => {});
@@ -1033,7 +1034,7 @@ function verseTools(ref) {
     <button class="pill${saved ? ' on' : ''}" data-act="save" aria-pressed="${saved}">${ICON.star(saved)}<span>${saved ? 'Saved' : 'Save verse'}</span></button>
     <span class="hlrow" role="group" aria-label="Highlight colour">${HLC.map(([c, l]) => `<button class="hl-dot hl-${c}${MY.hl[ref] === c ? ' on' : ''}" data-hl="${c}" aria-label="Highlight ${l}" aria-pressed="${MY.hl[ref] === c}"></button>`).join('')}<button class="hl-dot hl-none" data-hl="" aria-label="Remove highlight">×</button></span>
     <button class="pill" data-act="share">${ICON.share}<span>Share</span></button>
-    <button class="pill" data-act="read">Read chapter</button><button class="pill" data-act="cmp">Compare translations</button><button class="pill" data-act="mem">Memorise</button><button class="pill" data-act="cmt">Commentary</button><button class="pill" data-act="pic">Make a picture</button><button class="pill" data-act="journal">✏️ Journal</button><button class="pill" data-act="les">Add to lesson</button></div>
+    <button class="pill" data-act="read">Read chapter</button><button class="pill" data-act="cmp">Compare translations</button><button class="pill" data-act="mem">Memorise</button><button class="pill" data-act="cmt">Commentary</button><button class="pill" data-act="pic">Make a picture</button><button class="pill" data-act="journal">✏️ Journal</button><button class="pill" data-act="friend">Send to a friend</button><button class="pill" data-act="les">Add to lesson</button></div>
     <label class="notebox"><span class="kicker">My note</span><textarea rows="2" placeholder="Write a thought, prayer or question…" data-note>${esc(MY.notes[ref]?.t || '')}</textarea></label>`;
 }
 function wireVerseTools(box, ref, getText) {
@@ -1049,6 +1050,7 @@ function wireVerseTools(box, ref, getText) {
     if (a === 'share') { const txt = (await getText?.()) || '', hash = 'read-' + readHash(ref); if (dlg.open) dlg.close(); showSel({ mode: 'one', label: ref, hash, first: ref, msg: shareMsg(`“${txt}”`, ref + ' (WEB)', hash) }); }
     if (a === 'read') { if (dlg.open) dlg.close(); go('read-' + readHash(ref)); }
     if (a === 'journal') { if (dlg.open) dlg.close(); go('journal-' + encodeURIComponent(ref)); }
+    if (a === 'friend') { const t = (await getText?.()) || ''; if (!(sbOn() && signedIn())) { toast('Sign in first to message friends'); return; } if (dlg.open) dlg.close(); shareToFriend({ mode: 'verse', label: ref, msg: t ? `“${t}”\n— ${ref}` : ref }); }
     if (a === 'mem') addMemory(ref, (await getText?.()) || '');
     if (a === 'les') lessonAdd({ k: 'verse', ref, t: (await getText?.()) || '' });
     if (a === 'pic') { if (dlg.open) dlg.close(); go('versepic-' + encodeURIComponent(ref)); }
@@ -1265,6 +1267,7 @@ function enhancePlace(id) {
   $('#savePlace').onclick = e => { if (MY.places[p.id]) delete MY.places[p.id]; else MY.places[p.id] = Date.now(); saveMy(); const on = !!MY.places[p.id]; const b = e.currentTarget; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.innerHTML = `${ICON.star(on)}<span>${on ? 'Saved' : 'Save place'}</span>`; toast(on ? 'Saved to your library' : 'Removed from your library'); };
   $('#lessPlace').onclick = () => lessonAdd({ k: 'place', ref: p.id, t: p.n });
   $('#sharePlace').onclick = () => shareIt({ title: `${p.n} — Just One More Lord`, text: `${p.n}: ${p.sum || ''}`.slice(0, 220), hash: 'place-' + p.id });
+  connectPlace(p);
 }
 
 /* ---------- verse of the day ---------- */
@@ -2460,6 +2463,42 @@ function viewPillar(id) {
     <h2 class="libh">The other five</h2>${pillarCards('pillgrid small')}</div></section>`;
 }
 
+
+/* ======================================================================================
+   CONNECTED PAGES: places → people, kids' story, teachings · people → their chapters, family tree, teachings ·
+   verses → send to a friend, teachings that use this chapter. All from data already in the app.
+   ====================================================================================== */
+let BYPLACE = null; const peopleByPlace = () => BYPLACE ||= fetch('data/people/byplace.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
+function teachMentioning(word) { if (!word || word.length < 3) return []; const re = new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`), out = [];
+  for (const n of TNOTES) if (re.test(n.title + ' ' + n.sum + ' ' + (n.pts || []).join(' '))) out.push(['notes-' + n.id, n.title, TNAME?.[n.t] || 'Teaching notes']);
+  for (const S of SERIES) S.days.forEach((D, k) => { if (re.test(D.t + ' ' + (D.p || ''))) out.push([`series-${S.id}-${k + 1}`, D.t, `${S.title} · day ${k + 1}`]); });
+  for (const x of MARC) for (const l of x.lessons) if (re.test(JSON.stringify(l))) out.push(['lesson-' + l.id, l.title, 'Marc Strydom']);
+  return out.slice(0, 8); }
+const connBlock = (title, body) => body ? `<div class="connbox"><p class="kicker">${esc(title)}</p>${body}</div>` : '';
+const teachList = t => t.length ? `<div class="rlist">${t.map(([g, ti, s]) => `<button class="ritem" data-go="${esc(g)}"><div><b>${esc(ti)}</b><span>${esc(s)}</span></div></button>`).join('')}</div>` : '';
+async function connectPlace(p) {
+  if (!p || $('#s-conn')) return; const src = $('#s-src'); if (!src) return;
+  src.insertAdjacentHTML('beforebegin', `<section class="sec" id="s-conn"><div class="wrap"><h2>Connected to ${esc(p.n)}</h2><div class="conngrid" id="conng"><p class="muted small"><span class="spin sk-on"></span>Finding people and lessons…</p></div></div></section>`);
+  const bp = await peopleByPlace(), names = [p.n, p.bn, ...(p.alt || [])].filter(Boolean), seen = new Set(), ppl = [];
+  for (const nm of names) for (const r of bp[nm] || []) if (!seen.has(r[0])) { seen.add(r[0]); ppl.push(r); }
+  ppl.sort((a, b) => b[2] - a[2]);
+  const ks = KSTORIES.filter(k => k[2] === p.id), t = teachMentioning(p.n), box = $('#conng'); if (!box) return;
+  const html = connBlock('People of the Bible here', ppl.length ? `<div class="chips">${ppl.slice(0, 12).map(([s, n, c]) => `<button class="chip" data-go="person-${esc(s)}">${esc(n)} <span class="muted">· ${c}</span></button>`).join('')}</div><p class="small muted">Named in the same verses as ${esc(p.n)}.</p>` : '')
+    + connBlock('Teachings that mention it', teachList(t))
+    + connBlock('For the kids', ks.length ? ks.map(k => `<button class="ritem" data-go="kids-stories"><div><b>${k[0]} ${esc(k[1])}</b><span>${esc(k[3])} · a story read aloud</span></div></button>`).join('') : '')
+    + connBlock('Do more with it', `<div class="chips"><button class="chip" data-go="versepic">Make a verse picture here</button><button class="chip" data-go="distance">How far from Jerusalem?</button><button class="chip" data-go="near">Bible places near me</button></div>`);
+  box.innerHTML = html; }
+function connectPerson(d, slug) {
+  if (!d || $('#s-conn')) return; const secs = $$('main .sec'); const last = secs[secs.length - 1]; if (!last) return;
+  const chs = {}; for (const o of d.v) { const r = osisToRef(o), k = chapterKey(r); chs[k] = (chs[k] || 0) + 1; }
+  const top = Object.entries(chs).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const famHit = FAM.find(f => normName(f[1]) === normName(d.n) && d.vc > 3);
+  const t = d.vc >= 15 ? teachMentioning(d.n) : [];
+  last.insertAdjacentHTML('beforebegin', `<section class="sec" id="s-conn"><div class="wrap"><h2>Read ${esc(d.n)}'s story</h2><div class="conngrid">
+    ${connBlock('The chapters to read', `<div class="rlist">${top.map(([k, c]) => `<button class="ritem" data-go="read-${esc(readHash(k + ':1').replace(/\.1$/, ''))}"><div><b>${esc(k)}</b><span>Named ${c} time${c > 1 ? 's' : ''} · open with the study tools</span></div></button>`).join('')}</div>`)}
+    ${connBlock('Teachings that mention them', teachList(t))}
+    ${connBlock('Explore more', `<div class="chips">${famHit ? `<button class="chip" data-go="family">See them in the family tree</button>` : ''}<button class="chip" data-go="chronology">From Adam to today</button><button class="chip" data-go="timeline">Bible timeline</button></div>`)}</div></div></section>`); }
+
 /* ---------- extras switched on in js/config.js ---------- */
 (() => {
   if (CFG.cloudflareToken) { const s = document.createElement('script'); s.defer = true; s.src = 'https://static.cloudflareinsights.com/beacon.min.js'; s.setAttribute('data-cf-beacon', JSON.stringify({ token: CFG.cloudflareToken })); document.head.append(s); }
@@ -2525,7 +2564,7 @@ async function viewPerson(slug) {
     <section class="sec"><div class="wrap"><h2>Every verse that mentions ${esc(d.n)} <span class="small muted">(${vrefs.length})</span></h2><div class="chips" id="pverses">${vrefs.slice(0, 40).map(r => `<button class="chip xr" data-verse="${esc(r)}">${esc(r)}</button>`).join('')}</div>
       ${vrefs.length > 40 ? `<button class="btn ghost sm" id="pmore" style="margin-top:10px">Show all ${vrefs.length}</button>` : ''}</div></section>
     <section class="sec"><div class="wrap"><p class="small muted">Profile data: <a href="https://theographic.netlify.app/" target="_blank" rel="noopener">Theographic Bible Metadata</a> by Robert Rouse (CC BY-SA 4.0) and Easton's Bible Dictionary (1897, public domain). Places are shown where the dataset has coordinates.</p></div></section>`;
-  $('#pless').onclick = () => lessonAdd({ k: 'person', ref: slug, t: name });
+  $('#pless').onclick = () => lessonAdd({ k: 'person', ref: slug, t: name }); try { connectPerson(d, slug); } catch (e) { console.warn(e); }
   $('#pmore')?.addEventListener('click', e => { $('#pverses').innerHTML = vrefs.map(r => `<button class="chip xr" data-verse="${esc(r)}">${esc(r)}</button>`).join(''); e.target.remove(); });
   $('#pshare').onclick = () => shareIt({ title: `${name} — People of the Bible`, text: `${name}: ${(d.bio || d.ea).slice(0, 180)}…`, hash: 'person-' + slug });
   $('#porig').onclick = async () => { const box = $('#porigbox'); box.innerHTML = '<p class="small muted"><span class="spin"></span>Looking in the Hebrew and Greek lexicons…</p>';
