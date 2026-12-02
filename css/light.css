@@ -440,6 +440,7 @@ html[data-theme=light].embed body{background:#f5f9fb}
 :root[data-theme=light] .pillstart{box-shadow:0 0 24px rgba(0,209,255,0.158)}
 :root[data-theme=light] .hero .bg.hasvid::after{background:linear-gradient(180deg,rgba(245,249,251,0.25),rgba(245,249,251,0.55) 70%,rgba(245,249,251,0.85))}
 :root[data-theme=light] .pfacts button{background:rgba(237,244,248,0.55)}
+:root[data-theme=light] #sugg{background:#eaf2f7;box-shadow:0 18px 40px rgba(0,40,60,0.15)}
 /* hand fixes */
 :root[data-theme=light] .tiles-night{filter:saturate(.85)}
 :root[data-theme=light] .gname{color:#8a5d00}

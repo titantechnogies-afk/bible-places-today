@@ -755,7 +755,7 @@ async function viewSearch() {
   document.title = `Search: ${q} — Just One More Lord`;
   const r = searchAll(q);
   const strong = r.places.filter(x => x.s >= 70);
-  main.innerHTML = `<section class="band"><div class="wrap"><p class="kicker">Search</p><h1>${esc(q || 'Search')}</h1>
+  main.innerHTML = `<section class="band"><div class="wrap"><p class="kicker">Search everything</p><h1>${esc(q || 'Search')}</h1><div id="sall"></div>
     ${r.places.length && !strong.length ? `<p class="muted">No exact match. Did you mean <button class="inl" data-go="place-${r.places[0].p.id}">${esc(r.places[0].p.n)}</button>?</p>` : ''}
     <h2 style="font-size:28px;margin:26px 0 12px">Places in this atlas</h2><div class="rlist">${r.places.slice(0, 15).map(x => `<button class="ritem" data-go="place-${x.p.id}"><div><b>${esc(x.p.n)}</b><span>${esc(x.p.mn || '')} · ${esc(x.p.sum || '')}</span></div>${prBadge(x.p.pr)}</button>`).join('') || '<p class="empty">No curated place matches. See the wider results below.</p>'}</div>
     ${r.discs.length ? `<h2 style="font-size:28px;margin:30px 0 12px">Discoveries</h2><div class="rlist">${r.discs.slice(0, 10).map(x => `<button class="ritem" data-go="disc-${x.d.id}"><div><b>${esc(x.d.n)}</b><span>${esc(byId[x.d.place]?.n || '')} · ${esc(x.d.date)}</span></div>${stBadge(x.d.status)}</button>`).join('')}</div>` : ''}
@@ -991,9 +991,12 @@ function showSugg(inp) {
   if (items.length && items[0].sc >= 70) items = items.filter(x => x.sc >= 50);
   const sn = q.match(/^([hg])\s*0*(\d{1,4})$/i);
   if (!sn && /^[a-z' ]{3,30}$/i.test(q) && (items[0]?.sc || 0) < 80) items = [{ conc: q, t: `“${q}” in Hebrew and Greek`, s: "Strong's Concordance: original words and meanings", k: 'Concordance' }, ...items.filter(x => x.sc >= 60).slice(0, 4)];
+  if (!conc.books) loadConc().catch(() => {});
+  const rj = refJump(q), ap = searchApp(q, 3), mn = searchMine(q, 2);
+  items = [...(rj ? [{ go: rj.go, t: 'Open ' + rj.ref, s: 'Bible reader with study tools', k: 'Bible', sc: 999 }] : []), ...items.slice(0, 5), ...ap.map(x => ({ go: x.go, t: x.t, s: x.k === 'Tool in the app' ? x.body : x.k, k: x.k.split(' · ')[0] })), ...mn.map(x => ({ go: x.go || ('read-' + readHash(x.v)), t: x.t, s: x.sn, k: x.k }))];
   suggItems = [...(sn ? [{ go: 'strong-' + sn[1].toUpperCase() + (+sn[2]), t: `Strong's ${sn[1].toUpperCase()}${+sn[2]}`, s: 'Meaning and every occurrence', k: 'Concordance' }] : []), ...items.slice(0, 8),
     ...(!sn && /^[a-z' ]{3,30}$/i.test(q) && (items[0]?.sc || 0) >= 80 ? [{ conc: q, t: `“${q}” in Hebrew and Greek`, s: "Strong's Concordance: original words and meanings", k: 'Concordance' }] : []),
-    { search: q, t: `Search everywhere for “${q}”`, s: 'Atlas, full Bible index and Wikipedia', k: '↵' }];
+    { search: q, t: `Search everything for “${q}”`, s: 'Verses, teachings, places, people, your notes and Wikipedia', k: '↵' }];
   if (inp.id === 'q') { const f = inp.closest('form'); f.appendChild(sugg); } else { inp.closest('form').style.position = 'relative'; inp.closest('form').appendChild(sugg); }
   sugg.innerHTML = suggItems.map((it, i) => `<button type="button" role="option" aria-selected="false" data-n="${i}"><span><span class="t">${esc(it.t)}</span>${it.s ? `<br><span class="s">${esc(it.s)}</span>` : ''}</span><span class="k">${esc(it.k)}</span></button>`).join('');
   sugg.hidden = false; suggSel = -1;
@@ -2522,6 +2525,44 @@ function tidyUI(root) { if (!root) return; root.querySelectorAll('.btn, .pill').
   if (t && t === [...b.childNodes].find(n => n.nodeType === 3 ? n.textContent.trim() : true) && LEAD_EMO.test(t.textContent) && t.textContent.replace(LEAD_EMO, '').trim()) t.textContent = t.textContent.replace(LEAD_EMO, ''); }); }
 new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) tidyUI(n.matches?.('.btn,.pill') ? n.parentElement : n); }).observe(document.getElementById('main') || document.body, { childList: true, subtree: true });
 try { new MutationObserver(() => tidyUI(document.getElementById('dlgBody'))).observe(document.getElementById('dlgBody'), { childList: true }); } catch {}
+
+/* ======================================================================================
+   ONE SEARCH ACROSS EVERYTHING: a verse reference, the app's teachings and tools, and your own notes and prayers,
+   alongside the existing places, people, discoveries and Wikipedia results. Your notes are searched on the phone only.
+   ====================================================================================== */
+const sWords = q => norm(q).split(' ').filter(w => w.length > 1 && !QSTOP.has(w));
+function sScore(words, title, body) { if (!words.length) return 0; const t = norm(title), b = norm(body || ''); let s = 0;
+  for (const w of words) { if (new RegExp('\\b' + w).test(t)) s += 3; else if (new RegExp('\\b' + w).test(b)) s += 1; else return 0; } return s + (t.startsWith(words.join(' ')) ? 4 : 0); }
+let APPIDX = null;
+function appIndex() { if (APPIDX) return APPIDX; const D = []; const add = (go, t, k, body) => D.push({ go, t, k, body: String(body || '') });
+  for (const n of TNOTES) add('notes-' + n.id, n.title, 'Teaching · ' + (TNAME?.[n.t] || ''), [n.topic, n.sum, ...(n.pts || [])].join(' '));
+  for (const S of SERIES) S.days.forEach((D2, k) => add(`series-${S.id}-${k + 1}`, D2.t, `${S.title} · day ${k + 1}`, (D2.v || []).join(' ') + ' ' + (D2.p || '')));
+  for (const x of MARC) for (const l of x.lessons) add('lesson-' + l.id, l.title, 'Marc Strydom', [l.sub, l.tag, l.main, l.sum].join(' '));
+  for (const m of MIR) add('miracles-' + m.id, m.t, 'Miracle of Jesus', [m.w, (m.r || []).join(' '), m.s].join(' '));
+  for (const p of PARA) add('parables-' + p.id, p.t, 'Parable', [p.tp, (p.r || []).join(' '), p.s].join(' '));
+  for (const n of GNAMES) add('names-' + n.id, `${n.n}: ${n.m}`, 'Name of God', [n.tr, n.x].join(' '));
+  for (const g of HARD?.groups || []) for (const it of g.items || []) add('hard-verses-' + it.id, `${it.ref}: ${it.fear}`, 'Scary verse through grace', [g.l, it.truth, it.t].join(' '));
+  for (const f of (typeof LOVE === 'object' && LOVE.feel) || []) add('feel-' + f.id, `When you feel ${f.l.toLowerCase()}`, 'Verses and a prayer', [f.t, (f.v || []).join(' ')].join(' '));
+  BINTRO.forEach((b, i) => add('books-' + i, b[0], 'Book of the Bible', [b[1], b[3], b[4]].join(' ')));
+  for (const [h, t, d] of Object.values(toolInfo())) add(h, t, 'Tool in the app', d);
+  return APPIDX = D; }
+function searchApp(q, n = 8) { const w = sWords(q); return appIndex().map(x => ({ ...x, s: sScore(w, x.t, x.body) + (x.k === 'Tool in the app' ? 1 : 0) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s).slice(0, n); }
+function searchMine(q, n = 8) { const w = sWords(q), out = [];
+  for (const [r, x] of Object.entries(MY.notes || {})) { const s = sScore(w, r, x.t); if (s) out.push({ s: s + 1, v: r, t: r, k: 'My note', sn: x.t }); }
+  for (const [r, x] of Object.entries(MY.verses || {})) { const s = sScore(w, r, x.t); if (s) out.push({ s, v: r, t: r, k: 'Saved verse', sn: x.t }); }
+  for (const r of Object.keys(MY.hl || {})) { const s = sScore(w, r, ''); if (s) out.push({ s, v: r, t: r, k: 'Highlight', sn: '' }); }
+  for (const p of MY.prayers || []) { const s = sScore(w, p.f || '', p.t); if (s) out.push({ s, go: 'prayer', t: (p.t || '').slice(0, 70), k: p.a ? 'Answered prayer' : 'My prayer', sn: p.f ? 'For ' + p.f : '' }); }
+  return out.sort((a, b) => b.s - a.s).slice(0, n); }
+function refJump(q) { try { const p = conc.books && parseRef(q.trim()); if (!p) return null; const ref = /:\d/.test(q) ? `${p.book.name} ${p.ch}:${p.v1}${p.v2 && p.v2 !== p.v1 ? '-' + p.v2 : ''}` : `${p.book.name} ${p.ch}`; return { ref, go: `read-${p.book.code}.${p.ch}${/:\d/.test(q) ? '.' + p.v1 : ''}` }; } catch { return null; } }
+async function addEverything(q) { if (!q) return; await loadConc().catch(() => {}); const h1 = $('main h1'); if (!h1) return;
+  const rj = refJump(q), app = searchApp(q), mine = searchMine(q);
+  const row = x => `<button class="ritem" ${x.v ? `data-verse="${esc(x.v)}"` : `data-go="${esc(x.go)}"`}><div><b>${esc(x.t)}</b><span>${esc(x.sn ?? x.k)}</span></div><span class="tag">${esc(x.k.split(' · ')[0].replace('Tool in the app', 'Tool'))}</span></button>`;
+  const html = (rj ? `<button class="pillstart" data-go="${esc(rj.go)}" style="margin:14px 0"><span>Open ${esc(rj.ref)}</span><b aria-hidden="true">→</b></button>` : '')
+    + (app.length ? `<div class="answers"><p class="kicker">In the app</p><div class="rlist">${app.map(x => row({ ...x, sn: x.k === 'Tool in the app' ? x.body : x.k })).join('')}</div></div>` : '')
+    + (mine.length ? `<div class="answers"><p class="kicker">Yours · searched on this phone only</p><div class="rlist">${mine.map(row).join('')}</div></div>` : '')
+    + (!rj && sWords(q).length ? `<div class="linkrow" style="margin:12px 0"><button class="btn ghost sm" data-go="search-${encodeURIComponent(q)}">Search every Bible verse for “${esc(q)}”</button></div>` : '');
+  const host = document.getElementById('sall'); if (!host) return; host.innerHTML = html; h1.after(host); const pj = $('.pillstart', host); if (pj) h1.after(pj); }
+
 /* ---------- extras switched on in js/config.js ---------- */
 (() => {
   if (CFG.cloudflareToken) { const s = document.createElement('script'); s.defer = true; s.src = 'https://static.cloudflareinsights.com/beacon.min.js'; s.setAttribute('data-cf-beacon', JSON.stringify({ token: CFG.cloudflareToken })); document.head.append(s); }
@@ -4921,7 +4962,7 @@ async function render() {
     else if (h === 'journeys') viewJourneys();
     else if (h.startsWith('journey-')) { await viewJourney(h.slice(8)); const jj = h.slice(8); $('main h1')?.insertAdjacentHTML('afterend', `<div class="linkrow"><button class="btn sm" data-go="fly-${jj}">3D fly-over</button><button class="btn ghost sm" data-go="plan-${jj}">Reading plan</button><button class="btn ghost sm" data-go="present-journey-${jj}">Present</button><button class="btn ghost sm" id="tpack">Save for offline travel</button><span class="tag">≈ ${fmtKm(journeyKm(JOURNEYS.find(x => x.id === jj) || { stops: [] }))} in a straight line</span></div>`); $('#tpack')?.addEventListener('click', e => travelPack(JOURNEYS.find(x => x.id === jj), e.currentTarget)); }
     else if (h === 'discoveries') { await viewDiscoveries(); $('main h1')?.insertAdjacentHTML('afterend', '<div class="linkrow"><button class="btn ghost sm" data-go="museums">Where to see Bible finds today</button></div>'); }
-    else if (h === 'search') { await viewSearch(); let q = state.lastQuery; if (!q) { try { q = sessionStorage.getItem('bpt:q') || ''; } catch {} } addAnswers(q); addPeopleAnswers(q); }
+    else if (h === 'search') { await viewSearch(); let q = state.lastQuery; if (!q) { try { q = sessionStorage.getItem('bpt:q') || ''; } catch {} } addAnswers(q); addPeopleAnswers(q); addEverything(q); }
     else if (h === 'about') { viewAbout(); $('main .wrap')?.insertAdjacentHTML('afterbegin', `<div class="panel aboutpeople"><p class="kicker">People of the Bible</p><h2>Look up anyone in the Bible</h2><p>Family, dates and age, where they lived and died on a map, journeys, life events and every verse — for over 3,000 people.</p><form class="bigsearch" id="apf" role="search"><label class="sr" for="apq">Name</label><input id="apq" type="search" placeholder="Type a name, e.g. Moses"><button class="btn" type="submit">Look up</button></form><p class="small"><button class="inl" data-go="chronology">From Adam to today: the age of mankind in the Bible</button></p></div>`); $('#apf')?.addEventListener('submit', e => { e.preventDefault(); go('people-' + encodeURIComponent($('#apq').value.trim())); }); }
     else if (h === 'concordance') await viewConcordance();
     else if (h === 'read' || h.startsWith('read-')) await viewRead(h.slice(5));
