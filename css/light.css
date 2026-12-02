@@ -433,6 +433,8 @@ html[data-theme=light].embed body{background:#f5f9fb}
 :root[data-theme=light] .pfbolt{color:#997000}
 :root[data-theme=light] .pfmedal{background:radial-gradient(circle at 35% 30%,#bdd5e0,#dfecf3);box-shadow:0 0 12px rgba(255,199,44,0.158)}
 :root[data-theme=light] .pfmedal:nth-child(2n){box-shadow:0 0 12px rgba(0,209,255,0.158)}
+:root[data-theme=light] .hub button:hover{box-shadow:0 0 16px rgba(0,209,255,0.135)}
+:root[data-theme=light] .contcard:hover{box-shadow:0 0 18px rgba(0,209,255,0.126)}
 /* hand fixes */
 :root[data-theme=light] .tiles-night{filter:saturate(.85)}
 :root[data-theme=light] .gname{color:#8a5d00}

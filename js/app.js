@@ -459,6 +459,7 @@ async function viewHome() {
   <section class="hero homehero"><div class="bg">${heroSVG()}</div><div class="credit" id="heroCredit" hidden></div>
     <div class="wrap in">${greetHTML()}</div></section>
   ${homeQuick()}
+  ${(() => { try { return continueHTML(); } catch (e) { console.warn(e); return ''; } })()}
   <section class="band storyband"><div class="wrap">${storyCard()}</div></section>
   ${forYouHTML()}
   <div id="votdslot"></div>
@@ -1086,7 +1087,7 @@ async function viewRead(arg) {
       <span class="grow"></span><button class="btn ghost sm" ${prev ? `data-go="read-${prev}"` : 'disabled'} aria-label="Previous chapter">←</button><button class="btn ghost sm" ${next ? `data-go="read-${next}"` : 'disabled'} aria-label="Next chapter">→</button></div>
     <div class="readmini" id="rmini" hidden><button class="btn ghost sm" ${prev ? `data-go="read-${prev}"` : 'disabled'} aria-label="Previous chapter">←</button><button class="rmt" id="rmtop" aria-label="Show Bible options">${esc(b.name)} ${ch} ▾</button><button class="btn ghost sm" ${next ? `data-go="read-${next}"` : 'disabled'} aria-label="Next chapter">→</button></div>
     <div class="readlayout"><article class="reader"><p class="kicker" id="rsrc">World English Bible</p><h1>${esc(b.name)} <span class="neon-txt">${ch}</span></h1>
-      ${writtenLine(b.i)}<p class="covrow"><button class="gtag covtag" id="rcov" aria-label="Who is this chapter written to?">${esc(covenantNote(b, ch)[0])} ⓘ</button>${hardFor(b.code, ch).length ? `<button class="covhard" data-go="hard-verses-${hardFor(b.code, ch)[0].id}">⚠ Scared by a verse here? Read it through grace</button>` : ''}</p><p class="small muted">Tap verses to select them, then highlight, copy or share them on WhatsApp, Facebook or TikTok. Tap <b>Study</b> for the Hebrew or Greek, notes and more.</p>${ttsBar(next)}<div id="rtext"><p class="muted"><span class="spin sk-on sk-lg"></span>Loading the chapter…</p></div>
+      ${writtenLine(b.i)}<p class="covrow"><button class="gtag covtag" id="rcov" aria-label="Who is this chapter written to?">${esc(covenantNote(b, ch)[0])} ⓘ</button>${hardFor(b.code, ch).length ? `<button class="covhard" data-go="hard-verses-${hardFor(b.code, ch)[0].id}">⚠ Scared by a verse here? Read it through grace</button>` : ''}</p><p class="small muted">Tap verses to select them, then highlight, copy or share them on WhatsApp, Facebook or TikTok. Tap <b>Study</b> for the Hebrew or Greek, notes and more.</p>${chapterHub(b, ch)}${ttsBar(next)}<div id="rtext"><p class="muted"><span class="spin sk-on sk-lg"></span>Loading the chapter…</p></div>
       <div class="linkrow"><button class="btn ghost sm" ${prev ? `data-go="read-${prev}"` : 'disabled'}>← Previous</button><button class="btn sm" ${next ? `data-go="read-${next}"` : 'disabled'}>Next chapter →</button></div></article>
       <aside class="readside"><details class="gracepanel" open><summary><h2 style="display:inline">Grace lens</h2></summary><div id="rgrace"></div></details><details class="cmtpanel"><summary><h2 style="display:inline">Commentary</h2></summary><div class="linkrow">${commPicker()}</div><div id="rcmt"></div></details><h2>Places in this chapter</h2><div class="mapbox" id="rmap" style="height:320px"></div><div class="chips" id="rplaces"></div></aside></div></div></section>`;
   { const rb = $('.readbar'), rm = $('#rmini'); if (rb && rm && 'IntersectionObserver' in window) { const tp = $('.top'); rm.style.top = (tp && getComputedStyle(tp).position === 'sticky' ? tp.offsetHeight : 0) + 8 + 'px'; new IntersectionObserver(([e]) => { rm.hidden = e.isIntersecting || e.boundingClientRect.top > 0; }).observe(rb); $('#rmtop').onclick = () => rb.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }
@@ -1110,6 +1111,7 @@ async function viewRead(arg) {
   const ids = [...new Set([...fromRefs, ...placesInText(ct.verses.map(x => x.t).join(' '))])].slice(0, 30); const ps = ids.map(i => byId[i]).filter(Boolean);
   $('#rplaces').innerHTML = ps.length ? ps.map(p => `<button class="chip" data-go="place-${p.id}">${esc(p.n)}</button>`).join('') : '<p class="muted small">No mapped places are named in this chapter.</p>';
   if (ps.length) makeMap($('#rmap'), { markers: ps.map(p => ({ lat: p.lat, lon: p.lon, label: p.n, sub: p.mn, kind: 'place', go: 'place-' + p.id })), maxZoom: 9 }); else $('#rmap').remove();
+  wireHub(b, ch, ps.length);
   markPlanProgress(`${b.name} ${ch}`);
 }
 
@@ -2346,6 +2348,64 @@ function viewProfile(gate) {
   $('#pout').onclick = async () => { try { await sbFetch('/auth/v1/logout', { method: 'POST' }); } catch {} signOutLocal(); toast('Signed out'); $('#meBtn')?.remove(); profileBtn(); viewProfile(); };
   $('#pdel').onclick = deleteAccountDlg;
 }
+
+
+/* ======================================================================================
+   CONNECTED EXPERIENCE: one study hub on every chapter, and "pick up where you left off" on home.
+   Everything here is built from data already on the phone (MY, plans, series, notes); nothing is sent anywhere.
+   ====================================================================================== */
+const refPat = (name, ch) => { const alt = /^Psalms?$/.test(name) ? 'Psalms?' : name.replace(/ /g, '\\s'); return new RegExp(`\\b${alt}\\s${ch}(?::\\d|\\b(?!\\s*[,:]?\\d))`); };
+function chapterTeach(name, ch) { // teaching notes, grace-series days and Marc's lessons that use this chapter
+  const re = refPat(name, ch), out = [];
+  for (const n of TNOTES) if (re.test(JSON.stringify(n))) out.push(['notes-' + n.id, n.title, (TNAME?.[n.t] || 'Teaching notes')]);
+  for (const S of SERIES) S.days.forEach((D, k) => { if (re.test((D.v || []).join(' ') + ' ' + (D.p || ''))) out.push([`series-${S.id}-${k + 1}`, D.t, `${S.title} · day ${k + 1}`]); });
+  for (const x of MARC) for (const l of x.lessons) if (re.test(JSON.stringify(l))) out.push(['lesson-' + l.id, l.title, 'Marc Strydom']);
+  return out; }
+const HUBI = { listen: 'M8 5v14l11-7z', grace: 'M12 3v18M7 8h10', compare: 'M4 7h12l-3-3M20 17H8l3 3', words: 'M4 6h16M4 12h10M4 18h7M17 15l3 3-3 3', xref: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1', map: 'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', book: 'M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5zM5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3', teach: 'M3 9l9-5 9 5-9 5zM7 11.5V16c3 2 7 2 10 0v-4.5', note: 'M5 4h10l4 4v12H5zM14 4v5h5M8 13h8M8 17h5', share: 'M12 3v12M7 8l5-5 5 5M5 13v6h14v-6', pen: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4' };
+const hubIco = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${HUBI[k]}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function chapterHub(b, ch) {
+  const key = `${b.name} ${ch}`, mine = Object.keys({ ...MY.notes, ...MY.hl, ...MY.verses }).filter(r => r.startsWith(key + ':')).length, tch = chapterTeach(b.name, ch).length;
+  const T = [['listen', 'listen', 'Listen'], ['grace', 'grace', 'Grace lens'], ['compare', 'compare', 'Compare'], ['words', 'words', b.i < 39 ? 'Hebrew' : 'Greek'], ['xref', 'xref', 'Cross-refs'], ['places', 'map', 'Places', '…'], ['cmt', 'book', 'Commentary'], ['teach', 'teach', 'Teachings', tch || ''], ['mine', 'note', 'My notes', mine || ''], ['journal', 'pen', 'Journal'], ['share', 'share', 'Share']];
+  return `<nav class="hub" id="rhub" aria-label="Study ${esc(key)}">${T.map(([k, ic, l, n]) => `<button data-hub="${k}">${hubIco(ic)}<span>${esc(l)}</span>${n !== undefined && n !== '' ? `<i data-n="${k}">${n}</i>` : ''}</button>`).join('')}</nav>`; }
+function wireHub(b, ch, nPlaces) {
+  const hub = $('#rhub'); if (!hub) return; const key = `${b.name} ${ch}`;
+  const pn = $('[data-n=places]', hub); if (pn) { if (nPlaces) pn.textContent = nPlaces; else pn.remove(); }
+  const list = (items, empty) => items.length ? `<div class="rlist">${items.join('')}</div>` : `<p class="empty">${empty}</p>`;
+  hub.onclick = async e => { const k = e.target.closest('[data-hub]')?.dataset.hub; if (!k) return;
+    if (k === 'listen') { if ($('#ttsPlay')) { $('#ttsPlay').scrollIntoView({ block: 'center', behavior: 'smooth' }); $('#ttsPlay').click(); } else { localStorage.setItem('jom:ws', '0'); viewRead(`${b.code}.${ch}`); } }
+    else if (k === 'grace') $('#rgl')?.click();
+    else if (k === 'compare') go(`parallel-${b.code}.${ch}`);
+    else if (k === 'words') $('#rws')?.click();
+    else if (k === 'places') ($('#rmap') || $('#rplaces'))?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    else if (k === 'cmt') { const d = $('.cmtpanel'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
+    else if (k === 'journal') go('journal-' + encodeURIComponent(key + ':1'));
+    else if (k === 'share') shareIt({ title: `${key} — Just One More Lord`, text: `Read ${key} with me on Just One More Lord`, hash: `read-${b.code}.${ch}` });
+    else if (k === 'teach') { const t = chapterTeach(b.name, ch);
+      openDlg(`<p class="kicker">${esc(key)}</p><h2>Teachings on this chapter</h2>${list(t.map(([g, ti, s]) => `<button class="ritem" data-go="${esc(g)}"><div><b>${esc(ti)}</b><span>${esc(s)}</span></div></button>`), 'No lesson in the app uses this chapter yet.')}<div class="linkrow"><button class="btn ghost sm" data-go="teachings">All teachings</button><button class="btn ghost sm" data-go="series">Grace series</button></div>`, 'Teachings'); }
+    else if (k === 'mine') { const rs = [...new Set(Object.keys({ ...MY.notes, ...MY.hl, ...MY.verses }).filter(r => r.startsWith(key + ':')))].sort((x, y) => (+x.split(':')[1]) - (+y.split(':')[1]));
+      openDlg(`<p class="kicker">${esc(key)}</p><h2>My notes &amp; highlights</h2>${list(rs.map(r => `<button class="ritem" data-verse="${esc(r)}"><div><b>${MY.hl[r] ? `<span class="hl-dot hl-${esc(MY.hl[r])}" style="display:inline-block;width:12px;height:12px;min-height:0;margin-right:6px"></span>` : ''}${esc(r)}${MY.verses[r] ? ' ★' : ''}</b><span>${esc(MY.notes[r]?.t || MY.verses[r]?.t || 'Highlighted')}</span></div></button>`), 'Tap a verse in this chapter to highlight it, save it or write a note. It will show here.')}`, 'My notes'); }
+    else if (k === 'xref') { const b2 = openDlg(`<p class="kicker">${esc(key)}</p><h2>Cross-references</h2><p class="small muted">Other passages that speak about the same thing, verse by verse (OpenBible.info).</p><div id="hxr"><p class="muted"><span class="spin sk-on"></span>Finding them…</p></div>`, 'Cross-references');
+      const n = b.counts[ch - 1] || 0, rows = [];
+      for (let v = 1; v <= n && rows.length < 40; v++) { const xs = (await xrefsFor(`${key}:${v}`)).slice(0, 4); if (xs.length) rows.push(`<div class="hxrow"><b>${v}</b><span>${xs.map(x => refBtn(typeof x === 'string' ? x : (x[0] || x.r || ''), '')).join('')}</span></div>`); }
+      const box = $('#hxr', b2); if (box) box.innerHTML = rows.length ? rows.join('') : '<p class="empty">No cross-references found for this chapter.</p>'; }
+  }; }
+
+function continueHTML() { // honest, optional suggestions from what you have actually done on this phone
+  const C = [], now = Date.now(), dayN = Math.floor(now / 864e5);
+  const rc = Object.entries(MY.readCh || {}).sort((a, b) => b[1] - a[1])[0];
+  if (MY.last && rc) C.push([`read-${MY.last}`, 'book', 'Continue reading', rc[0], 'Pick up the chapter you were in']);
+  const ap = Object.entries(MY.plans || {}).map(([id, s]) => [ALLPLANS.find(j => j.id === id), s]).filter(([j, s]) => j && (s.done || []).length < j.stops.length).sort((a, b) => (b[1].start || 0) - (a[1].start || 0))[0];
+  if (ap) { const [j, s] = ap, i = j.stops.findIndex((_, k) => !(s.done || []).includes(k)); C.push([`plan-${j.id}`, 'compare', 'Continue your plan', j.n, `Day ${i + 1} of ${j.stops.length}: ${j.stops[i]?.[1] || ''}`]); }
+  const due = Object.values(MY.mem || {}).filter(m => m.due <= now).length; if (due) C.push(['memory', 'pen', 'Scripture memory', `${due} verse${due > 1 ? 's' : ''} to review`, 'A few minutes of practice']);
+  const sr = SERIES.map(S => [S, (MY.series || {})[S.id] || []]).filter(([S, d]) => d.length && d.length < S.days.length)[0];
+  if (sr) C.push([`series-${sr[0].id}`, 'teach', 'Continue the series', sr[0].title, `Day ${sr[1].length + 1} of ${sr[0].days.length}`]);
+  if (rc) { const m = rc[0].match(/^(.+)\s(\d+)$/), t = m && chapterTeach(m[1], +m[2])[0]; if (t) C.push([t[0], 'grace', `A grace lesson on ${rc[0]}`, t[1], t[2]]); }
+  const sv = Object.entries(MY.verses || {}).sort((a, b) => (b[1].d || 0) - (a[1].d || 0)); if (sv.length) { const [r, x] = sv[dayN % Math.min(sv.length, 5)]; C.push(['', 'listen', 'Revisit a saved passage', r, (x.t || '').slice(0, 90), r]); }
+  const ns = Object.entries(MY.notes || {}).filter(([, x]) => now - (x.d || 0) > 3 * 864e5); if (ns.length) { const [r, x] = ns[dayN % ns.length]; C.push(['', 'note', 'Your note from before', r, (x.t || '').slice(0, 90), r]); }
+  const fresh = !C.length;
+  if (fresh) C.push(['read-Jhn.1', 'book', 'Start reading', 'John 1', 'The best place to begin: Jesus, full of grace and truth'], ['gospel', 'grace', 'Start here', 'The gospel of grace', 'What Jesus did for you, simply explained'], ['grace-minute', 'teach', 'One minute a day', 'Grace minute', 'A verse, a reflection and a prayer'], ['plans', 'compare', 'Grow daily', 'Reading plans', 'John in 21 days, Psalms of hope and more']);
+  return `<section class="band contband"><div class="wrap"><div class="sh"><div><p class="kicker">${fresh ? 'New here?' : 'For you'}</p><h2>${fresh ? 'Start here' : 'Pick up where you left off'}</h2></div></div>
+    <div class="controw">${C.slice(0, 7).map(([g, ic, k, t, s, v]) => `<button class="contcard" ${v ? `data-verse="${esc(v)}"` : `data-go="${esc(g)}"`}><span class="contic">${hubIco(ic)}</span><span class="kicker">${esc(k)}</span><b>${esc(t)}</b><span>${esc(s)}</span></button>`).join('')}</div></div></section>`; }
 
 /* ---------- extras switched on in js/config.js ---------- */
 (() => {

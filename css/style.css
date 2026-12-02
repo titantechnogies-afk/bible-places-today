@@ -1354,3 +1354,19 @@ body.chatmode .composer{position:static;padding-bottom:calc(10px + env(safe-area
 .pfverse.hlq.hl-gold,.pfverse.hlq.hl-aqua,.pfverse.hlq.hl-green,.pfverse.hlq.hl-rose{background:none;color:var(--sand)}
 .pfbody{margin:12px 0 0;color:var(--ink)}
 @media(max-width:420px){.pfstat{padding:16px}.pfstat b{font-size:calc(40px * var(--fs,1))}.pftabs{gap:22px}.pfmedal{width:50px;height:50px;font-size:24px}}
+
+/* ---------- chapter study hub (reader) and "pick up where you left off" (home) ---------- */
+.hub{display:flex;gap:8px;overflow-x:auto;margin:14px -4px 12px;padding:4px;scrollbar-width:none;scroll-snap-type:x proximity}.hub::-webkit-scrollbar{display:none}
+.hub button{position:relative;flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:74px;min-height:74px;padding:10px 4px;border-radius:18px;background:var(--glass);border:1px solid rgba(0,209,255,.25);color:var(--ink);font-size:calc(13px * var(--fs,1));font-weight:600;line-height:1.15;text-align:center}
+.hub button svg{width:24px;height:24px;color:var(--gold2)}
+.hub button:hover{border-color:var(--gold);box-shadow:0 0 16px rgba(0,209,255,.3)}
+.hub i{position:absolute;top:6px;right:8px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#ffc72c;color:#05141c;font:700 12px/20px "Sora",sans-serif;font-style:normal}
+.hxrow{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}.hxrow>b{font-family:"Sora",sans-serif;color:var(--gold2);min-width:26px}.hxrow>span{display:flex;flex-wrap:wrap;gap:6px}
+.contband{padding-top:8px}
+.controw{display:flex;gap:12px;overflow-x:auto;padding:4px 4px 10px;margin:0 -4px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.contcard{flex:none;scroll-snap-align:start;width:min(76vw,270px);display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:18px;border-radius:22px;background:var(--glass);border:1px solid rgba(31,224,208,.24);color:var(--ink)}
+.contcard:hover{border-color:var(--gold);box-shadow:0 0 18px rgba(0,209,255,.28)}
+.contcard .kicker{margin:6px 0 0}
+.contcard b{font-family:"Sora",system-ui,sans-serif;font-size:calc(19px * var(--fs,1));line-height:1.2}
+.contcard>span:last-child{color:var(--mute);font-size:calc(15px * var(--fs,1));line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.contic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:rgba(0,209,255,.12);color:var(--gold2)}.contic svg{width:24px;height:24px}
