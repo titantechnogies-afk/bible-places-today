@@ -1370,3 +1370,14 @@ body.chatmode .composer{position:static;padding-bottom:calc(10px + env(safe-area
 .contcard b{font-family:"Sora",system-ui,sans-serif;font-size:calc(19px * var(--fs,1));line-height:1.2}
 .contcard>span:last-child{color:var(--mute);font-size:calc(15px * var(--fs,1));line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .contic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:rgba(0,209,255,.12);color:var(--gold2)}.contic svg{width:24px;height:24px}
+
+/* ---------- release 1 polish: quiet offline chip, prayer button that steps aside, slimmer reader bar ---------- */
+.netnote.netchip{display:flex;align-items:center;justify-content:center;gap:10px;padding:5px 12px;font-size:calc(13px * var(--fs,1));background:rgba(255,199,44,.1);border-bottom:1px solid rgba(255,199,44,.25);color:#ffe6a3}
+.netnote.netchip button{border:0;background:none;color:inherit;font-size:20px;line-height:1;padding:2px 6px;min-height:0}
+.netnote.netchip[hidden]{display:none}
+.helpfab{transition:transform .3s ease,opacity .3s ease,padding .3s}
+.helpfab.away{transform:translateY(160%);opacity:0;pointer-events:none}
+.raa{font-family:"Cormorant Garamond",Georgia,serif;font-size:calc(20px * var(--fs,1));font-weight:700;min-width:48px}
+.raa[aria-expanded=true]{border-color:var(--gold);color:var(--gold2)}
+.rmodewrap{flex-basis:100%}
+.hub button[aria-pressed=true]{background:rgba(0,209,255,.16);border-color:var(--gold)}

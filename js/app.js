@@ -54,9 +54,9 @@ function isLive() {
   return state.liveP;
 }
 function showNet() {
-  const n = $('#netnote'); n.hidden = false;
-  n.innerHTML = '<span>Live sources (photographs, map tiles, Bible text, Wikidata) could not be reached from this page, so you are seeing the built-in research dataset with a schematic map. Everything works fully when the site is hosted normally.</span> <button class="inl" type="button">Dismiss</button>';
-  $('button', n).onclick = () => { n.hidden = true; };
+  const n = $('#netnote'); try { if (sessionStorage.getItem('jom:netx')) return; } catch {} n.hidden = false; n.classList.add('netchip');
+  n.innerHTML = '<span>Offline mode · photos and maps are simplified</span><button type="button" aria-label="Dismiss">×</button>';
+  $('button', n).onclick = () => { n.hidden = true; try { sessionStorage.setItem('jom:netx', '1'); } catch {} };
 }
 
 /* ---------------- Wikimedia ---------------- */
@@ -458,12 +458,12 @@ async function viewHome() {
   main.innerHTML = `
   <section class="hero homehero"><div class="bg">${heroSVG()}</div><div class="credit" id="heroCredit" hidden></div>
     <div class="wrap in">${greetHTML()}</div></section>
-  ${homeQuick()}
   ${(() => { try { return continueHTML(); } catch (e) { console.warn(e); return ''; } })()}
-  <section class="band storyband"><div class="wrap">${storyCard()}</div></section>
-  ${forYouHTML()}
+  ${homeQuick()}
   <div id="votdslot"></div>
+  ${forYouHTML()}
   ${graceHomeBand()}
+  <section class="band storyband"><div class="wrap">${storyCard()}</div></section>
   ${loveHomeBand()}
   <section class="band"><div class="wrap"><div class="sh"><div><h2>Explore the Bible lands</h2><p>Photographs of each place today, maps, the verses, archaeology and journeys.</p></div><button class="btn" data-go="explore">Explore all places →</button></div>
     <div class="grid" id="feat">${feat.map(placeCard).join('')}</div>
@@ -1081,22 +1081,20 @@ async function viewRead(arg) {
     <div class="readbar"><label class="sr" for="rbk">Book</label><select id="rbk">${['Old Testament', 'New Testament'].map((g, gi) => `<optgroup label="${g}">${books.filter(x => (x.i >= 39) === !!gi).map(x => `<option value="${x.code}"${x.code === b.code ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}</select>
       <label class="sr" for="rch">Chapter</label><select id="rch">${b.counts.map((_, i) => `<option value="${i + 1}"${i + 1 === ch ? ' selected' : ''}>Chapter ${i + 1}</option>`).join('')}</select>
       <label class="sr" for="rtr">Translation</label><select id="rtr">${TRANS.map(([k, n]) => `<option value="${k}"${k === curTr() ? ' selected' : ''}>${k.toUpperCase()} · ${esc(n)}</option>`).join('')}</select>
-      ${readModeBar()}<button class="btn ghost sm" data-go="books-${b.i}">About ${esc(b.name)}</button>
-      <button class="btn sm" id="rgl">✝ Grace lens</button><button class="btn ghost sm" data-go="parallel-${b.code}.${ch}">Parallel</button>
-      <button class="btn ghost sm" id="rws" aria-pressed="${localStorage.getItem('jom:ws') === '1'}">Word study</button>
-      <span class="grow"></span><button class="btn ghost sm" ${prev ? `data-go="read-${prev}"` : 'disabled'} aria-label="Previous chapter">←</button><button class="btn ghost sm" ${next ? `data-go="read-${next}"` : 'disabled'} aria-label="Next chapter">→</button></div>
+      <button class="btn ghost sm raa" id="raa" aria-expanded="false" aria-controls="rmodes" title="Reading mode">Aa</button>
+      <span class="grow"></span><button class="btn ghost sm" ${prev ? `data-go="read-${prev}"` : 'disabled'} aria-label="Previous chapter">←</button><button class="btn ghost sm" ${next ? `data-go="read-${next}"` : 'disabled'} aria-label="Next chapter">→</button>
+      <div class="rmodewrap" id="rmodes" hidden>${readModeBar()}</div></div>
     <div class="readmini" id="rmini" hidden><button class="btn ghost sm" ${prev ? `data-go="read-${prev}"` : 'disabled'} aria-label="Previous chapter">←</button><button class="rmt" id="rmtop" aria-label="Show Bible options">${esc(b.name)} ${ch} ▾</button><button class="btn ghost sm" ${next ? `data-go="read-${next}"` : 'disabled'} aria-label="Next chapter">→</button></div>
     <div class="readlayout"><article class="reader"><p class="kicker" id="rsrc">World English Bible</p><h1>${esc(b.name)} <span class="neon-txt">${ch}</span></h1>
       ${writtenLine(b.i)}<p class="covrow"><button class="gtag covtag" id="rcov" aria-label="Who is this chapter written to?">${esc(covenantNote(b, ch)[0])} ⓘ</button>${hardFor(b.code, ch).length ? `<button class="covhard" data-go="hard-verses-${hardFor(b.code, ch)[0].id}">⚠ Scared by a verse here? Read it through grace</button>` : ''}</p><p class="small muted">Tap verses to select them, then highlight, copy or share them on WhatsApp, Facebook or TikTok. Tap <b>Study</b> for the Hebrew or Greek, notes and more.</p>${chapterHub(b, ch)}${ttsBar(next)}<div id="rtext"><p class="muted"><span class="spin sk-on sk-lg"></span>Loading the chapter…</p></div>
       <div class="linkrow"><button class="btn ghost sm" ${prev ? `data-go="read-${prev}"` : 'disabled'}>← Previous</button><button class="btn sm" ${next ? `data-go="read-${next}"` : 'disabled'}>Next chapter →</button></div></article>
       <aside class="readside"><details class="gracepanel" open><summary><h2 style="display:inline">Grace lens</h2></summary><div id="rgrace"></div></details><details class="cmtpanel"><summary><h2 style="display:inline">Commentary</h2></summary><div class="linkrow">${commPicker()}</div><div id="rcmt"></div></details><h2>Places in this chapter</h2><div class="mapbox" id="rmap" style="height:320px"></div><div class="chips" id="rplaces"></div></aside></div></div></section>`;
   { const rb = $('.readbar'), rm = $('#rmini'); if (rb && rm && 'IntersectionObserver' in window) { const tp = $('.top'); rm.style.top = (tp && getComputedStyle(tp).position === 'sticky' ? tp.offsetHeight : 0) + 8 + 'px'; new IntersectionObserver(([e]) => { rm.hidden = e.isIntersecting || e.boundingClientRect.top > 0; }).observe(rb); $('#rmtop').onclick = () => rb.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }
-  $('#rgrace').innerHTML = graceHTML(b, ch); fillGraceChapter(); $('#rgl').onclick = () => { const g = $('.gracepanel'); g.open = true; g.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; if (localStorage.getItem('jom:gopen') === '0') $('.gracepanel').open = false; $('.gracepanel').addEventListener('toggle', e => localStorage.setItem('jom:gopen', e.target.open ? '1' : '0'));
+  $('#rgrace').innerHTML = graceHTML(b, ch); fillGraceChapter(); $('#raa').onclick = e => { const m = $('#rmodes'); m.hidden = !m.hidden; e.currentTarget.setAttribute('aria-expanded', !m.hidden); }; if (localStorage.getItem('jom:gopen') === '0') $('.gracepanel').open = false; $('.gracepanel').addEventListener('toggle', e => localStorage.setItem('jom:gopen', e.target.open ? '1' : '0'));
   $('#rcov').onclick = () => covDlg(b, ch);
   $('#rbk').onchange = e => go(`read-${e.target.value}.1`); $('#rch').onchange = e => go(`read-${b.code}.${e.target.value}`);
   const ct = await chapterText(b, ch); const ref = v => `${b.name} ${ch}:${v}`;
   $('#rtr').onchange = e => { localStorage.setItem('jom:tr', e.target.value); localStorage.setItem('jom:ws', '0'); viewRead(`${b.code}.${ch}`); };
-  $('#rws').onclick = () => { localStorage.setItem('jom:ws', localStorage.getItem('jom:ws') === '1' ? '0' : '1'); viewRead(`${b.code}.${ch}`); };
   $('#rsrc').textContent = (TRANS.find(t => t[0] === ct.src) || [, 'World English Bible'])[1];
   if (ct.src === 'sna') $('#rsrc').innerHTML = 'Shona · Biblica® Bhaibheri Dzvene Rakasununguka MuChiShona Chanhasi™ © 2005, 2018 Biblica, Inc. · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> · <a href="https://open.bible" target="_blank" rel="noopener">open.bible</a>';
   if (ct.src === 'gloss') $('#rsrc').textContent = 'Word-for-word English (offline) · from the Hebrew/Greek';
@@ -2365,17 +2363,18 @@ const HUBI = { listen: 'M8 5v14l11-7z', grace: 'M12 3v18M7 8h10', compare: 'M4 7
 const hubIco = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${HUBI[k]}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function chapterHub(b, ch) {
   const key = `${b.name} ${ch}`, mine = Object.keys({ ...MY.notes, ...MY.hl, ...MY.verses }).filter(r => r.startsWith(key + ':')).length, tch = chapterTeach(b.name, ch).length;
-  const T = [['listen', 'listen', 'Listen'], ['grace', 'grace', 'Grace lens'], ['compare', 'compare', 'Compare'], ['words', 'words', b.i < 39 ? 'Hebrew' : 'Greek'], ['xref', 'xref', 'Cross-refs'], ['places', 'map', 'Places', '…'], ['cmt', 'book', 'Commentary'], ['teach', 'teach', 'Teachings', tch || ''], ['mine', 'note', 'My notes', mine || ''], ['journal', 'pen', 'Journal'], ['share', 'share', 'Share']];
-  return `<nav class="hub" id="rhub" aria-label="Study ${esc(key)}">${T.map(([k, ic, l, n]) => `<button data-hub="${k}">${hubIco(ic)}<span>${esc(l)}</span>${n !== undefined && n !== '' ? `<i data-n="${k}">${n}</i>` : ''}</button>`).join('')}</nav>`; }
+  const T = [['listen', 'listen', 'Listen'], ['grace', 'grace', 'Grace lens'], ['compare', 'compare', 'Compare'], ['words', 'words', b.i < 39 ? 'Hebrew' : 'Greek'], ['about', 'book', 'About ' + (b.name.length > 9 ? 'book' : b.name)], ['xref', 'xref', 'Cross-refs'], ['places', 'map', 'Places', '…'], ['cmt', 'book', 'Commentary'], ['teach', 'teach', 'Teachings', tch || ''], ['mine', 'note', 'My notes', mine || ''], ['journal', 'pen', 'Journal'], ['share', 'share', 'Share']];
+  return `<nav class="hub" id="rhub" aria-label="Study ${esc(key)}">${T.map(([k, ic, l, n]) => `<button data-hub="${k}"${k === 'words' ? ` aria-pressed="${localStorage.getItem('jom:ws') === '1'}"` : ''}>${hubIco(ic)}<span>${esc(l)}</span>${n !== undefined && n !== '' ? `<i data-n="${k}">${n}</i>` : ''}</button>`).join('')}</nav>`; }
 function wireHub(b, ch, nPlaces) {
   const hub = $('#rhub'); if (!hub) return; const key = `${b.name} ${ch}`;
   const pn = $('[data-n=places]', hub); if (pn) { if (nPlaces) pn.textContent = nPlaces; else pn.remove(); }
   const list = (items, empty) => items.length ? `<div class="rlist">${items.join('')}</div>` : `<p class="empty">${empty}</p>`;
   hub.onclick = async e => { const k = e.target.closest('[data-hub]')?.dataset.hub; if (!k) return;
     if (k === 'listen') { if ($('#ttsPlay')) { $('#ttsPlay').scrollIntoView({ block: 'center', behavior: 'smooth' }); $('#ttsPlay').click(); } else { localStorage.setItem('jom:ws', '0'); viewRead(`${b.code}.${ch}`); } }
-    else if (k === 'grace') $('#rgl')?.click();
+    else if (k === 'grace') { const g = $('.gracepanel'); if (g) { g.open = true; g.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
+    else if (k === 'about') go('books-' + b.i);
     else if (k === 'compare') go(`parallel-${b.code}.${ch}`);
-    else if (k === 'words') $('#rws')?.click();
+    else if (k === 'words') { localStorage.setItem('jom:ws', localStorage.getItem('jom:ws') === '1' ? '0' : '1'); viewRead(`${b.code}.${ch}`); }
     else if (k === 'places') ($('#rmap') || $('#rplaces'))?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     else if (k === 'cmt') { const d = $('.cmtpanel'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
     else if (k === 'journal') go('journal-' + encodeURIComponent(key + ':1'));
@@ -4333,7 +4332,7 @@ function viewHelp(pre) {
 }
 /* floating "Need prayer?" button on every page */
 function helpFab() { let f = document.getElementById('helpfab'); const h = location.hash.slice(1) || 'home', hide = /^(help|freedom|help-inbox|embed-|present-|gospel-1min|chat-|messages|team)/.test(h) || document.documentElement.classList.contains('embed') || document.documentElement.classList.contains('gated');
-  if (!f) { f = document.createElement('button'); f.id = 'helpfab'; f.className = 'helpfab'; f.innerHTML = '<span aria-hidden="true">🙏</span><span class="fabl">Need prayer?</span>'; let lastY = 0; addEventListener('scroll', () => { const y = scrollY; f.classList.toggle('mini', y > 140 && (y > lastY || /^read/.test(location.hash.slice(1)))); lastY = y; }, { passive: true }); f.setAttribute('aria-label', 'Need help or prayer? Message us'); f.onclick = () => go('help'); document.body.append(f); }
+  if (!f) { f = document.createElement('button'); f.id = 'helpfab'; f.className = 'helpfab'; f.innerHTML = '<span aria-hidden="true">🙏</span><span class="fabl">Need prayer?</span>'; let lastY = 0, idle; addEventListener('scroll', () => { const y = scrollY, down = y > lastY + 2; f.classList.toggle('mini', y > 140); if (Math.abs(y - lastY) > 2) f.classList.toggle('away', down && y > 140); lastY = y; clearTimeout(idle); idle = setTimeout(() => f.classList.remove('away'), 1400); }, { passive: true }); f.setAttribute('aria-label', 'Need help or prayer? Message us'); f.onclick = () => go('help'); document.body.append(f); }
   f.hidden = hide; }
 /* the admin inbox for help messages (only readable by app admins; see supabase/help.sql) */
 let ADMIN_P = null; const amAdmin = () => (ADMIN_P = ADMIN_P || isAppAdmin().then(x => { if (!x) ADMIN_P = null; return x; }));
