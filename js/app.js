@@ -1026,7 +1026,7 @@ function verseTools(ref) {
 function wireVerseTools(box, ref, getText) {
   const t = $('.vtools', box); if (!t) return;
   t.onclick = async e => {
-    const hb = e.target.closest('[data-hl]'); if (hb) { const c = hb.dataset.hl; if (c) MY.hl[ref] = c; else delete MY.hl[ref]; saveMy();
+    const hb = e.target.closest('[data-hl]'); if (hb) { const c = hb.dataset.hl; if (c) { MY.hl[ref] = c; (MY.hlAt ||= {})[ref] = Date.now(); } else delete MY.hl[ref]; saveMy();
       $$('[data-hl]', t).forEach(b => { b.classList.toggle('on', b.dataset.hl === c && !!c); b.setAttribute('aria-pressed', b.dataset.hl === c && !!c); });
       $$(`.rverse[data-ref="${CSS.escape(ref)}"]`).forEach(v => v.dataset.hl = c || ''); toast(c ? 'Highlighted' : 'Highlight removed'); return; }
     const a = e.target.closest('[data-act]')?.dataset.act; if (!a) return;
@@ -1149,7 +1149,7 @@ function hideSel(clear = true) {
   if (clear) { $$('.rverse.sel, .lline.sel').forEach(x => x.classList.remove('sel')); SEL.mode = ''; }
 }
 function selHighlight(c) {
-  for (const r of SEL.refs) { if (c) MY.hl[r] = c; else delete MY.hl[r]; $$(`.rverse[data-ref="${CSS.escape(r)}"]`).forEach(v => v.dataset.hl = c || ''); }
+  for (const r of SEL.refs) { if (c) { MY.hl[r] = c; (MY.hlAt ||= {})[r] = Date.now(); } else delete MY.hl[r]; $$(`.rverse[data-ref="${CSS.escape(r)}"]`).forEach(v => v.dataset.hl = c || ''); }
   saveMy(); toast(c ? 'Highlighted' : 'Highlight removed'); hideSel();
 }
 function copyText(t) {
@@ -2211,7 +2211,7 @@ function handleAuthRedirect() { // magic-link / confirmation / Google sign-in co
   return true;
 }
 /* sync: the whole library (MY) is stored in your own profile row, merged with what is on this phone */
-const SYNC_KEYS = ['places', 'verses', 'notes', 'hl', 'plans', 'quiz', 'friends', 'days', 'readCh', 'visited', 'strongs', 'badges', 'mem'];
+const SYNC_KEYS = ['places', 'verses', 'notes', 'hl', 'plans', 'quiz', 'friends', 'days', 'readCh', 'visited', 'strongs', 'badges', 'mem', 'hlAt', 'sent'];
 function mergeMy(remote) { if (!remote || typeof remote !== 'object') return;
   for (const k of SYNC_KEYS) if (remote[k] && typeof remote[k] === 'object') { MY[k] = MY[k] || {}; for (const [kk, v] of Object.entries(remote[k])) {
     if (k === 'plans') { const a = MY.plans[kk]?.done || [], b = v?.done || []; MY.plans[kk] = { ...(MY.plans[kk] || v), done: [...new Set([...a, ...b])] }; }
@@ -2273,15 +2273,74 @@ function viewProfile(gate) {
       $('#agoogle')?.addEventListener('click', () => { location.href = `${SB.url.replace(/\/$/, '')}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(SITE)}`; }); };
     draw(); return;
   }
-  const pr = AUTH.profile || {}; const u = AUTH.user || {};
-  main.innerHTML = `<section class="band"><div class="wrap"><div class="sh"><div><p class="kicker">Signed in as ${esc(u.email || '')}</p><h1>${esc(pr.name || 'My profile')}</h1><p>Your library is saved to your account and syncs to every device where you sign in.</p></div></div>
+  const pr = AUTH.profile || {}; const u = AUTH.user || {}; const nm = pr.name || MY.name || 'My profile';
+  const yr = String(new Date().getFullYear()), daysYr = Object.keys(MY.days || {}).filter(k => k.startsWith(yr)).length;
+  const got = BADGES.filter(b => MY.badges[b[0]]).sort((a, b) => MY.badges[b[0]] - MY.badges[a[0]]), sent = Object.keys(MY.sent || {}).length;
+  let tab = 'activity'; try { tab = sessionStorage.getItem('jom:ptab') || 'activity'; } catch {}
+  const svg = p => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const IC = { give: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z', qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z', gear: 'M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19.4 13.5l1.6 1.2-2 3.4-1.9-.7a7 7 0 0 1-1.7 1l-.3 2h-4l-.3-2a7 7 0 0 1-1.7-1l-1.9.7-2-3.4 1.6-1.2a7 7 0 0 1 0-3L3 9.3l2-3.4 1.9.7a7 7 0 0 1 1.7-1l.3-2h4l.3 2a7 7 0 0 1 1.7 1l1.9-.7 2 3.4-1.6 1.2a7 7 0 0 1 0 3z', menu: 'M4 7h16M4 12h16M4 17h16', bolt: 'M13 2L5 14h6l-1 8 8-12h-6z', send: 'M21 3L10 14M21 3l-7 18-4-7-7-4z', hl: 'M4 20h6M14 4l6 6-9 9H5v-6z', note: 'M5 4h10l4 4v12H5zM14 4v5h5M8 13h8M8 17h5', plan: 'M4 5h16v15H4zM8 3v4M16 3v4M8 12l2.5 2.5L16 10', star: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8L3.5 9.7l5.9-.9z', pray: 'M12 3v8M8 21l4-10 4 10M6 14h12', medal: 'M8 3l4 6 4-6M12 21a6 6 0 1 0 0-12 6 6 0 0 0 0 12z' };
+  main.innerHTML = `<section class="band pfband"><div class="wrap">
+    <div class="pfhead"><div class="pfwho"><h1 class="pfname">${esc(nm)}</h1>${pr.church ? `<p class="pfchurch">${esc(pr.church)}</p>` : ''}${pr.country ? `<p class="small muted">${esc(pr.country)}</p>` : ''}</div>
+      <button class="pfav" data-ptab="profile" aria-label="Edit my profile and photo">${avatarHTML(pr.avatar, nm, 84)}</button></div>
+    <div class="pfbar"><button class="pfgive" id="pgive">${svg(IC.give)}<span>Give</span></button>
+      <div class="pfpill"><button id="pqr" aria-label="My QR code">${svg(IC.qr)}</button><button data-go="settings" aria-label="Settings">${svg(IC.gear)}</button><button id="pmenu" aria-label="Menu">${svg(IC.menu)}</button></div></div>
+    <div class="pftabs" role="tablist">${[['activity', 'Activity'], ['saved', 'Saved'], ['profile', 'Profile']].map(([k, l]) => `<button role="tab" data-ptab="${k}" aria-selected="${tab === k}">${l}</button>`).join('')}</div>
+
+    <div class="pfpane" data-pane="activity"${tab === 'activity' ? '' : ' hidden'}>
+      <div class="pfstats"><button class="pfstat" data-go="progress"><span>App streak</span><b>${streak()} <i class="pfbolt">${svg(IC.bolt)}</i></b><small>Best: ${bestStreak()}</small></button>
+        <button class="pfstat" data-go="wrapped"><span>Days in the app this year</span><b>${daysYr}</b></button></div>
+      <button class="pfstat pfwide" data-go="messages"><div><b>${sent}</b><span>Encouragements sent</span></div><i class="pfsend">${svg(IC.send)}</i></button>
+      <button class="pfstat pfbadges" data-go="progress"><div class="pfbrow"><b class="pfbh">Badges</b><span class="pfbn">${got.length} ›</span></div>
+        <div class="pfmedals">${got.length ? got.slice(0, 6).map(([id, ic, n]) => `<span class="pfmedal" title="${esc(n)}">${ic}</span>`).join('') : '<span class="small muted">Read, save and share to earn your first badge.</span>'}</div></button>
+      <div class="pfchips" role="tablist" aria-label="Show">${[['all', 'All', ''], ['hl', 'Highlights', IC.hl], ['note', 'Notes', IC.note], ['plan', 'Plans', IC.plan], ['verse', 'Saved', IC.star], ['prayer', 'Prayers', IC.pray], ['badge', 'Badges', IC.medal]].map(([k, l, p], i) => `<button class="pfchip" data-pf="${k}" aria-pressed="${!i}">${p ? svg(p) : ''}<span>${l}</span></button>`).join('')}</div>
+      <div id="pffeed"></div></div>
+
+    <div class="pfpane" data-pane="saved"${tab === 'saved' ? '' : ' hidden'}><div id="pfsaved"></div></div>
+
+    <div class="pfpane" data-pane="profile"${tab === 'profile' ? '' : ' hidden'}>
+    <div class="sh"><div><p class="kicker">Signed in as ${esc(u.email || '')}</p><p>Your library is saved to your account and syncs to every device where you sign in.</p></div></div>
     <div class="commgrid"><form class="panel authform" id="pf"><h2>Profile</h2><label>Name<input id="pn" maxlength="40" value="${esc(pr.name || MY.name || '')}"></label><label>Church (optional)<input id="pc" maxlength="80" value="${esc(pr.church || '')}"></label>
       <label>Country${countrySelect('pco', pr.country || '')}</label><label>About me (optional)<textarea id="pb" rows="3" maxlength="300">${esc(pr.bio || '')}</textarea></label>
       <div class="linkrow"><button class="btn" type="submit">Save profile</button><button class="btn ghost" type="button" data-go="user-${u.id}">👁 See my profile</button><button class="btn ghost" type="button" data-go="invite">🔗 Share the app</button></div></form>
       <div class="panel"><h2>Sync</h2><p class="small muted">Last synced: ${AUTH.synced ? new Date(AUTH.synced).toLocaleString() : 'not yet'}</p><div class="linkrow"><button class="btn sm" id="psync">Sync now</button><button class="btn ghost sm" data-go="library">My library</button></div>
         <h2 style="margin-top:18px">Account</h2><div class="linkrow"><button class="btn ghost sm" id="pout">Sign out</button><button class="btn ghost sm danger" id="pdel">Delete my account</button></div>
         <p class="small muted">Deleting your account permanently removes your login, profile, photo, library, friends and messages from our servers. <a href="terms.html" target="_blank">Terms of use</a> · <a href="privacy.html" target="_blank">Privacy policy</a></p></div></div>${pr.suspended ? '<p class="notice warn">Your account has been paused by the app team after a report. Other members cannot see your profile and you cannot send messages. Use “Need help or prayer?” to talk to us.</p>' : ''}
-    <h2 class="libh">My progress</h2>${progressHTML()}</div></section>`;
+    <h2 class="libh">My progress</h2>${progressHTML()}</div></div></section>`;
+  const setTab = k => { try { sessionStorage.setItem('jom:ptab', k); } catch {} $$('.pftabs [data-ptab]', main).forEach(b => b.setAttribute('aria-selected', b.dataset.ptab === k)); $$('.pfpane', main).forEach(p => p.hidden = p.dataset.pane !== k); };
+  main.onclick = e => { const t = e.target.closest('[data-ptab]'); if (t && main.contains(t)) { setTab(t.dataset.ptab); if (t.classList.contains('pfav')) $('#pf')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
+  /* activity feed, newest first */
+  const ago = d => { const m = Math.max(1, Math.round((Date.now() - d) / 6e4)); return m < 60 ? m + 'm' : m < 1440 ? Math.round(m / 60) + 'h' : m < 10080 ? Math.round(m / 1440) + 'd' : m < 525600 ? Math.round(m / 10080) + 'w' : Math.round(m / 525600) + 'y'; };
+  const items = [];
+  for (const [r, x] of Object.entries(MY.notes || {})) items.push({ k: 'note', d: x.d || 0, ref: r, what: 'added a note on', body: x.t });
+  for (const [r, c] of Object.entries(MY.hl || {})) items.push({ k: 'hl', d: MY.hlAt?.[r] || 0, ref: r, what: 'highlighted', c });
+  for (const [r, x] of Object.entries(MY.verses || {})) items.push({ k: 'verse', d: x.d || 0, ref: r, what: 'saved', body: x.t, scr: 1 });
+  for (const [id, x] of Object.entries(MY.plans || {})) { const j = ALLPLANS.find(p => p.id === id); if (j) items.push({ k: 'plan', d: x.start || 0, go: 'plan-' + id, what: (x.done || []).length >= j.stops.length ? 'completed the plan' : 'started the plan', title: j.n, body: `${(x.done || []).length} of ${j.stops.length} days read` }); }
+  for (const p of MY.prayers || []) items.push({ k: 'prayer', d: p.d || 0, go: 'prayer', what: p.a ? 'saw a prayer answered' : 'prayed about', title: (p.t || '').slice(0, 60), body: p.a && typeof p.a === 'string' ? p.a : '' });
+  for (const [id, ic, n, desc] of BADGES) if (MY.badges[id]) items.push({ k: 'badge', d: MY.badges[id], go: 'progress', what: 'earned the badge', title: `${ic} ${n}`, body: desc });
+  items.sort((a, b) => b.d - a.d);
+  const avSm = avatarHTML(pr.avatar, nm, 48);
+  const card = x => `<article class="pfitem pf-${x.k}"${x.ref ? ` data-verse="${esc(x.ref)}"` : ` data-go="${esc(x.go)}"`} role="button" tabindex="0">
+      <div class="pfitop">${avSm}<p>You ${esc(x.what)} <b>${esc(x.ref || x.title)}</b></p>${x.d ? `<time>${ago(x.d)}</time>` : ''}</div>
+      ${x.ref ? `<blockquote class="pfverse${x.c ? ' hlq hl-' + esc(x.c) : ''}" data-fill="${esc(x.ref)}">${x.scr && x.body ? esc(x.body) : '<span class="muted">…</span>'}</blockquote>` : ''}
+      ${x.body && !x.scr ? `<p class="pfbody">${esc(String(x.body).slice(0, 280))}</p>` : ''}</article>`;
+  const feed = k => { const L = items.filter(x => k === 'all' || x.k === k).slice(0, 60);
+    $('#pffeed').innerHTML = L.length ? L.map(card).join('') : `<p class="empty">${k === 'all' ? 'Your highlights, notes, plans and prayers will show here. Open the Bible and tap a verse to start.' : 'Nothing here yet.'}</p>`;
+    $$('#pffeed [data-fill]').forEach(async q => { if (!q.querySelector('.muted')) return; try { const v = await webLocal(q.dataset.fill).catch(() => null) || await bibleText(q.dataset.fill); q.textContent = v?.verses?.length ? v.verses.map(x => x.t).join(' ') : (v?.text || ''); } catch { q.textContent = ''; } if (!q.textContent.trim()) q.remove(); }); };
+  $('.pfchips').onclick = e => { const b = e.target.closest('[data-pf]'); if (!b) return; $$('.pfchip').forEach(x => x.setAttribute('aria-pressed', x === b)); feed(b.dataset.pf); };
+  feed('all');
+  /* saved tab */
+  const vs = Object.entries(MY.verses || {}).sort((a, b) => (b[1].d || 0) - (a[1].d || 0)), pl = Object.keys(MY.places || {}).map(id => byId[id]).filter(Boolean), hls = Object.entries(MY.hl || {}).sort((a, b) => (MY.hlAt?.[b[0]] || 0) - (MY.hlAt?.[a[0]] || 0));
+  $('#pfsaved').innerHTML = `<div class="statrow">${[[vs.length, 'verses'], [pl.length, 'places'], [hls.length, 'highlights'], [Object.keys(MY.notes || {}).length, 'notes']].map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join('')}</div>
+    <h2 class="libh">Saved verses</h2>${vs.length ? vs.map(([r, x]) => `<article class="pfitem" data-verse="${esc(r)}" role="button" tabindex="0"><div class="pfitop"><p><b>${esc(r)}</b></p>${x.d ? `<time>${ago(x.d)}</time>` : ''}</div>${x.t ? `<blockquote class="pfverse">${esc(x.t)}</blockquote>` : ''}</article>`).join('') : '<p class="empty">Tap ☆ Save on any verse to keep it here.</p>'}
+    <h2 class="libh">Saved places</h2>${pl.length ? `<div class="chips">${pl.map(p => `<button class="chip" data-go="place-${esc(p.id)}">${esc(p.n)}</button>`).join('')}</div>` : '<p class="empty">Save a Bible place to find it here.</p>'}
+    <h2 class="libh">Highlights</h2>${hls.length ? `<div class="chips">${hls.map(([r, c]) => `<button class="chip hlchip hl-${esc(c)}" data-verse="${esc(r)}">${esc(r)}</button>`).join('')}</div>` : '<p class="empty">No highlights yet.</p>'}
+    <div class="linkrow" style="margin-top:18px"><button class="btn ghost" data-go="library">Open my library &amp; backup</button></div>`;
+  /* header buttons */
+  $('#pgive').onclick = () => { const url = CFG.giveUrl || CFG.donateUrl; if (url) { window.open(url, '_blank', 'noopener'); return; }
+    openDlg(`<p class="kicker">2 Corinthians 9:7 · a cheerful giver</p><h2>Give</h2><p>Just One More Lord is free for everyone, with no ads. Online giving to the ministry is being set up and will open here soon.</p><p>You can already give the gospel away: share the app with someone who needs to know how much the Father loves them.</p><div class="linkrow"><button class="btn" data-go="invite">🔗 Share the app</button><button class="btn ghost" data-go="love">Share the love</button></div>`, 'Give'); };
+  $('#pqr').onclick = () => { const url = inviteUrl(); openDlg(`<h2 style="text-align:center">${esc(nm)}</h2><p class="small muted" style="text-align:center">Friends scan this to join the app and connect with you</p><div class="invqr">${QR.svg(url, { px: 8 })}</div>${pr.code ? `<p style="text-align:center">Friend code: <b class="fcode">${esc(pr.code)}</b></p>` : ''}<div class="linkrow" style="justify-content:center"><button class="btn sm" data-go="invite">🔗 Share my link</button><button class="btn ghost sm" data-go="friends">My friends</button></div>`, 'My QR code'); };
+  $('#pmenu').onclick = () => $('#menuBtn')?.click();
+  main.onkeydown = e => { if (e.key === 'Enter' && e.target.classList?.contains('pfitem')) e.target.click(); };
   $('#pf').onsubmit = async e => { e.preventDefault(); AUTH.profile = { ...AUTH.profile, name: $('#pn').value.trim(), church: $('#pc').value.trim(), country: $('#pco').value.trim(), bio: $('#pb').value.trim(), public: $('#ppub') ? $('#ppub').checked : AUTH.profile?.public !== false }; MY.name = AUTH.profile.name; saveAuth(); _saveMy(); await pushProfile(); toast('Profile saved'); $('#meBtn')?.remove(); profileBtn(); };
   $('#psync').onclick = async () => { await pullProfile(); toast('Synced'); viewProfile(); };
   $('#pout').onclick = async () => { try { await sbFetch('/auth/v1/logout', { method: 'POST' }); } catch {} signOutLocal(); toast('Signed out'); $('#meBtn')?.remove(); profileBtn(); viewProfile(); };
@@ -4348,6 +4407,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) msgP
 window.addEventListener('hashchange', () => { clearInterval(MSG.chatTimer); });
 async function sendMsg(to, body, ref = null) {
   const id = await rpc('send_message', { p_to: to, p_body: body, p_ref: ref });
+  try { (MY.sent ||= {})[id || Date.now()] = Date.now(); saveMy(); } catch {}
   // phone notification for the friend (optional server function; ignore if it is not set up)
   fetch(SB.url.replace(/\/$/, '') + '/functions/v1/friend-message', { method: 'POST', headers: { apikey: SB.anonKey, Authorization: 'Bearer ' + AUTH.access, 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }).catch(() => {});
   return id;
