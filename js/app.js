@@ -3448,10 +3448,12 @@ function viewLesson(id) {
   setNav('teachings'); let s, l; for (const x of MARC) { const f = x.lessons.find(y => y.id === id); if (f) { s = x; l = f; break; } }
   if (!l) { viewTeachings('strydom'); return; }
   document.title = `${l.title} — Marc Strydom — Just One More Lord`; const i = s.lessons.indexOf(l), nx = s.lessons[i + 1];
+  const dl = `<a class="btn sm" href="downloads/lessons/${esc(l.id)}.pdf" download="${esc(`Marc Strydom - ${l.title}.pdf`)}" target="_blank" rel="noopener">⬇ Download lesson (PDF)</a>`;
   const blk = b => b[0] === 'quote' ? `<blockquote class="lqt"><p>${esc(b[2])}</p><button class="vref sm" data-verse="${esc(b[1])}">${esc(b[1])} (NKJV)</button></blockquote>`
     : b[0] === 'read' ? `<p><button class="btn ghost sm" data-verse="${esc(b[1])}">📖 Read ${esc(b[1])}</button></p>` : `<p>${esc(b[1])}</p>`;
   main.innerHTML = `<section class="band"><div class="wrap quizwrap"><div class="crumbs"><button data-go="teachings">Grace teachings</button> › <button data-go="teachings">Marc Strydom</button> › ${esc(l.title)}</div>
     <p class="kicker">${esc(s.title)} · Lesson ${i + 1} · Marc Strydom</p><h1>${esc(l.title)}</h1><p class="kicker" style="font-size:18px">${esc(l.sub)}</p><p class="lead">${esc(l.tag)}. Main scripture: <button class="vref" data-verse="${esc(l.main)}">${esc(l.main)}</button></p>
+    <div class="linkrow" style="margin:4px 0 14px">${dl}</div>
     <nav class="chips" aria-label="Sections">${l.secs.map((x, k) => `<a class="chip" href="#" data-jump="ls${k}">${esc(x.h.length > 34 ? x.h.slice(0, 32) + '…' : x.h)}</a>`).join('')}</nav>
     ${l.secs.map((x, k) => `<article class="lsec" id="ls${k}"><h2>${esc(x.h)}</h2>${x.b.map(blk).join('')}</article>`).join('')}
     <div class="panel"><h2>Closing declaration</h2><p class="small muted">Speak it out loud.</p><p class="lead">${esc(l.decl)}</p><div class="linkrow"><button class="btn ghost sm" id="ldsp">▶ Speak it with me</button></div></div>
@@ -3459,7 +3461,7 @@ function viewLesson(id) {
     <div class="panel"><h2>${esc(l.qsTitle)}</h2><ol class="small gq">${l.qs.map(q => `<li>${esc(q)}</li>`).join('')}</ol>
       <label class="notebox"><span class="kicker">My notes</span><textarea rows="3" id="lsmy" placeholder="Write what God is showing you…">${esc(MY.notes['ls:' + l.id]?.t || '')}</textarea></label></div>
     <div class="panel"><h2>Final thought</h2>${l.final.map(f => `<p>${esc(f)}</p>`).join('')}</div>
-    <div class="linkrow"><button class="btn ghost" id="lssh">${ICON.share} Share</button>${nx ? `<button class="btn ghost sm" data-go="lesson-${nx.id}">Next: ${esc(nx.title)} →</button>` : ''}<button class="btn ghost sm" data-go="teachings">All teachings</button></div>
+    <div class="linkrow">${dl}<button class="btn ghost" id="lssh">${ICON.share} Share</button>${nx ? `<button class="btn ghost sm" data-go="lesson-${nx.id}">Next: ${esc(nx.title)} →</button>` : ''}<button class="btn ghost sm" data-go="teachings">All teachings</button></div>
     ${backTop}</div></section>`;
   wireJumps();
   $('#lsmy').oninput = e => { const v = e.target.value.trim(); if (v) MY.notes['ls:' + l.id] = { t: v, d: Date.now() }; else delete MY.notes['ls:' + l.id]; saveMy(); };
