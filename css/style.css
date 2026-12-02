@@ -1447,3 +1447,9 @@ body.chatmode .composer{position:static;padding-bottom:calc(10px + env(safe-area
 .progbox{display:grid;grid-template-columns:1fr;gap:10px}
 .progbox .streak{display:flex;align-items:center;justify-content:flex-start;gap:12px;border-radius:var(--r-item)}
 .progbox .statrow{margin:0}
+/* bigger tap targets (Apple's 44px guideline) for verse links, contents lists, badge share and source links */
+.vref{display:inline-flex;align-items:center;min-height:40px;padding:4px 2px}
+.toc a{display:flex;align-items:center;min-height:44px;padding:6px 0}
+.bshare{width:40px;height:40px}
+#srcl a,.prose li>a{display:inline-block;padding:9px 0}
+.pillverse .inl{min-height:40px}

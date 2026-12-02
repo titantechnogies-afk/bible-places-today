@@ -422,7 +422,7 @@ function heroSVG() {
   <rect width="1600" height="800" fill="url(#vig)"/></svg>`;
 }
 /* hero picture: a self-hosted file first (img/hero.webp), else a dramatic cross photo from Wikimedia Commons */
-const HERO_FILE = 'img/hero.webp', HERO_CREDIT = 'Image: @wallpaper_233 (TikTok)';
+const HERO_FILE = innerWidth <= 700 ? 'img/hero-sm.webp' : 'img/hero.webp', HERO_CREDIT = 'Image: @wallpaper_233 (TikTok)';
 async function heroCrossImage() {
   const local = await new Promise(r => { const i = new Image(); i.onload = () => r(i.naturalWidth > 0); i.onerror = () => r(false); i.src = HERO_FILE; });
   if (local) return { src: HERO_FILE, local: true };
@@ -2269,7 +2269,7 @@ function viewProfile(gate) {
   if (!sbOn()) { main.innerHTML = `<section class="band"><div class="wrap quizwrap"><p class="kicker">Accounts</p><h1>Profiles are almost ready</h1><p class="lead">Sign-up needs the site owner to connect a free Supabase account (see <code>SETUP.md</code>). Until then, everything you save is kept on this phone — use <button class="inl" data-go="library">My library</button> → Download backup to move it.</p></div></section>`; return; }
   if (!signedIn()) {
     let mode = gate ? 'up' : 'in';
-    const draw = () => { main.innerHTML = `<section class="band${gate ? ' gateband' : ''}"><div class="wrap quizwrap">${gate ? `<div class="gatehead"><img src="img/logo.png" alt="Just One More Lord" width="475" height="597"><p class="kicker">Free · grace-based · no ads</p><h1>Welcome to <span class="neon-txt">Just One More Lord</span></h1>
+    const draw = () => { main.innerHTML = `<section class="band${gate ? ' gateband' : ''}"><div class="wrap quizwrap">${gate ? `<div class="gatehead"><img src="img/logo-gate.webp" alt="Just One More Lord" width="240" height="302"><p class="kicker">Free · grace-based · no ads</p><h1>Welcome to <span class="neon-txt">Just One More Lord</span></h1>
         <p class="lead">${mode === 'in' ? 'Welcome back! Sign in to continue.' : 'Create your free account to open the app. It takes 30 seconds.'}</p>
         <ul class="gatelist"><li>📖 The Bible with listening, notes and Hebrew &amp; Greek</li><li>✝ The gospel of grace and who you are in Christ</li><li>🗺 Maps, photos and discoveries from the Bible lands</li><li>🤝 Friends, prayer and church family</li></ul>${storyCard()}</div>` : `<p class="kicker">Free account</p><h1>${mode === 'in' ? 'Sign in' : 'Create your profile'}</h1><p class="lead">Keep your saved places, verses, notes, prayers, plans, streaks and badges safe — and on every device you use.</p>`}
       <form class="authform" id="af"><label>Email<input type="email" id="ae" required autocomplete="email"></label><label>Password<input type="password" id="ap" required minlength="8" autocomplete="${mode === 'in' ? 'current-password' : 'new-password'}" placeholder="At least 8 characters"></label>
@@ -4313,7 +4313,7 @@ function viewFreedom(id) {
 }
 
 /* "Our story" card: shown near the top of home, on the sign-up screen and in the welcome */
-function storyCard() { return `<button class="storycard" data-go="about-us"><img src="${cimg('marc')}" alt="" width="72" height="72"><span><span class="kicker">Our story</span><b>Just one more, Lord.</b><span>From drugs, violence and brokenness to one encounter with Jesus. Meet Marc and the heart behind this app.</span></span><span aria-hidden="true" class="storygo">→</span></button>`; }
+function storyCard() { return `<button class="storycard" data-go="about-us"><img src="${cimg('marc-sm')}" alt="" width="72" height="72"><span><span class="kicker">Our story</span><b>Just one more, Lord.</b><span>From drugs, violence and brokenness to one encounter with Jesus. Meet Marc and the heart behind this app.</span></span><span aria-hidden="true" class="storygo">→</span></button>`; }
 /* ---------- About us: the story behind Just One More Lord (in Marc's own words) ---------- */
 function viewAboutUs() {
   setNav(''); document.title = 'About us — Just One More Lord';
@@ -4825,7 +4825,7 @@ setTimeout(loadAdminIds, 1500);
 
 /* ---------- help & prayer conversations with the One More Lord Ministry Team ---------- */
 const TEAM = 'One More Lord Ministry Team';
-const teamAv = (size = 44) => `<span class="av teamav" style="--av:${size}px"><img src="img/logo-sm.png" alt=""></span>`;
+const teamAv = (size = 44) => `<span class="av teamav" style="--av:${size}px"><img src="img/logo-sm.webp" alt=""></span>`;
 async function viewTeam() {
   setNav('community'); document.title = `${TEAM} — Just One More Lord`; if (!sbOn() || !signedIn()) return signInFirst('Messages');
   document.body.classList.add('chatmode'); window.addEventListener('hashchange', () => document.body.classList.remove('chatmode'), { once: true });

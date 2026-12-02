@@ -37,11 +37,14 @@ jobs:
         run: (pip install --quiet reportlab && python3 tools/build-lesson-pdf.py) || echo "Lesson PDFs left as committed"
       - name: Build cross-references (OpenBible.info, CC BY)
         run: node tools/build-xrefs.mjs || echo "Cross-references skipped"
+      - name: Join the app code and data into one file (1 request instead of 24)
+        run: node tools/build-bundle.mjs && node --check js/bundle.js
       - name: Stamp file versions so phones always get matching files
         run: sed -i "s/__V__/${GITHUB_SHA::8}/g" index.html && sed -i "s/jom-v[0-9]*/jom-${GITHUB_SHA::8}/" sw.js
       - name: Shrink the app code for faster loading
         run: |
           npx -y esbuild@0.24.0 js/app.js --minify --outfile=/tmp/app.min.js && node --check /tmp/app.min.js && grep -q "viewTeachings\|function" /tmp/app.min.js && cp /tmp/app.min.js js/app.js || echo "App code left unshrunk"
+          npx -y esbuild@0.24.0 js/bundle.js --minify --outfile=/tmp/bundle.min.js && node --check /tmp/bundle.min.js && grep -q "viewTeachings" /tmp/bundle.min.js && cp /tmp/bundle.min.js js/bundle.js || echo "Bundle left unshrunk"
           npx -y esbuild@0.24.0 css/style.css --minify --outfile=/tmp/style.min.css && cp /tmp/style.min.css css/style.css || echo "Styles left unshrunk"
       - name: Build share pages and sitemap
         run: node tools/build-pages.mjs
