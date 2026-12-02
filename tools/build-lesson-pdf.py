@@ -1,4 +1,4 @@
-"""Build a downloadable PDF for every lesson in data/strydom.js (Marc Strydom's teachings).
+"""Build a downloadable overview PDF (short summary, not the full teaching) for every lesson in data/strydom.js (Marc Strydom's teachings).
 
 Output: downloads/lessons/<lesson-id>.pdf — the lesson page links to it with a Download button.
 Run: python3 tools/build-lesson-pdf.py   (needs reportlab: pip install reportlab)
@@ -59,37 +59,27 @@ def footer(c, doc):
 def build(series, idx, l):
     path = os.path.join(OUT, l['id'] + '.pdf')
     doc = BaseDocTemplate(path, pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm, topMargin=18 * mm, bottomMargin=20 * mm,
-                          title=f"{l['title']}: {l['sub']}", author='Marc Strydom', subject=series['title'], creator='Just One More Lord')
+                          title=f"{l['title']}: {l['sub']} (overview)", author='Marc Strydom', subject=series['title'], creator='Just One More Lord')
     doc.lesson_title = l['title']
     doc.addPageTemplates([PageTemplate(frames=[Frame(doc.leftMargin, doc.bottomMargin, doc.width, doc.height, id='f')], onPage=footer)])
     st = []
     logo = os.path.join(ROOT, 'img', 'logo-sm.png')
     if os.path.exists(logo):
         im = Image(logo, width=22 * mm, height=22 * mm * 597 / 475); im.hAlign = 'LEFT'; st += [im, Spacer(1, 6)]
+    ov = l.get('overview') or {'intro': l['sum'], 'points': [[sec['h'], '', ''] for sec in l['secs']], 'takeaway': ' '.join(l['final'])}
     st += [Paragraph(esc(f"{series['title']} · Lesson {idx + 1} · Marc Strydom").upper(), S['kicker']),
            Paragraph(esc(l['title']), S['title']), Paragraph(esc(l['sub']), S['sub']),
-           Paragraph(f"<b>{esc(l['tag'])}.</b> Main scripture: <b>{esc(l['main'])}</b>", S['lead']),
-           Paragraph(esc(l['sum']), S['lead'])]
-    for sec in l['secs']:
-        st.append(Paragraph(esc(sec['h']), S['h2']))
-        for b in sec['b']:
-            if b[0] == 'quote':
-                st += [boxed([Paragraph(esc(b[2]), S['quote']), Paragraph(esc(b[1]) + ' (NKJV)', S['ref'])], HexColor('#eef8fb'), TEAL), Spacer(1, 8)]
-            elif b[0] == 'read':
-                st.append(Paragraph(f"<b>Read:</b> {esc(b[1])}", S['p']))
-            else:
-                st.append(Paragraph(esc(b[1]), S['p']))
-    st += [Paragraph('Closing declaration', S['h2']), Paragraph('Speak it out loud.', S['p']),
-           boxed([Paragraph(esc(l['decl']), S['decl'])], HexColor('#fbf5e6'), GOLD)]
-    st.append(Paragraph('Scriptures for the evening', S['h2']))
-    for g in l['scr']:
-        st.append(Paragraph(esc(g['g']), S['h3']))
-        st.append(ListFlowable([ListItem(Paragraph(f"<b>{esc(r)}</b>" + (f" — {esc(n)}" if n else ''), S['p']), leftIndent=12) for r, n in g['refs']],
-                               bulletType='bullet', start='•', leftIndent=12))
-    st.append(Paragraph(esc(l['qsTitle']), S['h2']))
-    st.append(ListFlowable([ListItem(Paragraph(esc(q), S['p'])) for q in l['qs']], bulletType='1', leftIndent=16))
-    st.append(KeepTogether([Paragraph('Final thought', S['h2'])] + [Paragraph(esc(f), S['p']) for f in l['final']]
-                           + [Spacer(1, 14), Paragraph(f'Scripture quotes: New King James Version (NKJV). Free on the Just One More Lord app: {SITE}', S['small'])]))
+           Paragraph(f"<b>Lesson overview.</b> Main scripture: <b>{esc(l['main'])}</b>", S['lead']),
+           Paragraph(esc(ov['intro']), S['lead'])]
+    st.append(Paragraph('Key points', S['h2']))
+    for n, (h, ref, txt) in enumerate(ov['points'], 1):
+        st.append(KeepTogether([Paragraph(f"{n}. {esc(h)}" + (f"  <font name='Sans' color='#a8740b' size='9'>{esc(ref)}</font>" if ref else ''), S['h3'])]
+                               + ([Paragraph(esc(txt), S['p'])] if txt else [])))
+    st += [Paragraph('Declaration', S['h2']), boxed([Paragraph(esc(l['decl']), S['decl'])], HexColor('#fbf5e6'), GOLD)]
+    st.append(KeepTogether([Paragraph('To think about', S['h2']),
+                            ListFlowable([ListItem(Paragraph(esc(q), S['p'])) for q in l['qs']], bulletType='1', leftIndent=16)]))
+    st.append(KeepTogether([Paragraph('Takeaway', S['h2']), boxed([Paragraph(esc(ov['takeaway']), S['quote'])], HexColor('#eef8fb'), TEAL),
+                            Spacer(1, 14), Paragraph(f'The full teaching is free on the Just One More Lord app: {SITE}', S['small'])]))
     doc.build(st)
     return path
 

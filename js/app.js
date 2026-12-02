@@ -3448,7 +3448,7 @@ function viewLesson(id) {
   setNav('teachings'); let s, l; for (const x of MARC) { const f = x.lessons.find(y => y.id === id); if (f) { s = x; l = f; break; } }
   if (!l) { viewTeachings('strydom'); return; }
   document.title = `${l.title} — Marc Strydom — Just One More Lord`; const i = s.lessons.indexOf(l), nx = s.lessons[i + 1];
-  const dl = `<a class="btn sm" href="downloads/lessons/${esc(l.id)}.pdf" download="${esc(`Marc Strydom - ${l.title}.pdf`)}" target="_blank" rel="noopener">⬇ Download lesson (PDF)</a>`;
+  const dl = `<a class="btn sm" href="downloads/lessons/${esc(l.id)}.pdf" download="${esc(`Marc Strydom - ${l.title} (overview).pdf`)}" target="_blank" rel="noopener">⬇ Download overview (PDF)</a>`;
   const blk = b => b[0] === 'quote' ? `<blockquote class="lqt"><p>${esc(b[2])}</p><button class="vref sm" data-verse="${esc(b[1])}">${esc(b[1])} (NKJV)</button></blockquote>`
     : b[0] === 'read' ? `<p><button class="btn ghost sm" data-verse="${esc(b[1])}">📖 Read ${esc(b[1])}</button></p>` : `<p>${esc(b[1])}</p>`;
   main.innerHTML = `<section class="band"><div class="wrap quizwrap"><div class="crumbs"><button data-go="teachings">Grace teachings</button> › <button data-go="teachings">Marc Strydom</button> › ${esc(l.title)}</div>
