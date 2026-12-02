@@ -17,6 +17,7 @@ const strip = h => { const d = document.createElement('div'); d.innerHTML = Stri
 const yr = y => y < 0 ? `${-y} BC` : (y < 1000 ? `AD ${y}` : `${y}`);
 const km = (a, b) => { const R = 6371, t = Math.PI / 180, dLa = (b.lat - a.lat) * t, dLo = (b.lon - a.lon) * t; const h = Math.sin(dLa/2)**2 + Math.cos(a.lat*t)*Math.cos(b.lat*t)*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); };
 const wikiLink = t => 'https://en.wikipedia.org/wiki/Special:Search?go=Go&search=' + encodeURIComponent(t);
+const nkjvLink = ref => 'https://www.biblegateway.com/passage/?version=NKJV&search=' + encodeURIComponent(String(ref).replace(/–/g, '-'));
 const gwLink = ref => 'https://www.biblegateway.com/passage/?version=WEB&search=' + encodeURIComponent(ref.replace(/–/g, '-'));
 const scholarLink = q => 'https://scholar.google.com/scholar?q=' + encodeURIComponent(q);
 const commonsSearchLink = q => 'https://commons.wikimedia.org/w/index.php?search=' + encodeURIComponent(q) + '&title=Special:MediaSearch&type=image';
@@ -1037,7 +1038,7 @@ function verseTools(ref) {
     <button class="pill${saved ? ' on' : ''}" data-act="save" aria-pressed="${saved}">${ICON.star(saved)}<span>${saved ? 'Saved' : 'Save verse'}</span></button>
     <span class="hlrow" role="group" aria-label="Highlight colour">${HLC.map(([c, l]) => `<button class="hl-dot hl-${c}${MY.hl[ref] === c ? ' on' : ''}" data-hl="${c}" aria-label="Highlight ${l}" aria-pressed="${MY.hl[ref] === c}"></button>`).join('')}<button class="hl-dot hl-none" data-hl="" aria-label="Remove highlight">×</button></span>
     <button class="pill" data-act="share">${ICON.share}<span>Share</span></button>
-    <button class="pill" data-act="read">Read chapter</button><button class="pill" data-act="cmp">Compare translations</button><button class="pill" data-act="mem">Memorise</button><button class="pill" data-act="cmt">Commentary</button><button class="pill" data-act="pic">Make a picture</button><button class="pill" data-act="journal">✏️ Journal</button><button class="pill" data-act="friend">Send to a friend</button><button class="pill" data-act="les">Add to lesson</button></div>
+    <button class="pill" data-act="read">Read chapter</button><button class="pill" data-act="cmp">Compare translations</button><a class="pill" href="${esc(nkjvLink(ref))}" target="_blank" rel="noopener">Read in NKJV ↗</a><button class="pill" data-act="mem">Memorise</button><button class="pill" data-act="cmt">Commentary</button><button class="pill" data-act="pic">Make a picture</button><button class="pill" data-act="journal">✏️ Journal</button><button class="pill" data-act="friend">Send to a friend</button><button class="pill" data-act="les">Add to lesson</button></div>
     <label class="notebox"><span class="kicker">My note</span><textarea rows="2" placeholder="Write a thought, prayer or question…" data-note>${esc(MY.notes[ref]?.t || '')}</textarea></label>`;
 }
 function wireVerseTools(box, ref, getText) {
@@ -2389,7 +2390,7 @@ const HUBI = { listen: 'M8 5v14l11-7z', grace: 'M12 3v18M7 8h10', compare: 'M4 7
 const hubIco = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${HUBI[k]}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function chapterHub(b, ch) {
   const key = `${b.name} ${ch}`, mine = Object.keys({ ...MY.notes, ...MY.hl, ...MY.verses }).filter(r => r.startsWith(key + ':')).length, tch = chapterTeach(b.name, ch).length;
-  const T = [['listen', 'listen', 'Listen'], ['grace', 'grace', 'Grace lens'], ['compare', 'compare', 'Compare'], ['words', 'words', b.i < 39 ? 'Hebrew' : 'Greek'], ['about', 'book', 'About ' + (b.name.length > 9 ? 'book' : b.name)], ['xref', 'xref', 'Cross-refs'], ['places', 'map', 'Places', '…'], ['cmt', 'book', 'Commentary'], ['teach', 'teach', 'Teachings', tch || ''], ['mine', 'note', 'My notes', mine || ''], ['journal', 'pen', 'Journal'], ['share', 'share', 'Share']];
+  const T = [['listen', 'listen', 'Listen'], ['grace', 'grace', 'Grace lens'], ['compare', 'compare', 'Compare'], ['nkjv', 'book', 'NKJV ↗'], ['words', 'words', b.i < 39 ? 'Hebrew' : 'Greek'], ['about', 'book', 'About ' + (b.name.length > 9 ? 'book' : b.name)], ['xref', 'xref', 'Cross-refs'], ['places', 'map', 'Places', '…'], ['cmt', 'book', 'Commentary'], ['teach', 'teach', 'Teachings', tch || ''], ['mine', 'note', 'My notes', mine || ''], ['journal', 'pen', 'Journal'], ['share', 'share', 'Share']];
   return `<nav class="hub" id="rhub" aria-label="Study ${esc(key)}">${T.map(([k, ic, l, n]) => `<button data-hub="${k}"${k === 'words' ? ` aria-pressed="${localStorage.getItem('jom:ws') === '1'}"` : ''}>${hubIco(ic)}<span>${esc(l)}</span>${n !== undefined && n !== '' ? `<i data-n="${k}">${n}</i>` : ''}</button>`).join('')}</nav>`; }
 function wireHub(b, ch, nPlaces) {
   const hub = $('#rhub'); if (!hub) return; const key = `${b.name} ${ch}`;
@@ -2400,6 +2401,7 @@ function wireHub(b, ch, nPlaces) {
     else if (k === 'grace') { const g = $('.gracepanel'); if (g) { g.open = true; g.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
     else if (k === 'about') go('books-' + b.i);
     else if (k === 'compare') go(`parallel-${b.code}.${ch}`);
+    else if (k === 'nkjv') window.open(nkjvLink(key), '_blank', 'noopener');
     else if (k === 'words') { localStorage.setItem('jom:ws', localStorage.getItem('jom:ws') === '1' ? '0' : '1'); viewRead(`${b.code}.${ch}`); }
     else if (k === 'places') ($('#rmap') || $('#rplaces'))?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     else if (k === 'cmt') { const d = $('.cmtpanel'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
