@@ -1421,3 +1421,7 @@ body.chatmode .composer{position:static;padding-bottom:calc(10px + env(safe-area
 .connbox .kicker{margin:0 0 10px}
 .connbox .rlist{gap:8px}
 .connbox .chips{margin-top:0}
+.prscr{margin:10px 0 4px;padding:10px 12px;border-radius:14px;background:rgba(0,209,255,.07);border:1px solid rgba(0,209,255,.2)}
+.prscr .kicker{display:block;margin:0 0 6px}.prscr .chips{margin-top:0}
+.pfacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.pfacts button{border-radius:999px;border:1px solid rgba(0,209,255,.3);background:rgba(5,20,28,.5);color:var(--ink);padding:7px 14px;min-height:38px;font-size:calc(14px * var(--fs,1));font-weight:600}

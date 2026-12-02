@@ -1304,6 +1304,9 @@ function viewPlans() {
     <div class="grid">${ALLPLANS.map(j => { const d = MY.plans[j.id]?.done || []; const pc = Math.round(100 * d.length / j.stops.length);
       return `<button class="jcard plancard" data-go="plan-${j.id}"><h3>${esc(j.n)}</h3><p class="muted small" style="margin:0">${j.stops.length} days · ${esc(j.ref)}</p><div class="prog" aria-label="${pc}% complete"><i style="width:${pc}%"></i></div><span class="small">${d.length ? `${d.length} of ${j.stops.length} days done` : 'Start this plan →'}</span></button>`; }).join('')}</div></div></section>`;
 }
+function planDayLinks(ref) { const ck = chapterKey(ref), m = ck.match(/^(.+)\s(\d+)$/); if (!m) return '';
+  const t = chapterTeach(m[1], +m[2])[0], pl = PLACES.filter(p => (p.v || []).some(v => chapterKey(v[0]) === ck || chapterKey(v[0]).replace(/^Psalm /, 'Psalms ') === ck)).slice(0, 2);
+  return `${t ? `<button class="btn ghost sm" data-go="${esc(t[0])}">✝ Grace lesson</button>` : ''}${pl.map(p => `<button class="btn ghost sm" data-go="place-${p.id}">📍 ${esc(p.n)}</button>`).join('')}`; }
 function viewPlan(id) {
   const j = ALLPLANS.find(x => x.id === id); if (!j) return viewNotFound(); setNav('plans'); document.title = `${j.n} — reading plan`;
   const st = MY.plans[j.id] || (MY.plans[j.id] = { done: [], start: Date.now() }); saveMy();
@@ -1312,7 +1315,7 @@ function viewPlan(id) {
       <div class="prog big"><i style="width:${pc}%"></i></div><p class="small muted">${d.length} of ${j.stops.length} days done${nextDay >= 0 ? '' : ' — plan complete! 🎉'}</p>
       <ol class="days">${j.stops.map((s, i) => { const p = byId[s[0]]; return `<li class="${d.includes(i) ? 'done' : ''}${i === nextDay ? ' today' : ''}"><label class="chk"><input type="checkbox" data-day="${i}" ${d.includes(i) ? 'checked' : ''}><span>Day ${i + 1}</span></label>
         <div>${p ? `<b>${esc(p.n)}</b> · ` : ''}${s[3] ? `<b>${esc(s[2])}</b>` : `<button class="vref" data-verse="${esc(s[1])}">${esc(s[1])}</button><p class="muted small">${esc(s[2] || '')}</p>`}
-        <div class="linkrow"><button class="btn ghost sm" data-go="read-${esc(readHash(s[1]))}">Read</button>${p ? `<button class="btn ghost sm" data-go="place-${p.id}">The place</button>` : ''}</div></div></li>`; }).join('')}</ol>
+        <div class="linkrow"><button class="btn ghost sm" data-go="read-${esc(readHash(s[1]))}">Read</button>${p ? `<button class="btn ghost sm" data-go="place-${p.id}">The place</button>` : planDayLinks(s[1])}</div></div></li>`; }).join('')}</ol>
       <div class="linkrow">${byId[j.stops[0][0]] ? `<button class="btn ghost sm" data-go="journey-${j.id}">See the whole journey on the map</button><button class="btn ghost sm" data-go="fly-${j.id}">3D fly-over</button>` : ''}<button class="btn ghost sm" id="rstPlan">Restart plan</button></div></div></section>`;
     main.querySelector('.days').onchange = e => { const i = +e.target.dataset.day; if (e.target.checked) { if (!st.done.includes(i)) st.done.push(i); } else st.done = st.done.filter(x => x !== i); saveMy(); draw(); track(); if (e.target.checked) toast(st.done.length === j.stops.length ? 'Plan complete — well done!' : `Day ${i + 1} done`); };
     $('#rstPlan').onclick = () => { if (confirm('Clear your progress for this plan?')) { st.done = []; saveMy(); draw(); } }; };
@@ -1847,7 +1850,7 @@ function viewPrayer() {
         <div class="filters"><label class="sr" for="pfor">For</label><input id="pfor" type="text" maxlength="60" placeholder="For whom? (optional)" style="flex:1"><button class="btn sm" id="padd">Add prayer</button></div>
         <div class="chips" id="pfil"><button class="chip" data-f="open" aria-pressed="${show === 'open'}">Praying (${nOpen})</button><button class="chip" data-f="ans" aria-pressed="${show === 'ans'}">Answered (${nAns})</button><button class="chip" data-f="all" aria-pressed="${show === 'all'}">All</button></div>
         <ul class="plist">${list.map(p => `<li class="${p.a ? 'ans' : ''}" data-id="${p.id}"><p>${esc(p.t)}</p><span class="small muted">${p.f ? 'For ' + esc(p.f) + ' · ' : ''}${new Date(p.d).toLocaleDateString()}${p.a ? ' · answered ' + new Date(p.a).toLocaleDateString() : ''}</span>
-          <div class="linkrow"><button class="btn ghost sm" data-act="ans">${p.a ? 'Mark as still praying' : '✓ Answered'}</button><button class="btn ghost sm" data-act="share">${ICON.share} Ask friends to pray</button><button class="btn ghost sm" data-act="del">Delete</button></div></li>`).join('') || `<li class="emptyli"><p class="muted">${show === 'ans' ? 'Answered prayers will appear here — a record of God\'s faithfulness.' : 'No prayers yet.'}</p></li>`}</ul>
+          ${p.a ? '' : prayerScriptures(p.t + ' ' + (p.f || ''))}<div class="linkrow"><button class="btn ghost sm" data-act="ans">${p.a ? 'Mark as still praying' : '✓ Answered'}</button><button class="btn ghost sm" data-act="share">${ICON.share} Ask friends to pray</button><button class="btn ghost sm" data-act="del">Delete</button></div></li>`).join('') || `<li class="emptyli"><p class="muted">${show === 'ans' ? 'Answered prayers will appear here — a record of God\'s faithfulness.' : 'No prayers yet.'}</p></li>`}</ul>
         <div class="linkrow"><a class="btn ghost sm" id="pcal" download="prayer-reminder.ics">Daily prayer reminder</a></div></div>
         <div class="panel"><h2>Prayer wall</h2><p class="small muted">Share a request and pray for others. Posts are public — share only what you are happy for anyone to read.</p><div id="pwall"></div></div></div></div></section>`;
     $('#padd').onclick = () => { const t = $('#pnew').value.trim(); if (!t) { $('#pnew').focus(); return; } MY.prayers.push({ id: Date.now().toString(36), t, f: $('#pfor').value.trim(), d: Date.now(), a: 0 }); saveMy(); track(); toast('Prayer added'); show = 'open'; draw(); };
@@ -2322,7 +2325,11 @@ function viewProfile(gate) {
         <p class="small muted">Deleting your account permanently removes your login, profile, photo, library, friends and messages from our servers. <a href="terms.html" target="_blank">Terms of use</a> · <a href="privacy.html" target="_blank">Privacy policy</a></p></div></div>${pr.suspended ? '<p class="notice warn">Your account has been paused by the app team after a report. Other members cannot see your profile and you cannot send messages. Use “Need help or prayer?” to talk to us.</p>' : ''}
     <h2 class="libh">My progress</h2>${progressHTML()}</div></div></section>`;
   const setTab = k => { try { sessionStorage.setItem('jom:ptab', k); } catch {} $$('.pftabs [data-ptab]', main).forEach(b => b.setAttribute('aria-selected', b.dataset.ptab === k)); $$('.pfpane', main).forEach(p => p.hidden = p.dataset.pane !== k); };
-  main.onclick = e => { const t = e.target.closest('[data-ptab]'); if (t && main.contains(t)) { setTab(t.dataset.ptab); if (t.classList.contains('pfav')) $('#pf')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
+  main.onclick = e => { const pa = e.target.closest('[data-pact]'); if (pa) { e.stopPropagation(); e.preventDefault(); const r = pa.dataset.r, txt = MY.verses[r]?.t || MY.mem?.[r]?.t || '';
+      if (pa.dataset.pact === 'mem') { addMemory(r, txt); pa.textContent = '✓ Memorising'; }
+      else if (pa.dataset.pact === 'jr') go('journal-' + encodeURIComponent(r));
+      else if (!(sbOn() && signedIn())) toast('Sign in first to message friends'); else shareToFriend({ mode: 'verse', label: r, msg: txt ? `“${txt}”\n— ${r}` : r }); return; }
+    const t = e.target.closest('[data-ptab]'); if (t && main.contains(t)) { setTab(t.dataset.ptab); if (t.classList.contains('pfav')) $('#pf')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
   /* activity feed, newest first */
   const ago = d => { const m = Math.max(1, Math.round((Date.now() - d) / 6e4)); return m < 60 ? m + 'm' : m < 1440 ? Math.round(m / 60) + 'h' : m < 10080 ? Math.round(m / 1440) + 'd' : m < 525600 ? Math.round(m / 10080) + 'w' : Math.round(m / 525600) + 'y'; };
   const items = [];
@@ -2337,7 +2344,8 @@ function viewProfile(gate) {
   const card = x => `<article class="pfitem pf-${x.k}"${x.ref ? ` data-verse="${esc(x.ref)}"` : ` data-go="${esc(x.go)}"`} role="button" tabindex="0">
       <div class="pfitop">${avSm}<p>You ${esc(x.what)} <b>${esc(x.ref || x.title)}</b></p>${x.d ? `<time>${ago(x.d)}</time>` : ''}</div>
       ${x.ref ? `<blockquote class="pfverse${x.c ? ' hlq hl-' + esc(x.c) : ''}" data-fill="${esc(x.ref)}">${x.scr && x.body ? esc(x.body) : '<span class="muted">…</span>'}</blockquote>` : ''}
-      ${x.body && !x.scr ? `<p class="pfbody">${esc(String(x.body).slice(0, 280))}</p>` : ''}</article>`;
+      ${x.body && !x.scr ? `<p class="pfbody">${esc(String(x.body).slice(0, 280))}</p>` : ''}
+      ${x.ref ? `<div class="pfacts"><button data-pact="mem" data-r="${esc(x.ref)}">${MY.mem?.[x.ref] ? '✓ Memorising' : 'Memorise'}</button><button data-pact="jr" data-r="${esc(x.ref)}">Journal</button><button data-pact="send" data-r="${esc(x.ref)}">Send to a friend</button></div>` : ''}</article>`;
   const feed = k => { const L = items.filter(x => k === 'all' || x.k === k).slice(0, 60);
     $('#pffeed').innerHTML = L.length ? L.map(card).join('') : `<p class="empty">${k === 'all' ? 'Your highlights, notes, plans and prayers will show here. Open the Bible and tap a verse to start.' : 'Nothing here yet.'}</p>`;
     $$('#pffeed [data-fill]').forEach(async q => { if (!q.querySelector('.muted')) return; try { const v = await webLocal(q.dataset.fill).catch(() => null) || await bibleText(q.dataset.fill); q.textContent = v?.verses?.length ? v.verses.map(x => x.t).join(' ') : (v?.text || ''); } catch { q.textContent = ''; } if (!q.textContent.trim()) q.remove(); }); };
@@ -2498,6 +2506,15 @@ function connectPerson(d, slug) {
     ${connBlock('The chapters to read', `<div class="rlist">${top.map(([k, c]) => `<button class="ritem" data-go="read-${esc(readHash(k + ':1').replace(/\.1$/, ''))}"><div><b>${esc(k)}</b><span>Named ${c} time${c > 1 ? 's' : ''} · open with the study tools</span></div></button>`).join('')}</div>`)}
     ${connBlock('Teachings that mention them', teachList(t))}
     ${connBlock('Explore more', `<div class="chips">${famHit ? `<button class="chip" data-go="family">See them in the family tree</button>` : ''}<button class="chip" data-go="chronology">From Adam to today</button><button class="chip" data-go="timeline">Bible timeline</button></div>`)}</div></div></section>`); }
+
+/* prayers → the "When you feel…" scriptures for that need (matched on the words of the prayer, on this phone only) */
+const NEEDS = [['sick', /\b(sick|ill|illness|heal|healing|pain|cancer|hospital|surgery|operation|health|disease|diagnos\w*|doctor|recover\w*)\b/i], ['grieving', /\b(grief|griev\w*|died|death|passed away|funeral|loss|mourn\w*)\b/i],
+  ['anxious', /\b(anxious|anxiety|worr\w*|stress\w*|nervous|panic)\b/i], ['afraid', /\b(fear|afraid|scared|terrified)\b/i], ['money', /\b(money|job|work|debt|financ\w*|rent|bills?|provision|income|business|unemploy\w*|salary)\b/i],
+  ['lonely', /\b(lonely|alone|isolated)\b/i], ['guilty', /\b(guilt\w*|shame|ashamed|forgive\w*)\b/i], ['angry', /\b(angry|anger|bitter\w*|resent\w*|rage)\b/i], ['tired', /\b(tired|exhausted|weary|burn\s?out|sleep)\b/i],
+  ['rejected', /\b(reject\w*|betray\w*|unloved|abandon\w*)\b/i], ['hopeless', /\b(hopeless|despair|give up|depress\w*)\b/i], ['far', /\b(far from god|distant|doubt\w*)\b/i]];
+function prayerScriptures(text) { const L = (typeof LOVE === 'object' && LOVE.feel) || []; const hits = NEEDS.filter(([, re]) => re.test(text)).map(([id]) => L.find(f => f.id === id)).filter(Boolean).slice(0, 2);
+  if (!hits.length) return ''; const vs = [...new Set(hits.flatMap(f => f.v.slice(0, 3)))].slice(0, 4);
+  return `<div class="prscr"><span class="kicker">Scripture for this</span><div class="chips">${vs.map(v => `<button class="chip xr" data-verse="${esc(v)}">${esc(v)}</button>`).join('')}${hits.map(f => `<button class="chip" data-go="feel-${f.id}">${f.ic} When you feel ${esc(f.l.toLowerCase())}</button>`).join('')}${hits.some(f => f.id === 'sick') ? '<button class="chip" data-go="healing">Healing scriptures</button>' : ''}</div></div>`; }
 
 /* ---------- extras switched on in js/config.js ---------- */
 (() => {
