@@ -66,20 +66,20 @@ def build(series, idx, l):
     logo = os.path.join(ROOT, 'img', 'logo-sm.png')
     if os.path.exists(logo):
         im = Image(logo, width=22 * mm, height=22 * mm * 597 / 475); im.hAlign = 'LEFT'; st += [im, Spacer(1, 6)]
-    ov = l.get('overview') or {'intro': l['sum'], 'points': [[sec['h'], '', ''] for sec in l['secs']], 'takeaway': ' '.join(l['final'])}
+    ov = l.get('overview') or {'intro': l['sum'], 'points': [], 'takeaway': ''}
     st += [Paragraph(esc(f"{series['title']} · Lesson {idx + 1} · Marc Strydom").upper(), S['kicker']),
            Paragraph(esc(l['title']), S['title']), Paragraph(esc(l['sub']), S['sub']),
            Paragraph(f"<b>Lesson overview.</b> Main scripture: <b>{esc(l['main'])}</b>", S['lead']),
            Paragraph(esc(ov['intro']), S['lead'])]
-    st.append(Paragraph('Key points', S['h2']))
+    if ov['points']: st.append(Paragraph('Key points', S['h2']))
     for n, (h, ref, txt) in enumerate(ov['points'], 1):
         st.append(KeepTogether([Paragraph(f"{n}. {esc(h)}" + (f"  <font name='Sans' color='#a8740b' size='9'>{esc(ref)}</font>" if ref else ''), S['h3'])]
                                + ([Paragraph(esc(txt), S['p'])] if txt else [])))
     st += [Paragraph('Declaration', S['h2']), boxed([Paragraph(esc(l['decl']), S['decl'])], HexColor('#fbf5e6'), GOLD)]
     st.append(KeepTogether([Paragraph('To think about', S['h2']),
                             ListFlowable([ListItem(Paragraph(esc(q), S['p'])) for q in l['qs']], bulletType='1', leftIndent=16)]))
-    st.append(KeepTogether([Paragraph('Takeaway', S['h2']), boxed([Paragraph(esc(ov['takeaway']), S['quote'])], HexColor('#eef8fb'), TEAL),
-                            Spacer(1, 14), Paragraph(f'The full teaching is free on the Just One More Lord app: {SITE}', S['small'])]))
+    st.append(KeepTogether(([Paragraph('Takeaway', S['h2']), boxed([Paragraph(esc(ov['takeaway']), S['quote'])], HexColor('#eef8fb'), TEAL)] if ov['takeaway'] else [])
+                           + [Spacer(1, 14), Paragraph(f'Free on the Just One More Lord app: {SITE}', S['small'])]))
     doc.build(st)
     return path
 
