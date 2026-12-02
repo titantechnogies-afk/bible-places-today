@@ -5134,7 +5134,7 @@ function menuAllHTML() {
   btn.onclick = () => open(sheet.hidden); $('#menuX').onclick = () => open(false);
   sheet.addEventListener('click', e => { if (e.target === sheet || e.target.closest('[data-go]')) open(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) open(false); });
-  const mark = () => { const h = (location.hash.slice(1) || 'home').split('-')[0]; const map = { read: 'read', parallel: 'read', gospel: 'gospel', grace: 'gospel', messages: 'messages', chat: 'messages', team: 'messages', home: 'home', '': 'home' };
+  const mark = () => { const h = (location.hash.slice(1) || 'home').split('-')[0]; const map = { read: 'read', parallel: 'read', gospel: 'gospel', grace: 'gospel', teachings: 'teachings', notes: 'teachings', lesson: 'teachings', home: 'home', '': 'home' };
     $$('#tabbar [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === map[h])); open(false); };
   window.addEventListener('hashchange', mark); mark();
   setInterval(() => { const t = $('#tabMsg'); if (t) { const n = typeof MSG === 'object' ? MSG.unread : 0; t.textContent = n ? (n > 9 ? '9+' : n) : ''; } }, 2000);
