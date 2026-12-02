@@ -474,6 +474,17 @@ async function viewHome() {
   const hb = $('.hero .bg'), im = await heroCrossImage();
   if (im && hb) { const img = new Image(); img.alt = im.local ? 'Jesus walking ahead of his flock of sheep across a sunlit field' : 'The cross'; img.onload = () => { img.classList.add('on'); $('.hero .bg svg')?.remove(); }; img.src = im.src; hb.prepend(img); hb.style.setProperty('--hero-img', `url("${im.src}")`);
     const c = $('#heroCredit'); c.hidden = false; c.innerHTML = im.local ? esc(HERO_CREDIT) : 'Photo: ' + credit(im); }
+  heroVideo(hb);
+}
+/* silent looping video behind the home greeting (video/hero.mp4). Skipped for reduce-motion and data-saver; the picture stays as the fallback. */
+const HERO_VIDEO = 'video/hero.mp4';
+function heroVideo(hb) {
+  if (!hb || $('video', hb)) return; const cn = navigator.connection || {};
+  if (PREF.rm || matchMedia('(prefers-reduced-motion: reduce)').matches || cn.saveData || /(^|-)2g$/.test(cn.effectiveType || '')) return;
+  const v = document.createElement('video'); Object.assign(v, { muted: true, defaultMuted: true, loop: true, autoplay: true, playsInline: true, preload: 'auto' });
+  ['muted', 'playsinline', 'webkit-playsinline', 'disablepictureinpicture'].forEach(a => v.setAttribute(a, '')); v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1;
+  v.onerror = () => v.remove(); v.addEventListener('playing', () => { v.classList.add('on'); hb.classList.add('hasvid'); const c = $('#heroCredit'); if (c) c.hidden = true; }, { once: true });
+  v.src = HERO_VIDEO; hb.prepend(v); v.play?.().catch(() => {});
 }
 /* the home greeting: personal, grace-first */
 function greetHTML() {

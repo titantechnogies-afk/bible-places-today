@@ -1408,3 +1408,9 @@ body.chatmode .composer{position:static;padding-bottom:calc(10px + env(safe-area
 .tooltile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px 16px;border-radius:16px;background:var(--glass);border:1px solid rgba(31,224,208,.2);color:var(--ink)}
 .tooltile:hover{border-color:var(--gold)}
 .tooltile b{font-size:calc(17px * var(--fs,1))}.tooltile span{color:var(--mute);font-size:calc(14px * var(--fs,1));line-height:1.35}
+
+/* home background video (silent, looping) */
+.hero .bg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;opacity:0;transition:opacity 1s;pointer-events:none}
+.hero .bg video.on{opacity:1}
+.hero .bg.hasvid img{opacity:0!important}
+.hero .bg.hasvid::after{content:"";position:absolute;inset:0;z-index:3;background:linear-gradient(180deg,rgba(2,10,16,.25),rgba(2,10,16,.55) 70%,rgba(2,10,16,.85));pointer-events:none}

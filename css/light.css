@@ -438,6 +438,7 @@ html[data-theme=light].embed body{background:#f5f9fb}
 :root[data-theme=light] .netnote.netchip{color:#634f19}
 :root[data-theme=light] .pillcard:hover{box-shadow:0 0 18px rgba(0,209,255,0.126)}
 :root[data-theme=light] .pillstart{box-shadow:0 0 24px rgba(0,209,255,0.158)}
+:root[data-theme=light] .hero .bg.hasvid::after{background:linear-gradient(180deg,rgba(245,249,251,0.25),rgba(245,249,251,0.55) 70%,rgba(245,249,251,0.85))}
 /* hand fixes */
 :root[data-theme=light] .tiles-night{filter:saturate(.85)}
 :root[data-theme=light] .gname{color:#8a5d00}
