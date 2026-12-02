@@ -2065,7 +2065,9 @@ const TEACHERS = [
   { id: 'dollar', n: 'Creflo Dollar', org: 'Creflo Dollar Ministries · World Changers Church International', about: 'Founder and senior pastor of World Changers Church International in College Park, Georgia, and World Changers Church New York. His ministry\'s message is "Understanding grace, empowering change": teaching on the grace of God, the finished work of Jesus and living free from sin and condemnation, through the Changing Your World broadcast.',
     links: [['Official website', 'https://creflodollarministries.org'], ['YouTube channel', 'https://www.youtube.com/channel/UCBEcQzSjUXZcoeK7_Yy69sA']], uploads: 'UUBEcQzSjUXZcoeK7_Yy69sA', face: 'img/teacher-dollar-face.jpg', photo: 'img/teacher-dollar.jpg', photoAlt: 'Creflo Dollar preaching' },
   { id: 'lubega', n: 'Grace Lubega', org: 'Apostle · Phaneroo Ministries International, Kampala, Uganda', about: 'Founder and vision bearer of Phaneroo Ministries International in Kampala, Uganda, a ministry with a vision to transform nations and the whole world with the Word of God. His teaching is broadcast weekly and is available free on YouTube and as a podcast.',
-    links: [['Phaneroo Ministries', 'https://phaneroo.org'], ['YouTube channel', 'https://www.youtube.com/@phaneroo'], ['Podcast', 'https://podcasts.apple.com/podcast/id1362019869']], face: 'img/teacher-lubega-face.jpg', photo: 'img/teacher-lubega.jpg', photoAlt: 'Apostle Grace Lubega preaching at Phaneroo' }
+    links: [['Phaneroo Ministries', 'https://phaneroo.org'], ['YouTube channel', 'https://www.youtube.com/@phaneroo'], ['Podcast', 'https://podcasts.apple.com/podcast/id1362019869']], face: 'img/teacher-lubega-face.jpg', photo: 'img/teacher-lubega.jpg', photoAlt: 'Apostle Grace Lubega preaching at Phaneroo' },
+  { id: 'baker', n: 'Jim Baker', org: 'Senior leader · Zion Christian Fellowship, Powell, Ohio', about: 'Senior leader of Zion Christian Fellowship in Powell, Ohio (near Columbus), alongside his wife Mary, who leads worship. A pastor and author with a heart for teaching, healing the sick and raising up believers to bring the kingdom of God into every sphere of life. His recent series include Life With God, Living From a Different Reality, Heal Like Jesus and Healing is God\'s Idea.',
+    links: [['Zion Christian Fellowship', 'https://zionequip.com/'], ['Sermon series', 'https://zionequip.com/podcasts/series/'], ['YouTube channel', 'https://www.youtube.com/zionequip'], ['Podcast', 'https://podcasts.apple.com/podcast/id1272280605']], face: 'https://zionequip.com/wp-content/uploads/2018/07/Jim-Baker-240x240.jpg', photoAlt: 'Pastor Jim Baker' }
 ];
 const ytId = u => (String(u || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/) || [])[1];
 function ytFrame(src, title) { return `<button class="ytbox" data-src="${esc(src)}" aria-label="Play: ${esc(title)}"><span class="ytplay">▶</span><span class="yttitle">${esc(title)}</span></button>`; }
@@ -3384,7 +3386,7 @@ function graceHomeBand() { const it = typeof graceMinuteItem === 'function' ? gr
       <button class="gcard" data-go="grace"><span class="kicker">Grace lens</span><b>Read every chapter through the cross</b><span>Covenant context and notes on often-misread passages.</span></button>
       <button class="gcard" data-go="series"><span class="kicker">Grace series</span><b>Law and grace, rest, giving, God is good</b><span>A few minutes a day: read, think and speak the truth out loud.</span></button>
       <button class="gcard" data-go="hard-verses"><span class="kicker">Verses that scare people</span><b>Have I lost my salvation?</b><span>Hebrews 6, the unpardonable sin, 1 John 1:9 and more, through the finished work.</span></button>
-      <button class="gcard" data-go="teachings"><span class="kicker">Grace teachers</span><b>Wommack · Olivier · Mohler · Dollar · Lubega</b><span>Teaching on the finished work and the love of God.</span></button></div></div></section>`; }
+      <button class="gcard" data-go="teachings"><span class="kicker">Grace teachers</span><b>Wommack · Olivier · Mohler · Dollar · Lubega · Baker</b><span>Teaching on the finished work and the love of God.</span></button></div></div></section>`; }
 function viewGospel() {
   setNav('gospel'); document.title = 'The gospel of grace — Just One More Lord';
   main.innerHTML = `<section class="band"><div class="wrap quizwrap"><p class="kicker">Start here</p><h1>The gospel of <span class="neon-txt">grace</span></h1>
@@ -3417,7 +3419,7 @@ function viewHealing() {
 
 /* ---------- teaching notes (summaries in our own words, with links to the full free teaching) ---------- */
 const TNOTES = window.JOM_TEACHNOTES || [];
-const TNAME = { strydom: 'Marc Strydom', wommack: 'Andrew Wommack', mohler: 'Dan Mohler', olivier: 'Richard Olivier', dollar: 'Creflo Dollar', lubega: 'Grace Lubega' };
+const TNAME = { strydom: 'Marc Strydom', wommack: 'Andrew Wommack', mohler: 'Dan Mohler', olivier: 'Richard Olivier', dollar: 'Creflo Dollar', lubega: 'Grace Lubega', baker: 'Jim Baker' };
 function tnoteWatch(n) { return n.t === 'wommack' ? `https://www.youtube.com/channel/UC8H3lzJU5Qm-s3WVroB87kw/search?query=${encodeURIComponent(n.q)}` : n.t === 'olivier' ? `https://www.youtube.com/@harvestchurchza/search?query=${encodeURIComponent(n.q)}` : `https://www.youtube.com/results?search_query=${encodeURIComponent(TNAME[n.t] + ' ' + n.q)}`; }
 function viewNotes(id) {
   setNav('teachings'); const n = TNOTES.find(x => x.id === id);
