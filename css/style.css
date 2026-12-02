@@ -1198,13 +1198,13 @@ body.chatmode .composer{position:static;padding-bottom:calc(10px + env(safe-area
 .homeallbtn{width:100%;display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:18px;border:1px solid var(--cyan);background:var(--glass);color:inherit;text-align:left;cursor:pointer;font:inherit}
 .homeallbtn>span:first-child{font-size:26px}.homeallbtn>span:nth-child(2){flex:1;display:grid;gap:3px}.homeallbtn b{font-size:1.05rem}.homeallbtn span span{font-size:.9rem;opacity:.8}
 .homeall{padding-top:0}
-.menufind{margin:14px 0 6px;width:100%}
+.menufind{margin:14px 0 6px;width:100%;font-size:calc(17px * var(--fs,1))}
 .mgroup{border:1px solid var(--line);border-radius:14px;margin:8px 0;background:var(--card)}
-.mgroup summary{display:flex;align-items:center;gap:10px;padding:13px 14px;font:700 15px "Sora",sans-serif;cursor:pointer;list-style:none}.mgroup summary::-webkit-details-marker{display:none}
-.mgroup summary i{margin-left:auto;font-style:normal;font-size:12px;opacity:.7}.mgroup summary::after{content:'›';font-size:20px;transition:.2s}.mgroup[open] summary::after{transform:rotate(90deg)}
+.mgroup summary{display:flex;align-items:center;gap:10px;padding:16px 16px;font:700 calc(19px * var(--fs,1)) "Sora",sans-serif;cursor:pointer;list-style:none}.mgroup summary::-webkit-details-marker{display:none}
+.mgroup summary i{margin-left:auto;font-style:normal;font-size:calc(15px * var(--fs,1));opacity:.75}.mgroup summary::after{content:'›';font-size:calc(24px * var(--fs,1));transition:.2s}.mgroup[open] summary::after{transform:rotate(90deg)}
 .mrows{display:grid;padding:0 8px 8px}
-.mrow{display:grid;gap:2px;text-align:left;padding:10px 8px;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;cursor:pointer}
-.mrow b{font-size:15px}.mrow span{font-size:13px;opacity:.75}.mrow:active{background:var(--card2)}
+.mrow{display:grid;gap:4px;text-align:left;padding:14px 10px;line-height:1.35;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;cursor:pointer}
+.mrow b{font-size:calc(18px * var(--fs,1))}.mrow span{font-size:calc(16px * var(--fs,1));opacity:.82}.mrow:active{background:var(--card2)}
 @media(min-width:821px){.menusheet:not([hidden]){display:flex;position:fixed;inset:0;z-index:260;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}
   .menuin{width:min(620px,94vw);max-height:86vh;overflow-y:auto;padding:16px;border-radius:22px;background:#06141c;border:1px solid rgba(0,209,255,.5)}
   .menuhead{display:flex;align-items:center;justify-content:space-between;margin:2px 4px 12px}
@@ -1227,7 +1227,7 @@ body.chatmode .composer{position:static;padding-bottom:calc(10px + env(safe-area
 .tabbar [data-ic] .ico{width:25px;height:25px}.tabbar button:not(.on) .ico{opacity:.62;filter:none}
 .menugrid [data-ic] .ico{width:30px;height:30px}
 .quickgrid .ico{width:28px;height:28px}
-.mgroup summary .ico{width:22px;height:22px}
+.mgroup summary .ico{width:26px;height:26px}
 .ico-sm{display:inline-flex;vertical-align:-5px;margin-right:6px}.ico-sm .ico{width:18px;height:18px}
 /* ---------- personal home greeting ---------- */
 .homehero{min-height:min(48vh,440px)}
