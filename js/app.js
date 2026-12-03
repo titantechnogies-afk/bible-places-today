@@ -1070,7 +1070,7 @@ function wireVerseTools(box, ref, getText) {
     if (a === 'save') { if (MY.verses[ref]) delete MY.verses[ref]; else MY.verses[ref] = { t: (await getText?.()) || '', d: Date.now() }; saveMy();
       const on = !!MY.verses[ref]; const b = $('[data-act=save]', t); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.innerHTML = `${ICON.star(on)}<span>${on ? 'Saved' : 'Save verse'}</span>`;
       $$(`.rverse[data-ref="${CSS.escape(ref)}"]`).forEach(v => v.classList.toggle('saved', on)); toast(on ? 'Saved to your library' : 'Removed from your library'); }
-    if (a === 'share') { const txt = (await getText?.()) || '', hash = 'read-' + readHash(ref); if (dlg.open) dlg.close(); showSel({ mode: 'one', label: ref, hash, first: ref, msg: shareMsg(`“${txt}”`, ref + ' (WEB)', hash) }); }
+    if (a === 'share') { const txt = (await getText?.()) || '', hash = 'read-' + readHash(ref); if (dlg.open) dlg.close(); showSel({ mode: 'one', label: ref, hash, first: ref, msg: shareMsg(`“${txt}”`, ref, hash) }); }
     if (a === 'read') { if (dlg.open) dlg.close(); go('read-' + readHash(ref)); }
     if (a === 'journal') { if (dlg.open) dlg.close(); go('journal-' + encodeURIComponent(ref)); }
     if (a === 'friend') { const t = (await getText?.()) || ''; if (!(sbOn() && signedIn())) { toast('Sign in first to message friends'); return; } if (dlg.open) dlg.close(); shareToFriend({ mode: 'verse', label: ref, msg: t ? `“${t}”\n— ${ref}` : ref }); }
@@ -1121,14 +1121,17 @@ async function viewRead(arg) {
       <label class="sr" for="rtr">Translation</label><select id="rtr">${TRANS.map(([k, n]) => `<option value="${k}"${k === curTr() ? ' selected' : ''}>${k.toUpperCase()} · ${esc(n)}</option>`).join('')}</select>
       <button class="btn ghost sm raa" id="raa" aria-expanded="false" aria-controls="rmodes" title="Reading mode">Aa</button>
       <span class="grow"></span><button class="btn ghost sm" ${prev ? `data-go="read-${prev}"` : 'disabled'} aria-label="Previous chapter">←</button><button class="btn ghost sm" ${next ? `data-go="read-${next}"` : 'disabled'} aria-label="Next chapter">→</button>
-      <div class="rmodewrap" id="rmodes" hidden>${readModeBar()}</div></div>
+      <div class="rmodewrap" id="rmodes" hidden>${readModeBar()}
+        <span class="rmodes rjump"><button class="rm" ${b.i > 0 ? `data-go="read-${books[b.i - 1].code}.1"` : 'disabled'}>← ${esc(b.i > 0 ? books[b.i - 1].name : '')}</button><button class="rm" ${b.i < books.length - 1 ? `data-go="read-${books[b.i + 1].code}.1"` : 'disabled'}>${esc(b.i < books.length - 1 ? books[b.i + 1].name : '')} →</button></span>
+        <form class="goto" id="rgo"><label class="sr" for="rgoq">Go to a verse</label><input id="rgoq" placeholder="Go to… e.g. ${esc(b.name)} ${ch}:12 or Psalm 23" autocomplete="off"><button class="btn sm" type="submit">Go</button></form></div></div>
     <div class="readmini" id="rmini" hidden><button class="btn ghost sm" ${prev ? `data-go="read-${prev}"` : 'disabled'} aria-label="Previous chapter">←</button><button class="rmt" id="rmtop" aria-label="Show Bible options">${esc(b.name)} ${ch} ▾</button><button class="btn ghost sm" ${next ? `data-go="read-${next}"` : 'disabled'} aria-label="Next chapter">→</button></div>
     <div class="readlayout"><article class="reader"><p class="kicker" id="rsrc">World English Bible</p><h1>${esc(b.name)} <span class="neon-txt">${ch}</span></h1>
       ${writtenLine(b.i)}<p class="covrow"><button class="gtag covtag" id="rcov" aria-label="Who is this chapter written to?">${esc(covenantNote(b, ch)[0])} ⓘ</button>${hardFor(b.code, ch).length ? `<button class="covhard" data-go="hard-verses-${hardFor(b.code, ch)[0].id}">⚠ Scared by a verse here? Read it through grace</button>` : ''}</p><p class="small muted">Tap verses to select them, then highlight, copy or share them on WhatsApp, Facebook or TikTok. Tap <b>Study</b> for the Hebrew or Greek, notes and more.</p>${chapterHub(b, ch)}${ttsBar(next)}<div id="rtext"><p class="muted"><span class="spin sk-on sk-lg"></span>Loading the chapter…</p></div>
       <div class="linkrow"><button class="btn ghost sm" ${prev ? `data-go="read-${prev}"` : 'disabled'}>← Previous</button><button class="btn sm" ${next ? `data-go="read-${next}"` : 'disabled'}>Next chapter →</button></div></article>
       <aside class="readside"><details class="gracepanel" open><summary><h2 style="display:inline">Grace lens</h2></summary><div id="rgrace"></div></details><details class="cmtpanel"><summary><h2 style="display:inline">Commentary</h2></summary><div class="linkrow">${commPicker()}</div><div id="rcmt"></div></details><h2>Places in this chapter</h2><div class="mapbox" id="rmap" style="height:320px"></div><div class="chips" id="rplaces"></div></aside></div></div></section>`;
   { const rb = $('.readbar'), rm = $('#rmini'); if (rb && rm && 'IntersectionObserver' in window) { const tp = $('.top'); rm.style.top = (tp && getComputedStyle(tp).position === 'sticky' ? tp.offsetHeight : 0) + 8 + 'px'; new IntersectionObserver(([e]) => { rm.hidden = e.isIntersecting || e.boundingClientRect.top > 0; }).observe(rb); $('#rmtop').onclick = () => rb.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }
-  $('#rgrace').innerHTML = graceHTML(b, ch); fillGraceChapter(); $('#raa').onclick = e => { const m = $('#rmodes'); m.hidden = !m.hidden; e.currentTarget.setAttribute('aria-expanded', !m.hidden); }; if (localStorage.getItem('jom:gopen') === '0') $('.gracepanel').open = false; $('.gracepanel').addEventListener('toggle', e => localStorage.setItem('jom:gopen', e.target.open ? '1' : '0'));
+  $('#rgrace').innerHTML = graceHTML(b, ch); fillGraceChapter(); $('#rgo').onsubmit = e => { e.preventDefault(); const q = $('#rgoq').value.trim(), n = q.match(/^\d+$/) ? `${b.name} ${ch}:${q}` : q, p = parseRef(n); if (p) go(`read-${p.book.code}.${p.ch}${/:\d/.test(n) ? '.' + p.v1 : ''}`); else toast('Type a reference like John 3:16'); };
+  $('#raa').onclick = e => { const m = $('#rmodes'); m.hidden = !m.hidden; e.currentTarget.setAttribute('aria-expanded', !m.hidden); }; if (localStorage.getItem('jom:gopen') === '0') $('.gracepanel').open = false; $('.gracepanel').addEventListener('toggle', e => localStorage.setItem('jom:gopen', e.target.open ? '1' : '0'));
   $('#rcov').onclick = () => covDlg(b, ch);
   $('#rbk').onchange = e => go(`read-${e.target.value}.1`); $('#rch').onchange = e => go(`read-${b.code}.${e.target.value}`);
   const ct = await chapterText(b, ch); const ref = v => `${b.name} ${ch}:${v}`;
@@ -1139,7 +1142,7 @@ async function viewRead(arg) {
   if (ct.src === 'sna') $('#rsrc').innerHTML = 'Shona · Biblica® Bhaibheri Dzvene Rakasununguka MuChiShona Chanhasi™ © 2005, 2018 Biblica, Inc. · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> · <a href="https://open.bible" target="_blank" rel="noopener">open.bible</a>';
   if (ct.src === 'gloss') $('#rsrc').textContent = 'Word-for-word English (offline) · from the Hebrew/Greek';
   $('#rtext').innerHTML = ct.verses.map(x => `<span class="rverse${MY.verses[ref(x.v)] ? ' saved' : ''}${MY.notes[ref(x.v)] ? ' noted' : ''}" data-ref="${esc(ref(x.v))}" data-hl="${MY.hl[ref(x.v)] || ''}" id="v${x.v}" tabindex="0" role="button"><sup>${x.v}</sup>${esc(x.t)} </span>`).join('');
-  Object.assign($('#rtext').dataset, { book: b.name, code: b.code, ch, tr: ct.src === 'gloss' ? '' : String(ct.src).toUpperCase() }); hideSel();
+  Object.assign($('#rtext').dataset, { book: b.name, code: b.code, ch, tr: ct.src === 'gloss' ? '' : String(ct.src).toUpperCase(), trc: ct.src }); hideSel();
   wireTTS(); track('readCh', `${b.name} ${ch}`);
   { const det = $('.cmtpanel'); const load = async () => { $('#rcmt').innerHTML = '<p class="small muted"><span class="spin sk-on"></span>Loading…</p>'; $('#rcmt').innerHTML = await commentaryHTML(b.i, ch); }; det.addEventListener('toggle', () => { if (det.open && !$('#rcmt').dataset.l) { $('#rcmt').dataset.l = 1; load(); } }); $('#commSel', det).onchange = e => { localStorage.setItem('jom:comm', e.target.value); load(); }; }
   if (localStorage.getItem('jom:ws') === '1') { $('#rsrc').textContent = `Word study · ${b.i < 39 ? 'Hebrew' : 'Greek'} with literal English`; $('.ttsbar')?.remove(); $('#rtext').innerHTML = await wordStudyHTML(b, ch); $('#rtext').onclick = null; }
@@ -1149,7 +1152,7 @@ async function viewRead(arg) {
   const ids = [...new Set([...fromRefs, ...placesInText(ct.verses.map(x => x.t).join(' '))])].slice(0, 30); const ps = ids.map(i => byId[i]).filter(Boolean);
   $('#rplaces').innerHTML = ps.length ? ps.map(p => `<button class="chip" data-go="place-${p.id}">${esc(p.n)}</button>`).join('') : '<p class="muted small">No mapped places are named in this chapter.</p>';
   if (ps.length) makeMap($('#rmap'), { markers: ps.map(p => ({ lat: p.lat, lon: p.lon, label: p.n, sub: p.mn, kind: 'place', go: 'place-' + p.id })), maxZoom: 9 }); else $('#rmap').remove();
-  wireHub(b, ch, ps.length);
+  wireHub(b, ch, ps.length); try { trackReading(b, ch); } catch {}
   markPlanProgress(`${b.name} ${ch}`);
 }
 
@@ -1209,7 +1212,7 @@ async function sendShare(a, s) {
     copyText(msg); toast('Copied! In TikTok tap + → Text, then paste'); setTimeout(() => window.open('https://www.tiktok.com/', '_blank', 'noopener'), 900); }
   if (a === 'more') { if (navigator.share) { try { await navigator.share({ title: s.label || 'Just One More Lord', text: msg }); } catch (e) { if (e.name !== 'AbortError') copyText(msg).then(() => toast('Copied with the link — paste it anywhere')); } }
     else copyText(msg).then(() => toast('Copied with the link — paste it anywhere')); }
-  if (a === 'pic' && s.first) go('versepic-' + encodeURIComponent(s.first));
+  if (a === 'pic' && s.first) { hideSel(); const ref = (s.label || s.first).replace(/\s*\([^)]*\)\s*$/, '').replace(/–/g, '-'); try { sessionStorage.setItem('jom:vp', JSON.stringify({ ref, tr: s.tr || curTr(), verses: s.verses || null })); } catch {} go('versepic-' + encodeURIComponent(ref)); }
   if (a === 'study' && s.first) openVerse(s.first);
   if (a === 'friend') shareToFriend(s);
   if (s === SEL && a !== 'more') hideSel(a !== 'copy');
@@ -1222,7 +1225,8 @@ function readerSelection(vs, partial) {
   const label = `${book} ${ch}:${span.join(', ')}${tr ? ' (' + tr + ')' : ''}`;
   const text = partial || vs.sort((a, b) => +a.id.slice(1) - +b.id.slice(1)).map(v => { const c = v.cloneNode(true); $$('sup', c).forEach(x => x.remove()); return c.textContent.trim(); }).join(' ');
   const hash = `read-${rt.dataset.code}.${ch}.${span.join(',')}`;
-  return { mode: 'verse', label, hash, refs: vs.map(v => v.dataset.ref), first: vs[0].dataset.ref, msg: shareMsg(`“${partial ? '…' + text.trim() + '…' : text}”`, label, hash) };
+  const verses = partial ? null : vs.sort((a, b) => +a.id.slice(1) - +b.id.slice(1)).map(v => { const c = v.cloneNode(true); $$('sup', c).forEach(x => x.remove()); return { v: +v.id.slice(1), t: c.textContent.trim().replace(/^\d+\s*/, '') }; });
+  return { mode: 'verse', label, hash, tr: rt.dataset.trc || curTr(), verses, refs: vs.map(v => v.dataset.ref), first: vs[0].dataset.ref, msg: shareMsg(`“${partial ? '…' + text.trim() + '…' : text}”`, label, hash) };
 }
 function letterSelection(ls, partial) {
   const lines = partial ? [partial.trim()] : ls.sort((a, b) => a.dataset.i - b.dataset.i).map(l => { const [t, r] = LOVE.letter[+l.dataset.i] || []; return t ? t + (r ? ` (${r})` : '') : ''; }).filter(Boolean);
@@ -2270,7 +2274,8 @@ function mergeMy(remote) { if (!remote || typeof remote !== 'object') return;
     if (k === 'plans') { const a = MY.plans[kk]?.done || [], b = v?.done || []; MY.plans[kk] = { ...(MY.plans[kk] || v), done: [...new Set([...a, ...b])] }; }
     else if (!(kk in MY[k])) MY[k][kk] = v; else if (v && typeof v === 'object' && (v.d || 0) > (MY[k][kk]?.d || 0)) MY[k][kk] = v; } }
   if (Array.isArray(remote.prayers)) MY.prayers = [...(MY.prayers || []), ...remote.prayers.filter(p => !(MY.prayers || []).some(x => x.id === p.id))];
-  ['name', 'quizPerfect', 'last'].forEach(k => { if (remote[k] && !MY[k]) MY[k] = remote[k]; });
+  ['name', 'quizPerfect', 'last', 'lastV'].forEach(k => { if (remote[k] && !MY[k]) MY[k] = remote[k]; });
+  if (Array.isArray(remote.recent)) MY.recent = [...new Set([...(MY.recent || []), ...remote.recent])].slice(0, 12);
   try { localStorage.setItem('jom:my', JSON.stringify(MY)); } catch {} }
 async function pullProfile() { if (!sbOn() || !signedIn()) return null; try { const rows = await sbFetch(`/rest/v1/profiles?id=eq.${AUTH.user.id}&select=*`); const r = rows?.[0]; if (r) { AUTH.profile = { terms: r.terms_at || AUTH.profile?.terms || (AUTH.user?.user_metadata?.terms ? 'meta' : null), suspended: !!r.suspended, name: r.name, church: r.church, country: r.country || AUTH.profile?.country || AUTH.user?.user_metadata?.country || null, bio: r.bio, public: r.is_public, avatar: r.avatar_url || null, code: r.friend_code || null, online: r.show_online !== false, focus: r.prayer_focus || '', shareNotes: !!r.share_notes }; $('#meBtn')?.remove(); profileBtn(); saveAuth(); mergeMy(r.data); } await pushProfile(); setTimeout(askCountry, 2500); return r; } catch (e) { console.warn(e); return null; } }
 let pushT = null, pushing = false;
@@ -2609,6 +2614,39 @@ function notesByTagHTML(tag = '') { const ns = Object.entries(MY.notes || {}).fi
     ${ns.length ? `<div class="rlist">${ns.slice(0, 60).map(([r, x]) => `<button class="ritem" data-verse="${esc(r)}"><div><b>${esc(r)}</b><span>${hi(x.t.slice(0, 260))}</span></div></button>`).join('')}</div>` : '<p class="empty">No notes yet. Tap any verse in the Bible and write a note.</p>'}</div>`; }
 function wireNotesByTag() {}
 document.addEventListener('click', e => { const b = e.target.closest('[data-ntag]'); if (!b) return; const box = b.closest('.notesbytag'); if (box) box.outerHTML = notesByTagHTML(b.dataset.ntag); });
+
+/* ======================================================================================
+   BIBLE HOME (#bible): continue at the exact verse, Daily Scripture, quick access, recently opened, any reference.
+   ====================================================================================== */
+const posLabel = k => { const [c, ch, v] = String(k || '').split('.'); const b = conc.byCode?.[c]; return b ? `${b.name} ${ch}${v ? ':' + v : ''}` : ''; };
+function trackReading(b, ch) { const k = `${b.code}.${ch}`; MY.recent = [k, ...(MY.recent || []).filter(x => x !== k)].slice(0, 12);
+  const vs = $$('#rtext .rverse'); if (!vs.length || !('IntersectionObserver' in window)) return; let t;
+  const io = new IntersectionObserver(es => { const top = es.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]; if (!top) return; const v = +top.target.id.slice(1); if (!v) return;
+    clearTimeout(t); t = setTimeout(() => { if (!top.target.isConnected) return; MY.lastV = `${b.code}.${ch}.${v}`; saveMy(); }, 600); }, { rootMargin: '-25% 0px -60% 0px' });
+  vs.forEach(v => io.observe(v)); }
+async function viewBibleHome() {
+  setNav('read'); document.title = 'Bible — Just One More Lord'; await loadConc().catch(() => {});
+  const lastK = MY.lastV && MY.lastV.startsWith((MY.last || '') + '.') ? MY.lastV : MY.last, x = votd(), rec = (MY.recent || []).filter(k => k !== MY.last).slice(0, 8);
+  const Q = [['read-' + (MY.last || 'Jhn.1'), 'book', 'Read', 'Pick any book and chapter', 'books'], ['search-adv', 'xref', 'Search', 'Words, phrases, references'], ['parallel-' + (MY.last || 'Jhn.1'), 'compare', 'Compare', 'Translations side by side'],
+    ['study', 'teach', 'Study', 'Hebrew, Greek and word studies'], ['plans', 'compare', 'Reading plans', 'A little every day'], ['library', 'note', 'Saved', 'Verses, highlights and notes'], ['versepic', 'share', 'Share Scripture', 'Make a verse picture']];
+  main.innerHTML = `<section class="band bhome"><div class="wrap">
+    <p class="kicker">The Word of God</p><h1>Bible</h1>
+    <form class="goto" id="bgo" role="search"><label class="sr" for="bgoq">Go to a passage</label><input id="bgoq" placeholder="Go to… e.g. Romans 8:28 or Psalm 23" autocomplete="off"><button class="btn" type="submit">Open</button></form>
+    ${lastK ? `<button class="pillstart" data-go="read-${esc(lastK)}"><span><small>Continue reading</small>${esc(posLabel(lastK))}</span><b aria-hidden="true">→</b></button>` : `<button class="pillstart" data-go="read-Jhn.1"><span><small>Start reading</small>The Gospel of John</span><b aria-hidden="true">→</b></button>`}
+    ${x ? `<div class="votdcard bvotd"><p class="kicker">Daily Scripture · ${new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+      <blockquote class="vtext" id="bvt"><span class="spin sk-on"></span></blockquote><p class="votdref"><b>${esc(x.ref)}</b></p>
+      <div class="linkrow"><button class="btn sm" data-go="read-${esc(x.at)}">Read it in context</button><button class="btn ghost sm" id="bvsave">${MY.verses[x.ref] ? '★ Saved' : '☆ Save'}</button><button class="btn ghost sm" data-go="versepic-${encodeURIComponent(x.ref)}">Share picture</button><button class="btn ghost sm" data-verse="${esc(x.ref)}">Related verses</button>${(() => { const pl = relatedPlan(x.ref); return pl ? `<button class="btn ghost sm" data-go="plan-${pl.id}">${esc(pl.n)}</button>` : ''; })()}</div></div>` : ''}
+    <div class="bquick">${Q.map(([g, ic, t, d]) => `<button class="bqi" data-go="${esc(g)}"><span class="contic">${hubIco(ic)}</span><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join('')}</div>
+    ${rec.length ? `<h2 class="libh">Recently opened</h2><div class="chips">${rec.map(k => `<button class="chip" data-go="read-${esc(k)}">${esc(posLabel(k))}</button>`).join('')}</div>` : ''}
+    <h2 class="libh">Books of the Bible</h2>${['Old Testament', 'New Testament'].map((g, gi) => `<p class="vpgl">${g}</p><div class="bbooks">${conc.starts.filter(b => (b.i >= 39) === !!gi).map(b => `<button data-go="read-${b.code}.1">${esc(b.name)}</button>`).join('')}</div>`).join('')}
+  </div></section>`;
+  $('#bgo').onsubmit = e => { e.preventDefault(); const q = $('#bgoq').value.trim(), p = parseRef(q); if (p) go(`read-${p.book.code}.${p.ch}${/:\d/.test(q) ? '.' + p.v1 + (p.v2 && p.v2 !== p.v1 && p.v2 < 999 ? '-' + p.v2 : '') : ''}`); else if (q) go('search-' + encodeURIComponent(q)); };
+  if (x) { try { const v = await bibleText(x.ref); const el = $('#bvt'); if (el) el.textContent = `“${(v.verses?.map(z => z.t).join(' ') || v.text).trim()}”`; } catch { $('#bvt')?.remove(); }
+    $('#bvsave').onclick = e => { if (MY.verses[x.ref]) delete MY.verses[x.ref]; else MY.verses[x.ref] = { t: ($('#bvt')?.textContent || '').replace(/^“|”$/g, ''), d: Date.now() }; saveMy(); e.currentTarget.textContent = MY.verses[x.ref] ? '★ Saved' : '☆ Save'; toast(MY.verses[x.ref] ? 'Saved' : 'Removed'); }; }
+}
+function relatedPlan(ref) { const bk = (ref.match(/^(.+?)\s\d/) || [])[1]; if (!bk) return null; const norm2 = s => s.replace(/^Psalms?$/, 'Psalm');
+  return ALLPLANS.find(j => j.stops?.some(s => typeof s[1] === 'string' && norm2((s[1].match(/^(.+?)\s\d/) || [])[1] || '') === norm2(bk))) || null; }
+
 /* ---------- extras switched on in js/config.js ---------- */
 (() => {
   if (CFG.cloudflareToken) { const s = document.createElement('script'); s.defer = true; s.src = 'https://static.cloudflareinsights.com/beacon.min.js'; s.setAttribute('data-cf-beacon', JSON.stringify({ token: CFG.cloudflareToken })); document.head.append(s); }
@@ -2892,33 +2930,145 @@ function viewMuseums() {
 }
 
 /* ---------- verse picture maker ---------- */
-async function viewVersePic(ref) {
-  setNav(''); ref = decodeURIComponent(ref || '') || (votd()?.ref || 'John 3:16').replace(/(:\d+)-\d+$/, '$1'); document.title = 'Verse picture — Just One More Lord';
-  const photos = Object.entries(window.JOM_IMAGES || {}).filter(([id]) => byId[id]).slice(0, 60);
-  main.innerHTML = `<section class="band"><div class="wrap"><div class="sh"><div><p class="kicker">Share the Word</p><h1>Verse picture maker</h1><p>Make a picture of a Bible verse on a photo of a real Bible place — for WhatsApp status, Instagram or Facebook.</p></div></div>
-    <div class="vpgrid"><div><canvas id="vpc" width="1080" height="1080" class="vpcanvas" aria-label="Verse picture preview"></canvas></div>
-    <div class="panel authform" style="max-width:none"><label>Verse<input id="vpr" value="${esc(ref)}"></label><label>Text (you can edit it)<textarea id="vpt" rows="4"></textarea></label>
-      <label>Shape<select id="vps"><option value="1080x1080">Square (posts)</option><option value="1080x1920">Tall (status / stories)</option></select></label>
-      <label>Background</label><div class="vpbgs">${['#grad', '#dark', ...photos.map(([id]) => id)].map(b => `<button class="vpbg" data-bg="${esc(b)}" style="${b === '#grad' ? 'background:linear-gradient(135deg,#00d1ff,#ffc72c)' : b === '#dark' ? 'background:#020a10' : `background-image:url('${esc(window.JOM_IMAGES[b].f)}')`}" title="${esc(byId[b]?.n || b)}"></button>`).join('')}</div>
-      <div class="linkrow"><button class="btn" id="vpdl">Download picture</button><button class="btn ghost" id="vpsh">${ICON.share} Share</button></div></div></div></div></section>`;
-  let bg = photos[0]?.[0] || '#grad', img = null;
-  const draw = () => { const c = $('#vpc'), [W, H] = $('#vps').value.split('x').map(Number); c.width = W; c.height = H; const x = c.getContext('2d');
-    if (img) { const r = Math.max(W / img.width, H / img.height); x.drawImage(img, (W - img.width * r) / 2, (H - img.height * r) / 2, img.width * r, img.height * r); x.fillStyle = 'rgba(2,10,16,.55)'; x.fillRect(0, 0, W, H); }
-    else if (bg === '#dark') { x.fillStyle = '#020a10'; x.fillRect(0, 0, W, H); } else { const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#04324a'); g.addColorStop(1, '#5a3a06'); x.fillStyle = g; x.fillRect(0, 0, W, H); }
-    const txt = $('#vpt').value.trim(), rf = $('#vpr').value.trim(); let fs = 78; const maxW = W - 160; x.textAlign = 'center'; x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 18;
-    let lines; for (;;) { x.font = `600 ${fs}px "Cormorant Garamond", Georgia, serif`; lines = []; let ln = ''; for (const w of `“${txt}”`.split(/\s+/)) { const t = ln ? ln + ' ' + w : w; if (x.measureText(t).width > maxW && ln) { lines.push(ln); ln = w; } else ln = t; } lines.push(ln); if (lines.length * fs * 1.25 < H * .62 || fs < 34) break; fs -= 4; }
-    const top = H / 2 - lines.length * fs * 1.25 / 2; lines.forEach((l, i) => x.fillText(l, W / 2, top + i * fs * 1.25 + fs * .9));
-    x.font = `700 ${Math.round(fs * .5)}px Sora, sans-serif`; x.fillStyle = '#ffc72c'; x.fillText(rf.toUpperCase(), W / 2, top + lines.length * fs * 1.25 + fs * .9);
-    x.shadowBlur = 0; x.font = '600 30px Sora, sans-serif'; x.fillStyle = 'rgba(255,255,255,.85)'; x.fillText('Just One More Lord' + (bg[0] !== '#' && byId[bg] ? ' · ' + byId[bg].n : ''), W / 2, H - 60); };
-  const setBg = b => { bg = b; $$('.vpbg').forEach(x => x.classList.toggle('on', x.dataset.bg === b)); if (b[0] === '#') { img = null; draw(); return; } const i = new Image(); i.onload = () => { img = i; draw(); }; i.src = window.JOM_IMAGES[b].f; };
-  const loadText = async () => { const r = $('#vpr').value.trim(); try { const v = await bibleText(r); $('#vpt').value = v.verses.map(x => x.t).join(' ') || v.text; } catch { try { $('#vpt').value = await glossVerse(r); } catch {} } draw(); };
-  $('.vpbgs').onclick = e => { const b = e.target.closest('[data-bg]'); if (b) setBg(b.dataset.bg); };
-  $('#vpr').onchange = loadText; $('#vpt').oninput = draw; $('#vps').onchange = draw;
-  const blob = () => new Promise(r => $('#vpc').toBlob(r, 'image/jpeg', .92));
-  $('#vpdl').onclick = async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(await blob()); a.download = `${$('#vpr').value.replace(/[^\w]+/g, '-')}.jpg`; a.click(); };
-  $('#vpsh').onclick = async () => { const f = new File([await blob()], 'verse.jpg', { type: 'image/jpeg' }); if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], title: $('#vpr').value, text: SITE }); } catch {} } else $('#vpdl').click(); };
-  setBg(bg); await loadText();
+/* ======================================================================================
+   SCRIPTURE IMAGE CREATOR (route #versepic-<ref>). Read → select → create → share.
+   Takes the exact verses you selected (in the translation you were reading), or any reference typed in.
+   Formats: square, tall (Status/Stories), wide (Facebook). Designed backgrounds drawn in code, your own pictures,
+   and photos of real Bible places (with the photographer's credit printed small). Long passages become a series.
+   Every share carries a link to the exact passage in the app.
+   ====================================================================================== */
+const VP_FORMATS = { sq: [1080, 1080, 'Square'], tall: [1080, 1920, 'Status / Stories'], wide: [1200, 630, 'Facebook'] };
+const VP_FONTS = { elegant: ['600', '"Cormorant Garamond", Georgia, serif', 'Elegant'], classic: ['500', '"Noto Serif", Georgia, serif', 'Classic'], modern: ['600', 'Sora, system-ui, sans-serif', 'Modern'], simple: ['500', '"Source Sans 3", system-ui, sans-serif', 'Simple'] };
+const VP_COLS = { auto: ['Auto', ''], white: ['White', '#ffffff'], cream: ['Cream', '#fff4dc'], gold: ['Gold', '#ffd25e'], aqua: ['Aqua', '#7fefff'], ink: ['Ink', '#10202a'] };
+const vpRnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
+// designs drawn in code: [id, name, light?, draw(x, W, H)]
+const VP_DESIGNS = [
+  ['sunrise', 'Sunrise', 0, (x, W, H) => { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0d1b3d'); g.addColorStop(.45, '#7a3b5e'); g.addColorStop(.75, '#f08a3c'); g.addColorStop(1, '#ffd27a'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    const s = x.createRadialGradient(W / 2, H * .92, 10, W / 2, H * .92, H * .6); s.addColorStop(0, 'rgba(255,245,210,.95)'); s.addColorStop(.25, 'rgba(255,200,110,.5)'); s.addColorStop(1, 'rgba(255,160,80,0)'); x.fillStyle = s; x.fillRect(0, 0, W, H); }],
+  ['ocean', 'Ocean', 0, (x, W, H) => { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#04213a'); g.addColorStop(.55, '#0a5c7a'); g.addColorStop(1, '#0f8fa3'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.strokeStyle = 'rgba(190,245,255,.10)'; x.lineWidth = Math.max(2, W / 400); for (let i = 0; i < 26; i++) { const y = H * (.45 + i * .022); x.beginPath(); for (let k = 0; k <= 40; k++) { const px = W * k / 40; x.lineTo(px, y + Math.sin(k * .7 + i) * H * .006); } x.stroke(); }
+    const s = x.createRadialGradient(W * .7, H * .2, 4, W * .7, H * .2, W * .5); s.addColorStop(0, 'rgba(255,250,225,.35)'); s.addColorStop(1, 'rgba(255,250,225,0)'); x.fillStyle = s; x.fillRect(0, 0, W, H); }],
+  ['sky', 'Clouds', 1, (x, W, H) => { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#6fb2e6'); g.addColorStop(1, '#e9f6ff'); x.fillStyle = g; x.fillRect(0, 0, W, H); const r = vpRnd(11);
+    for (let i = 0; i < 18; i++) { const cx = r() * W, cy = r() * H * .85, rad = (.08 + r() * .14) * W; const c = x.createRadialGradient(cx, cy, 2, cx, cy, rad); c.addColorStop(0, 'rgba(255,255,255,.75)'); c.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = c; x.fillRect(0, 0, W, H); } }],
+  ['mountains', 'Mountains', 0, (x, W, H) => { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1a2b4a'); g.addColorStop(.6, '#c9765a'); g.addColorStop(1, '#f3c27a'); x.fillStyle = g; x.fillRect(0, 0, W, H); const r = vpRnd(5);
+    [['rgba(40,40,70,.55)', .62], ['rgba(28,30,52,.75)', .72], ['rgba(14,18,32,.95)', .84]].forEach(([c, base]) => { x.fillStyle = c; x.beginPath(); x.moveTo(0, H); let y = H * base; for (let k = 0; k <= 12; k++) { y = H * (base - .12 * r()); x.lineTo(W * k / 12, y); } x.lineTo(W, H); x.closePath(); x.fill(); }); }],
+  ['meadow', 'Nature', 0, (x, W, H) => { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0e2b16'); g.addColorStop(.6, '#2e6b2a'); g.addColorStop(1, '#a3c75a'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    const s = x.createRadialGradient(W * .8, 0, 4, W * .8, 0, H * .8); s.addColorStop(0, 'rgba(255,240,190,.6)'); s.addColorStop(1, 'rgba(255,240,190,0)'); x.fillStyle = s; x.fillRect(0, 0, W, H); }],
+  ['night', 'Night sky', 0, (x, W, H) => { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#020615'); g.addColorStop(1, '#10264a'); x.fillStyle = g; x.fillRect(0, 0, W, H); const r = vpRnd(3);
+    for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(255,255,255,${.2 + r() * .7})`; x.beginPath(); x.arc(r() * W, r() * H, r() * W / 700 + .5, 0, 7); x.fill(); } }],
+  ['neon', 'Aqua & gold', 0, (x, W, H) => { x.fillStyle = '#020a10'; x.fillRect(0, 0, W, H); for (const [cx, cy, c] of [[.15, .1, '0,209,255'], [.9, .95, '255,199,44']]) { const s = x.createRadialGradient(W * cx, H * cy, 4, W * cx, H * cy, W * .85); s.addColorStop(0, `rgba(${c},.45)`); s.addColorStop(1, `rgba(${c},0)`); x.fillStyle = s; x.fillRect(0, 0, W, H); } }],
+  ['abstract', 'Gold lines', 0, (x, W, H) => { x.fillStyle = '#0b0b10'; x.fillRect(0, 0, W, H); x.strokeStyle = 'rgba(255,205,110,.22)'; x.lineWidth = Math.max(1.5, W / 600);
+    for (let i = 0; i < 22; i++) { x.beginPath(); x.arc(W * 1.05, H * 1.05, W * (.35 + i * .045), Math.PI, Math.PI * 1.5); x.stroke(); } }],
+  ['paper', 'Light paper', 1, (x, W, H) => { x.fillStyle = '#f6efe0'; x.fillRect(0, 0, W, H); const r = vpRnd(9); for (let i = 0; i < 2600; i++) { x.fillStyle = `rgba(120,90,40,${r() * .05})`; x.fillRect(r() * W, r() * H, 2, 2); } }],
+  ['white', 'Minimal white', 1, (x, W, H) => { x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H); x.fillStyle = '#c9a24a'; x.fillRect(W * .44, H * .1, W * .12, Math.max(3, H / 360)); }],
+  ['black', 'Minimal dark', 0, (x, W, H) => { x.fillStyle = '#0a0a0a'; x.fillRect(0, 0, W, H); x.fillStyle = '#ffc72c'; x.fillRect(W * .44, H * .1, W * .12, Math.max(3, H / 360)); }]
+];
+const VP_OWN = [['cross', 'The cross · For You', 'img/hero-cross.webp'], ['stripes', 'By his stripes', 'img/hero-stripes.webp']];
+function vpPhotoGroups() { const G = { water: [], mountains: [], land: [] };
+  for (const [id, im] of Object.entries(window.JOM_IMAGES || {})) { const p = byId[id]; if (!p) continue; const n = p.n + ' ' + (p.bn || '');
+    (/sea|galilee|jordan|river|lake|pool|spring|well|brook|gulf|coast|harbou?r|joppa|caesarea|tyre|sidon|water|nile|euphrates|tigris/i.test(n) ? G.water : /mount|hill|carmel|hermon|sinai|tabor|olives|horeb|nebo|zion|gerizim|ebal|gilboa/i.test(n) ? G.mountains : G.land).push([id, p.n, im]); }
+  return G; }
+async function viewVersePic(arg) {
+  setNav(''); document.title = 'Share Scripture — Just One More Lord'; await loadConc().catch(() => {});
+  let ref = decodeURIComponent(arg || '') || (votd()?.ref || 'John 3:16'); let pre = null; try { pre = JSON.parse(sessionStorage.getItem('jom:vp') || 'null'); } catch {}
+  if (pre && pre.ref !== ref) pre = null;
+  const st = Object.assign({ fmt: 'sq', bg: 'd:neon', font: 'elegant', size: 1, col: 'auto', align: 'center', logo: 'bc', page: 0 }, (() => { try { return JSON.parse(localStorage.getItem('jom:vpst') || '{}'); } catch { return {}; } })());
+  st.page = 0; const keep = () => { try { const { page, ...s } = st; localStorage.setItem('jom:vpst', JSON.stringify(s)); } catch {} };
+  const G = vpPhotoGroups(), thumbs = {};
+  const groups = [['Designs', VP_DESIGNS.map(([id, n]) => ['d:' + id, n])], ['Your pictures', VP_OWN.map(([id, n]) => ['o:' + id, n])], ['Water & sea', G.water.map(([id, n]) => ['p:' + id, n])], ['Mountains', G.mountains.map(([id, n]) => ['p:' + id, n])], ['Bible lands', G.land.slice(0, 40).map(([id, n]) => ['p:' + id, n])]].filter(g => g[1].length);
+  main.innerHTML = `<section class="band vpband"><div class="wrap">
+    <p class="kicker">Share the Word</p><h1>Share Scripture</h1>
+    <div class="vpgrid"><div class="vpprev"><canvas id="vpc" class="vpcanvas" role="img" aria-label="Scripture picture preview"></canvas><div class="vppager" id="vppg" hidden><button class="btn ghost sm" id="vpprv" aria-label="Previous picture">‹</button><span id="vppn"></span><button class="btn ghost sm" id="vpnxt" aria-label="Next picture">›</button></div>
+      <div class="vpacts"><button class="btn" id="vpsh">${ICON.share} Share picture</button><button class="btn ghost" id="vpdl">Save picture</button><button class="btn ghost" id="vptx">Share as text</button><button class="btn ghost" id="vpcp">Copy</button></div></div>
+    <div class="vpctl">
+      <div class="vpsec"><p class="kicker">Size</p><div class="segs" id="vpfmt">${Object.entries(VP_FORMATS).map(([k, [, , l]]) => `<button data-v="${k}" aria-pressed="${st.fmt === k}">${l}</button>`).join('')}</div></div>
+      <div class="vpsec"><p class="kicker">Background</p>${groups.map(([g, items]) => `<p class="vpgl">${esc(g)}</p><div class="vpbgs">${items.map(([k, n]) => `<button class="vpbg" data-bg="${esc(k)}" title="${esc(n)}" aria-label="${esc(n)}" aria-pressed="${st.bg === k}"></button>`).join('')}</div>`).join('')}</div>
+      <div class="vpsec"><p class="kicker">Words</p>
+        <label>Font<select id="vpfont">${Object.entries(VP_FONTS).map(([k, [, , l]]) => `<option value="${k}"${st.font === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label>Text size<input type="range" id="vpsize" min=".7" max="1.3" step=".05" value="${st.size}"></label>
+        <p class="vpgl">Colour</p><div class="segs" id="vpcol">${Object.entries(VP_COLS).map(([k, [l, c]]) => `<button data-v="${k}" aria-pressed="${st.col === k}">${c ? `<i style="background:${c}"></i>` : ''}${l}</button>`).join('')}</div>
+        <p class="vpgl">Line up</p><div class="segs" id="vpal"><button data-v="center" aria-pressed="${st.align === 'center'}">Centre</button><button data-v="left" aria-pressed="${st.align === 'left'}">Left</button></div>
+        <p class="vpgl">Just One More Lord logo</p><div class="segs" id="vplogo">${[['bc', 'Bottom'], ['bl', 'Bottom left'], ['br', 'Bottom right'], ['tc', 'Top']].map(([k, l]) => `<button data-v="${k}" aria-pressed="${st.logo === k}">${l}</button>`).join('')}</div></div>
+      <details class="vpsec"><summary>Change the verse or edit the words</summary><label>Verse<input id="vpr" value="${esc(ref)}"></label><label>Words (you can edit them)<textarea id="vpt" rows="5"></textarea></label></details>
+    </div></div></div></section>`;
+  // the passage: verses [{v,t}], translation name, link
+  let P = { ref, tr: pre?.tr || TRANS.find(t => t[0] === curTr())?.[0] || 'web', verses: pre?.verses || null, edited: '' };
+  const trName = () => P.tr === 'gloss' ? 'Word-for-word from the Hebrew/Greek' : (TRANS.find(t => t[0] === P.tr)?.[1] || 'World English Bible').split(' · ')[0];
+  const trShort = () => ({ web: 'WEB', kjv: 'KJV', asv: 'ASV', bbe: 'BBE', ylt: 'YLT', sna: 'Shona', tsn: 'Setswana', gloss: 'word-for-word' })[P.tr] || P.tr.toUpperCase();
+  const hashOf = () => { const p = parseRef(P.ref); if (!p) return 'read'; return `read-${p.book.code}.${p.ch}${/:/.test(P.ref) ? '.' + p.v1 + (p.v2 && p.v2 !== p.v1 && p.v2 < 999 ? '-' + p.v2 : '') : ''}`; };
+  const link = () => SITE + '#' + hashOf();
+  async function loadPassage() { try { const v = await bibleText(P.ref, P.tr); P.verses = v.verses?.length ? v.verses.map(x => ({ v: x.v, t: x.t })) : [{ v: 0, t: v.text }]; } catch { try { P.tr = 'gloss'; const t = await glossVerse(P.ref); P.verses = [{ v: 0, t }]; } catch { P.verses = [{ v: 0, t: '' }]; } }
+    $('#vpt').value = P.verses.map(x => x.t).join(' '); P.edited = ''; }
+  const fontOf = fs => { const [w, f] = VP_FONTS[st.font]; return `${w} ${fs}px ${f}`; };
+  const isLight = () => st.bg.startsWith('d:') && VP_DESIGNS.find(d => 'd:' + d[0] === st.bg)?.[2];
+  const textCol = () => st.col !== 'auto' ? VP_COLS[st.col][1] : isLight() ? '#10202a' : '#ffffff';
+  function wrap(x, text, maxW) { const lines = []; let ln = ''; for (const w of text.split(/\s+/)) { const t = ln ? ln + ' ' + w : w; if (x.measureText(t).width > maxW && ln) { lines.push(ln); ln = w; } else ln = t; } if (ln) lines.push(ln); return lines; }
+  // split into pages: as many whole verses as fit at a comfortable size (a long passage becomes a series)
+  function pages() { const [W, H] = VP_FORMATS[st.fmt], x = document.createElement('canvas').getContext('2d'), maxW = W * (st.fmt === 'wide' ? .8 : .78), maxH = H * (st.fmt === 'wide' ? .56 : .6), minFs = (st.fmt === 'wide' ? 34 : 46) * st.size;
+    const fits = arr => { x.font = fontOf(minFs); return wrap(x, `“${arr.map(v => v.t).join(' ')}”`, maxW).length * minFs * 1.3 <= maxH; };
+    // a verse (or edited words) too long for one picture is split at sentence ends, then by words
+    const units = []; for (const v of (P.edited ? [{ v: 0, t: P.edited }] : P.verses || [])) { if (fits([v])) { units.push(v); continue; }
+      let part = []; for (const sn of v.t.split(/(?<=[.;:?!”])\s+/)) { const words = fits([{ t: sn }]) ? [sn] : sn.split(/\s+/);
+        for (const w of words) { if (part.length && !fits([{ t: [...part, w].join(' ') }])) { units.push({ v: v.v, t: part.join(' ') }); part = []; } part.push(w); } }
+      if (part.length) units.push({ v: v.v, t: part.join(' ') }); }
+    const vs = units, out = []; let cur = [];
+    const push = arr => out.push({ text: arr.map(z => z.t).join(' '), a: arr[0]?.v, b: arr[arr.length - 1]?.v });
+    for (const v of vs) { if (cur.length && !fits([...cur, v])) { push(cur); cur = [v]; } else cur.push(v); }
+    if (cur.length) push(cur); return out.length ? out : [{ text: '' }]; }
+  let PG = [{ text: '' }], bgImg = null, logoImg = null;
+  function pageRef(i) { const g = PG[i]; if (PG.length < 2 || !g?.a) return P.ref; const p = parseRef(P.ref); return p ? `${p.book.name} ${p.ch}:${g.a}${g.b && g.b !== g.a ? '-' + g.b : ''}` : P.ref; }
+  function draw(i = st.page, c = $('#vpc')) { const [W, H] = VP_FORMATS[st.fmt]; c.width = W; c.height = H; const x = c.getContext('2d'); x.save();
+    if (st.bg.startsWith('d:')) VP_DESIGNS.find(d => 'd:' + d[0] === st.bg)?.[3](x, W, H);
+    else if (bgImg) { const r = Math.max(W / bgImg.width, H / bgImg.height); x.drawImage(bgImg, (W - bgImg.width * r) / 2, (H - bgImg.height * r) / 2, bgImg.width * r, bgImg.height * r); const sh = x.createLinearGradient(0, 0, 0, H); sh.addColorStop(0, 'rgba(2,10,16,.45)'); sh.addColorStop(.5, 'rgba(2,10,16,.6)'); sh.addColorStop(1, 'rgba(2,10,16,.75)'); x.fillStyle = sh; x.fillRect(0, 0, W, H); }
+    else { x.fillStyle = '#020a10'; x.fillRect(0, 0, W, H); }
+    const col = textCol(), light = col === '#10202a', maxW = W * (st.fmt === 'wide' ? .8 : .78), maxH = H * (st.fmt === 'wide' ? .56 : .6), left = (W - maxW) / 2, ax = st.align === 'left' ? left : W / 2;
+    let fs = (st.fmt === 'wide' ? 64 : st.fmt === 'tall' ? 92 : 84) * st.size, lines; const txt = `“${(PG[i]?.text || '').trim()}”`;
+    for (;;) { x.font = fontOf(fs); lines = wrap(x, txt, maxW); if (lines.length * fs * 1.3 <= maxH || fs < 22) break; fs -= 2; }
+    const lh = fs * 1.3, refFs = Math.round(Math.max(26, fs * .46)), blockH = lines.length * lh + refFs * 2.2, top = (st.logo === 'tc' ? H * .54 : H * .47) - blockH / 2;
+    x.textAlign = st.align === 'left' ? 'left' : 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = col; x.shadowColor = light ? 'transparent' : 'rgba(0,0,0,.55)'; x.shadowBlur = light ? 0 : fs * .25;
+    lines.forEach((l, k) => x.fillText(l, ax, top + k * lh + fs)); x.shadowBlur = 0;
+    x.font = `700 ${refFs}px Sora, sans-serif`; x.fillStyle = light ? '#8a5a00' : '#ffc72c'; const rl = `${pageRef(i)}${PG.length > 1 ? `  ·  ${i + 1}/${PG.length}` : ''}`.toUpperCase();
+    x.fillText(rl, ax, top + lines.length * lh + refFs * 1.6); x.font = `500 ${Math.round(refFs * .62)}px Sora, sans-serif`; x.fillStyle = light ? 'rgba(16,32,42,.65)' : 'rgba(255,255,255,.7)'; x.fillText(trName(), ax, top + lines.length * lh + refFs * 2.6);
+    // branding, small: logo + name
+    const ls = Math.round(Math.min(W, H) * .075), by = st.logo === 'tc' ? H * .05 : H - ls - H * .045, label = 'Just One More Lord'; x.font = `700 ${Math.round(ls * .38)}px Sora, sans-serif`; const tw = x.measureText(label).width, gw = ls * .62 + 12 + tw;
+    const bx = st.logo === 'bl' ? W * .06 : st.logo === 'br' ? W * .94 - gw : (W - gw) / 2; x.globalAlpha = .9; if (logoImg) x.drawImage(logoImg, bx, by, ls * .62, ls * .62 * 160 / 127 * .82);
+    x.textAlign = 'left'; x.fillStyle = light ? '#10202a' : '#ffffff'; x.fillText(label, bx + ls * .62 + 12, by + ls * .5); x.globalAlpha = 1;
+    // photo credit (Creative Commons photos need it)
+    if (st.bg.startsWith('p:')) { const im = window.JOM_IMAGES[st.bg.slice(2)], p = byId[st.bg.slice(2)]; if (im) { x.font = `400 ${Math.max(14, Math.round(H / 90))}px "Source Sans 3", sans-serif`; x.fillStyle = 'rgba(255,255,255,.6)'; x.textAlign = st.logo === 'br' ? 'left' : 'right'; x.fillText(`${p?.n || ''} · Photo: ${(im.a || 'Wikimedia Commons').slice(0, 40)} · ${im.l || ''}`, st.logo === 'br' ? W * .03 : W * .97, H - H * .015); } }
+    x.restore();
+    const pg = $('#vppg'); if (pg) { pg.hidden = PG.length < 2; $('#vppn').textContent = `Picture ${i + 1} of ${PG.length}`; } }
+  const redraw = () => { PG = pages(); if (st.page >= PG.length) st.page = 0; draw(); keep(); };
+  async function setBg(k) { st.bg = k; $$('.vpbg').forEach(b => b.setAttribute('aria-pressed', b.dataset.bg === k)); bgImg = null;
+    if (!k.startsWith('d:')) { const src = k.startsWith('o:') ? VP_OWN.find(o => 'o:' + o[0] === k)?.[2] : window.JOM_IMAGES[k.slice(2)]?.f; if (src) await new Promise(r => { const i = new Image(); i.onload = () => { bgImg = i; r(); }; i.onerror = r; i.src = src; }); }
+    redraw(); }
+  // thumbnails
+  for (const b of $$('.vpbg')) { const k = b.dataset.bg; if (k.startsWith('d:')) { const c = document.createElement('canvas'); c.width = 96; c.height = 96; VP_DESIGNS.find(d => 'd:' + d[0] === k)[3](c.getContext('2d'), 96, 96); b.style.backgroundImage = `url(${c.toDataURL()})`; }
+    else b.style.backgroundImage = `url('${esc(k.startsWith('o:') ? VP_OWN.find(o => 'o:' + o[0] === k)[2] : window.JOM_IMAGES[k.slice(2)].f)}')`; }
+  const seg = (id, key) => { $('#' + id).onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; st[key] = b.dataset.v; $$(`#${id} [data-v]`).forEach(z => z.setAttribute('aria-pressed', z === b)); if (key === 'fmt') st.page = 0; redraw(); }; };
+  seg('vpfmt', 'fmt'); seg('vpcol', 'col'); seg('vpal', 'align'); seg('vplogo', 'logo');
+  $('.vpctl').addEventListener('click', e => { const b = e.target.closest('[data-bg]'); if (b) setBg(b.dataset.bg); });
+  $('#vpfont').onchange = async e => { st.font = e.target.value; try { await document.fonts.load(fontOf(40)); } catch {} redraw(); };
+  $('#vpsize').oninput = e => { st.size = +e.target.value; redraw(); };
+  $('#vpt').oninput = e => { P.edited = e.target.value.trim(); redraw(); };
+  $('#vpr').onchange = async e => { const p = parseRef(e.target.value); if (!p) { toast('Type a reference like John 3:16'); return; } P.ref = e.target.value.trim(); sessionStorage.removeItem('jom:vp'); await loadPassage(); st.page = 0; redraw(); };
+  $('#vpprv').onclick = () => { st.page = (st.page - 1 + PG.length) % PG.length; draw(); }; $('#vpnxt').onclick = () => { st.page = (st.page + 1) % PG.length; draw(); };
+  // output
+  const blobOf = i => new Promise(r => { const c = document.createElement('canvas'); draw(i, c); c.toBlob(r, 'image/jpeg', .92); });
+  const fname = i => `${P.ref.replace(/[^\w]+/g, '-')}${PG.length > 1 ? '-' + (i + 1) : ''}.jpg`;
+  const shareText = () => `“${(P.edited || (P.verses || []).map(v => v.t).join(' ')).trim()}”\n— ${P.ref} (${trShort()})\n\nRead it on Just One More Lord 👉 ${link()}`;
+  $('#vpsh').onclick = async () => { const files = []; for (let i = 0; i < PG.length; i++) files.push(new File([await blobOf(i)], fname(i), { type: 'image/jpeg' }));
+    const data = { files, title: P.ref, text: `${P.ref} (${trShort()}) — read it on Just One More Lord 👉 ${link()}` };
+    if (navigator.canShare?.(data)) { try { await navigator.share(data); } catch (e) { if (e.name !== 'AbortError') toast('Sharing was cancelled'); } }
+    else { for (let i = 0; i < files.length; i++) { const a = document.createElement('a'); a.href = URL.createObjectURL(files[i]); a.download = files[i].name; a.click(); } copyText(data.text); toast(files.length > 1 ? `${files.length} pictures saved, and the link copied` : 'Picture saved, and the link copied — attach it in WhatsApp or Facebook'); } };
+  $('#vpdl').onclick = async () => { for (let i = 0; i < PG.length; i++) { const a = document.createElement('a'); a.href = URL.createObjectURL(await blobOf(i)); a.download = fname(i); a.click(); } toast(PG.length > 1 ? `${PG.length} pictures saved` : 'Picture saved'); };
+  $('#vptx').onclick = async () => { const t = shareText(); if (navigator.share) { try { await navigator.share({ title: P.ref, text: t }); return; } catch (e) { if (e.name === 'AbortError') return; } } copyText(t).then(() => toast('Copied with the link — paste it anywhere')); };
+  $('#vpcp').onclick = () => copyText(shareText()).then(ok => toast(ok ? 'Copied with the link' : 'Could not copy on this phone'));
+  logoImg = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = 'img/logo-sm.webp'; });
+  try { await Promise.all(Object.values(VP_FONTS).map(([w, f]) => document.fonts.load(`${w} 40px ${f}`))); } catch {}
+  if (P.verses) $('#vpt').value = P.verses.map(x => x.t).join(' '); else await loadPassage();
+  await setBg(st.bg);
 }
+
 
 /* ---------- lesson & sermon builder ---------- */
 if (!Array.isArray(MY.lesson)) MY.lesson = [];
@@ -3177,7 +3327,12 @@ function viewFamily2() {
 const RMODES = [['', 'Neon'], ['paper', 'Paper'], ['sepia', 'Sepia'], ['night', 'Night']];
 function applyReadMode() { document.documentElement.dataset.read = localStorage.getItem('jom:readmode') || ''; }
 applyReadMode();
-function readModeBar() { const m = localStorage.getItem('jom:readmode') || ''; return `<span class="rmodes" role="group" aria-label="Reading mode">${RMODES.map(([k, l]) => `<button class="rm rm-${k || 'neon'}" data-rm="${k}" aria-pressed="${k === m}" title="${l} mode">${l}</button>`).join('')}</span>`; }
+function readModeBar() { const m = localStorage.getItem('jom:readmode') || '', lh = localStorage.getItem('jom:lh') || '1.7'; return `<span class="rmodes" role="group" aria-label="Reading mode">${RMODES.map(([k, l]) => `<button class="rm rm-${k || 'neon'}" data-rm="${k}" aria-pressed="${k === m}" title="${l} mode">${l}</button>`).join('')}</span>
+  <span class="rmodes" role="group" aria-label="Line spacing">${[['1.45', 'Compact'], ['1.7', 'Normal'], ['2.05', 'Roomy']].map(([v, l]) => `<button class="rm" data-lh="${v}" aria-pressed="${v === lh}">${l} lines</button>`).join('')}</span>
+  <span class="rmodes" role="group" aria-label="Text size"><button class="rm" data-rsz="-0.1" aria-label="Smaller text">A−</button><button class="rm" data-rsz="0.1" aria-label="Bigger text">A+</button></span>`; }
+const applyLH = () => document.documentElement.style.setProperty('--rlh', localStorage.getItem('jom:lh') || '1.7'); applyLH();
+document.addEventListener('click', e => { const l = e.target.closest('[data-lh]'); if (l) { localStorage.setItem('jom:lh', l.dataset.lh); applyLH(); $$('[data-lh]').forEach(x => x.setAttribute('aria-pressed', x === l)); }
+  const z = e.target.closest('[data-rsz]'); if (z) { PREF.size = Math.min(1.8, Math.max(.8, Math.round(((PREF.size || 1) + +z.dataset.rsz) * 10) / 10)); savePrefs(); toast(`Text size ${Math.round(PREF.size * 100)}%`); } });
 document.addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (!b) return; localStorage.setItem('jom:readmode', b.dataset.rm); applyReadMode(); $$('[data-rm]').forEach(x => x.setAttribute('aria-pressed', x.dataset.rm === b.dataset.rm)); });
 
 /* ---------- quiz battles (same questions for everyone with the link) ---------- */
@@ -5011,6 +5166,7 @@ async function render() {
     else if (h === 'search') { await viewSearch(); let q = state.lastQuery; if (!q) { try { q = sessionStorage.getItem('bpt:q') || ''; } catch {} } addAnswers(q); addPeopleAnswers(q); addEverything(q); }
     else if (h === 'about') { viewAbout(); $('main .wrap')?.insertAdjacentHTML('afterbegin', `<div class="panel aboutpeople"><p class="kicker">People of the Bible</p><h2>Look up anyone in the Bible</h2><p>Family, dates and age, where they lived and died on a map, journeys, life events and every verse — for over 3,000 people.</p><form class="bigsearch" id="apf" role="search"><label class="sr" for="apq">Name</label><input id="apq" type="search" placeholder="Type a name, e.g. Moses"><button class="btn" type="submit">Look up</button></form><p class="small"><button class="inl" data-go="chronology">From Adam to today: the age of mankind in the Bible</button></p></div>`); $('#apf')?.addEventListener('submit', e => { e.preventDefault(); go('people-' + encodeURIComponent($('#apq').value.trim())); }); }
     else if (h === 'concordance') await viewConcordance();
+    else if (h === 'bible') await viewBibleHome();
     else if (h === 'read' || h.startsWith('read-')) await viewRead(h.slice(5));
     else if (h === 'library') viewLibrary();
     else if (h === 'plans') viewPlans();
@@ -5178,7 +5334,7 @@ function menuAllHTML() {
   btn.onclick = () => open(sheet.hidden); $('#menuX').onclick = () => open(false);
   sheet.addEventListener('click', e => { if (e.target === sheet || e.target.closest('[data-go]')) open(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) open(false); });
-  const mark = () => { const h = (location.hash.slice(1) || 'home').split('-')[0]; const map = { read: 'read', parallel: 'read', gospel: 'gospel', grace: 'gospel', teachings: 'teachings', notes: 'teachings', lesson: 'teachings', home: 'home', '': 'home' };
+  const mark = () => { const h = (location.hash.slice(1) || 'home').split('-')[0]; const map = { read: 'read', bible: 'read', parallel: 'read', gospel: 'gospel', grace: 'gospel', teachings: 'teachings', notes: 'teachings', lesson: 'teachings', home: 'home', '': 'home' };
     $$('#tabbar [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === map[h])); open(false); };
   window.addEventListener('hashchange', mark); mark();
   setInterval(() => { const t = $('#tabMsg'); if (t) { const n = typeof MSG === 'object' ? MSG.unread : 0; t.textContent = n ? (n > 9 ? '9+' : n) : ''; } }, 2000);
