@@ -3603,8 +3603,6 @@ function graceNoteHTML(b, ch, n) { return `<div class="gnote"><p class="kicker">
 // iPhone YouTube app and drop the query, so every link is a normal YouTube search that names the teacher.
 const YT_WHO = { wommack: 'Andrew Wommack', olivier: 'Richard Olivier Harvest Church', mohler: 'Dan Mohler' };
 function ytSearch(t, q) { return `https://www.youtube.com/results?search_query=${encodeURIComponent(((YT_WHO[t] || TNAME[t] || '') + ' ' + q).trim())}`; }
-function hearItLinks(q) { const p = `"${q}"`; // quoted so YouTube matches the chapter exactly, not every "James" video
-  return `<div class="linkrow">${[['wommack', 'Andrew Wommack'], ['olivier', 'Richard Olivier'], ['mohler', 'Dan Mohler']].map(([t, n]) => `<a class="btn ghost sm" target="_blank" rel="noopener" href="${ytSearch(t, p)}">${n}</a>`).join('')}</div>`; }
 function graceHTML(b, ch) {
   const [tag, cov] = covenantNote(b, ch); const notes = graceNotesFor(b.code, ch);
   return `<p class="gtag">${esc(tag)}</p><p class="small">${esc(cov)}</p>
@@ -3612,7 +3610,6 @@ function graceHTML(b, ch) {
     ${notes.map(n => graceNoteHTML(b, ch, n)).join('')}
     <h3>How ${esc(b.name)} points to Jesus</h3><p class="small">${esc(GRACE.books[b.i] || '')}</p>
     <h3>Four questions for any passage</h3><ol class="small gq"><li>Who is speaking, and to whom?</li><li>Is this before or after the cross, under the law or under grace?</li><li>What did Jesus fulfil, finish or provide here?</li><li>What does this show about the Father\'s love? Jesus is the exact picture of him (Hebrews 1:3; John 14:9).</li></ol>
-    <h3>Hear it taught</h3><p class="small muted">Find teaching on ${esc(b.name)} ${ch} on YouTube:</p>${hearItLinks(`${b.name} ${ch}`)}
     <p class="small muted">A devotional lens from the finished-work, new covenant grace teaching. Test everything with Scripture (Acts 17:11). <button class="inl" data-go="grace">All grace notes</button></p>`;
 }
 function viewGrace() {
