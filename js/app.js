@@ -1242,7 +1242,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('#selbar, button, a, input, select, textarea')) return;
   const v = e.target.closest('#rtext .rverse'), l = e.target.closest('.letter .lline');
   if (!v && !l) return; if (String(getSelection()).trim().length > 1) return; // they are drag-selecting words
-  e.stopPropagation(); (v || l).classList.toggle('sel'); refreshSel();
+  e.stopPropagation(); (v || l).classList.toggle('sel'); try { (v || l).blur(); } catch {} refreshSel();
 }, true);
 /* drag-select words → share exactly those words */
 let selT; document.addEventListener('selectionchange', () => { clearTimeout(selT); selT = setTimeout(() => {

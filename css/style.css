@@ -1513,3 +1513,8 @@ body.chatmode .composer{position:static;padding-bottom:calc(10px + env(safe-area
 .bbooks{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-bottom:10px}
 .bbooks button{min-height:44px;border-radius:12px;border:1px solid var(--card-bd);background:var(--card2);color:var(--ink);font-weight:600;text-align:left;padding:8px 12px}
 .bbooks button:hover{border-color:var(--gold)}
+/* verse tap: no phone tap-flash boxes, no sticky hover/focus fill on touch screens, clean selection that wraps line by line */
+.rverse,.lline{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+@media(hover:none){.rverse:hover,.rverse:focus{background:none}.rverse[data-hl=gold]:hover,.rverse[data-hl=gold]:focus{background:rgba(255,199,44,.22)}.rverse[data-hl=aqua]:hover,.rverse[data-hl=aqua]:focus{background:rgba(0,209,255,.2)}.rverse[data-hl=green]:hover,.rverse[data-hl=green]:focus{background:rgba(57,255,156,.18)}.rverse[data-hl=rose]:hover,.rverse[data-hl=rose]:focus{background:rgba(255,122,168,.2)}}
+.rverse.sel,.rverse.sel:hover,.rverse.sel:focus{background:rgba(0,209,255,.16)}
+.rverse.speaking{box-shadow:none}
