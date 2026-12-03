@@ -1177,7 +1177,7 @@ function selBar() {
   b = document.createElement('div'); b.id = 'selbar'; b.className = 'selbar noprint'; b.setAttribute('role', 'toolbar'); b.setAttribute('aria-label', 'Share what you selected');
   b.innerHTML = `<div class="selhead"><b id="sellbl"></b><button class="selx" data-s="close" aria-label="Close">×</button></div>
     <div class="hlrow selhl" role="group" aria-label="Highlight colour">${HLC.map(([c, l]) => `<button class="hl-dot hl-${c}" data-shl="${c}" aria-label="Highlight ${l}"></button>`).join('')}<button class="hl-dot hl-none" data-shl="" aria-label="Remove highlight">×</button></div>
-    <div class="selbtns"><button data-s="copy">${SHICON.copy}<span>Copy</span></button><button data-s="wa">${SHICON.wa}<span>WhatsApp</span></button><button data-s="fb">${SHICON.fb}<span>Facebook</span></button><button data-s="tt">${SHICON.tt}<span>TikTok</span></button><button data-s="friend">${SHICON.friend}<span>Friend</span></button><button data-s="more">${ICON.share}<span>More</span></button><button data-s="pic" class="vonly">${SHICON.pic}<span>Picture</span></button><button data-s="study" class="vonly">${SHICON.study}<span>Study</span></button></div>`;
+    <div class="selbtns"><button data-s="note" class="vonly"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5zM14 4v5h5M8 13h8M8 17h5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Note</span></button><button data-s="copy">${SHICON.copy}<span>Copy</span></button><button data-s="wa">${SHICON.wa}<span>WhatsApp</span></button><button data-s="fb">${SHICON.fb}<span>Facebook</span></button><button data-s="pic" class="vonly">${SHICON.pic}<span>Picture</span></button><button data-s="study" class="vonly">${SHICON.study}<span>Study</span></button><button data-s="friend">${SHICON.friend}<span>Friend</span></button><button data-s="tt">${SHICON.tt}<span>TikTok</span></button><button data-s="more">${ICON.share}<span>More</span></button></div>`;
   b.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); }); // keep a drag-selection alive while tapping the bar
   b.onclick = e => { const h = e.target.closest('[data-shl]'); if (h) return selHighlight(h.dataset.shl); const a = e.target.closest('[data-s]')?.dataset.s; if (a) sendShare(a, SEL); };
   document.body.append(b); return b;
@@ -1214,6 +1214,7 @@ async function sendShare(a, s) {
     else copyText(msg).then(() => toast('Copied with the link — paste it anywhere')); }
   if (a === 'pic' && s.first) { hideSel(); const ref = (s.label || s.first).replace(/\s*\([^)]*\)\s*$/, '').replace(/–/g, '-'); try { sessionStorage.setItem('jom:vp', JSON.stringify({ ref, tr: s.tr || curTr(), verses: s.verses || null })); } catch {} go('versepic-' + encodeURIComponent(ref)); }
   if (a === 'study' && s.first) openVerse(s.first);
+  if (a === 'note' && s.first) { const r = s.first; hideSel(); openVerse(r); let n = 0; const f = () => { const ta = $('#dlg [data-note]'); if (ta) { ta.scrollIntoView({ block: 'center' }); ta.focus(); } else if (n++ < 40) setTimeout(f, 100); }; setTimeout(f, 150); }
   if (a === 'friend') shareToFriend(s);
   if (s === SEL && a !== 'more') hideSel(a !== 'copy');
 }

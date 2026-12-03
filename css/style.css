@@ -1524,3 +1524,6 @@ body.chatmode .composer{position:static;padding-bottom:calc(10px + env(safe-area
 /* the share bar hides completely when nothing is selected (it used to peek above the tab bar) */
 .selbar{visibility:hidden;pointer-events:none;transition:transform .25s ease,visibility 0s linear .25s}
 .selbar.on{visibility:visible;pointer-events:auto;transition:transform .25s ease,visibility 0s}
+/* share bar: every button in view (two rows on phones), Note first */
+.selbtns{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px;overflow:visible}
+.selbtns button{min-height:58px}
