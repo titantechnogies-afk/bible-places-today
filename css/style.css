@@ -1518,3 +1518,9 @@ body.chatmode .composer{position:static;padding-bottom:calc(10px + env(safe-area
 @media(hover:none){.rverse:hover,.rverse:focus{background:none}.rverse[data-hl=gold]:hover,.rverse[data-hl=gold]:focus{background:rgba(255,199,44,.22)}.rverse[data-hl=aqua]:hover,.rverse[data-hl=aqua]:focus{background:rgba(0,209,255,.2)}.rverse[data-hl=green]:hover,.rverse[data-hl=green]:focus{background:rgba(57,255,156,.18)}.rverse[data-hl=rose]:hover,.rverse[data-hl=rose]:focus{background:rgba(255,122,168,.2)}}
 .rverse.sel,.rverse.sel:hover,.rverse.sel:focus{background:rgba(0,209,255,.16)}
 .rverse.speaking{box-shadow:none}
+/* the "you are here" glow on a verse: colour only (a soft glow left boxes behind on iPhones) */
+@keyframes flash{0%,40%{background:rgba(255,199,44,.4)}100%{background:transparent}}
+.rverse.flash{box-shadow:none}
+/* the share bar hides completely when nothing is selected (it used to peek above the tab bar) */
+.selbar{visibility:hidden;pointer-events:none;transition:transform .25s ease,visibility 0s linear .25s}
+.selbar.on{visibility:visible;pointer-events:auto;transition:transform .25s ease,visibility 0s}

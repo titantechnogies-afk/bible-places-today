@@ -1147,7 +1147,7 @@ async function viewRead(arg) {
   { const det = $('.cmtpanel'); const load = async () => { $('#rcmt').innerHTML = '<p class="small muted"><span class="spin sk-on"></span>Loading…</p>'; $('#rcmt').innerHTML = await commentaryHTML(b.i, ch); }; det.addEventListener('toggle', () => { if (det.open && !$('#rcmt').dataset.l) { $('#rcmt').dataset.l = 1; load(); } }); $('#commSel', det).onchange = e => { localStorage.setItem('jom:comm', e.target.value); load(); }; }
   if (localStorage.getItem('jom:ws') === '1') { $('#rsrc').textContent = `Word study · ${b.i < 39 ? 'Hebrew' : 'Greek'} with literal English`; $('.ttsbar')?.remove(); $('#rtext').innerHTML = await wordStudyHTML(b, ch); $('#rtext').onclick = null; }
   $('#rtext').onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('rverse')) { e.preventDefault(); openVerse(e.target.dataset.ref); } };
-  if (hv) { const els = verseSpanNums(hv).map(n => $('#v' + n)).filter(Boolean); els.forEach(el => el.classList.add('flash')); els[0]?.scrollIntoView({ block: 'center' }); }
+  if (hv) { const els = verseSpanNums(hv).map(n => $('#v' + n)).filter(Boolean); els.forEach(el => { el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2600); }); els[0]?.scrollIntoView({ block: 'center' }); }
   const key = `${b.name} ${ch}`; const fromRefs = PLACES.filter(p => (p.v || []).some(v => chapterKey(v[0]) === key || chapterKey(v[0]).replace(/^Psalm /, 'Psalms ') === key)).map(p => p.id);
   const ids = [...new Set([...fromRefs, ...placesInText(ct.verses.map(x => x.t).join(' '))])].slice(0, 30); const ps = ids.map(i => byId[i]).filter(Boolean);
   $('#rplaces').innerHTML = ps.length ? ps.map(p => `<button class="chip" data-go="place-${p.id}">${esc(p.n)}</button>`).join('') : '<p class="muted small">No mapped places are named in this chapter.</p>';
@@ -1791,7 +1791,7 @@ function wireTTS() {
   TTS.i = 0; let auto = false; try { auto = sessionStorage.getItem('jom:autoplay') === '1'; sessionStorage.removeItem('jom:autoplay'); } catch {}
   if (auto) setTimeout(() => b.click(), 400);
 }
-window.addEventListener('hashchange', () => { if (TTS.on) ttsStop(); });
+window.addEventListener('hashchange', () => { if (TTS.on) ttsStop(); try { hideSel(); } catch {} });
 
 /* ---------- cross-references (OpenBible.info, CC BY) ---------- */
 const xrefCache = {};
