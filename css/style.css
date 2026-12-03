@@ -1527,3 +1527,40 @@ body.chatmode .composer{position:static;padding-bottom:calc(10px + env(safe-area
 /* share bar: every button in view (two rows on phones), Note first */
 .selbtns{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px;overflow:visible}
 .selbtns button{min-height:58px}
+
+/* Explore this passage */
+.deep .wrap{max-width:900px}
+.trail{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 14px;font-size:calc(14px * var(--fs,1))}
+.trail button:not(.inl){min-height:36px;padding:4px 12px;border-radius:999px;border:1px solid var(--card-bd);background:var(--card2);color:var(--ink);font-weight:600}
+.trail button[aria-current=true]{border-color:var(--gold);color:var(--gold2)}
+.dctx{padding:16px 18px;border-radius:var(--r-card);background:var(--glass);border:1px solid var(--card-bd);margin:10px 0}
+.dctx .vtext{margin:0;font-size:calc(20px * var(--fs,1))}.dfade{opacity:.55}.dfocus{background:rgba(255,199,44,.14);border-radius:4px}
+.dctx sup{font:700 calc(11px * var(--fs,1)) Sora,sans-serif;color:var(--gold2);margin-right:3px}
+.dnav{position:sticky;top:calc(var(--toph,110px));z-index:5;padding:8px 0;background:linear-gradient(var(--bg) 70%,transparent);flex-wrap:nowrap;overflow-x:auto}
+.dnav .chip{flex:none;text-decoration:none}
+.dsec{margin:22px 0;padding:18px;border-radius:var(--r-card);background:var(--glass);border:1px solid var(--card-bd);scroll-margin-top:170px}
+.dsec h2{font-family:Sora,sans-serif;margin:0 0 8px}
+.cmap{position:relative;width:100%;max-width:520px;aspect-ratio:1;margin:8px auto}
+.cmap svg{position:absolute;inset:0;width:100%;height:100%}.cmap line{stroke:rgba(127,239,255,.35);stroke-width:1.5}
+.cnode{position:absolute;transform:translate(-50%,-50%);max-width:34%;min-height:40px;padding:6px 10px;border-radius:999px;font:600 calc(12.5px * var(--fs,1)) Sora,sans-serif;line-height:1.15;color:var(--ink);background:#06202b;border:1.5px solid;white-space:normal;text-align:center}
+.cnode.ot{border-color:#ffc72c}.cnode.nt{border-color:#00d1ff}
+.cnode.center{max-width:46%;padding:10px 14px;font-size:calc(14px * var(--fs,1));background:linear-gradient(135deg,#00d1ff,#ffc72c);color:#05141c;border:0;box-shadow:0 0 22px rgba(0,209,255,.4)}
+.cnode[aria-pressed=true]{box-shadow:0 0 0 3px rgba(255,255,255,.6)}
+.lgd{display:inline-flex;align-items:center;gap:4px;margin-left:8px}.lgd::before{content:"";width:12px;height:12px;border-radius:50%;border:2px solid}.lgd.ot::before{border-color:#ffc72c}.lgd.nt::before{border-color:#00d1ff}
+.cpeek{padding:14px;border-radius:var(--r-item);background:rgba(0,209,255,.08);border:1px solid rgba(0,209,255,.3);margin-top:6px}
+.dpro{margin:12px 0}.dpro2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}@media(max-width:620px){.dpro2{grid-template-columns:1fr}}
+.dpro2 article{padding:12px;border-radius:var(--r-item);background:rgba(5,20,28,.5);border:1px solid var(--card-bd)}
+:root[data-theme=light] .cnode{background:#fff}
+/* study helper (shown only once switched on) */
+.aionly{display:none!important}.aion .aionly{display:revert!important}.aion .bqi.aionly,.aion .pill.aionly{display:flex!important}
+.askband .wrap{max-width:820px}
+.askf{display:flex;gap:10px;align-items:flex-end;margin:12px 0}.askf textarea{flex:1;min-height:56px;padding:12px 14px;border-radius:16px;border:1px solid rgba(31,224,208,.35);background:rgba(5,20,28,.7);color:var(--ink);font:inherit;font-size:calc(17px * var(--fs,1))}
+.askcard{margin:16px 0;padding:18px;border-radius:var(--r-card);background:var(--glass);border:1px solid var(--card-bd)}
+.askq{font-family:Sora,sans-serif;font-weight:700;font-size:calc(18px * var(--fs,1));margin:0 0 10px;color:var(--gold2)}
+.asksum{font-size:calc(18px * var(--fs,1));line-height:1.55}
+.asksec{margin:12px 0;padding:12px 14px;border-radius:var(--r-item);background:rgba(5,20,28,.45);border-left:4px solid #00d1ff}
+.asksec.k-scripture{border-left-color:#ffc72c}.asksec.k-background{border-left-color:#1fe0d0}.asksec.k-language{border-left-color:#b48cff}.asksec.k-prophecy{border-left-color:#ff7aa8}.asksec.k-interpretation{border-left-color:#8aa0aa}
+.kbadge{display:inline-block;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.1);margin-right:4px}
+.askconn{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}.askconn p{flex-basis:100%;margin:2px 0 0}
+.badref{text-decoration:line-through;opacity:.6}
+.askwarn{margin-top:18px}

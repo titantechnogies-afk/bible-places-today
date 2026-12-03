@@ -1057,7 +1057,7 @@ function verseTools(ref) {
     <button class="pill${saved ? ' on' : ''}" data-act="save" aria-pressed="${saved}">${ICON.star(saved)}<span>${saved ? 'Saved' : 'Save verse'}</span></button>
     <span class="hlrow" role="group" aria-label="Highlight colour">${HLC.map(([c, l]) => `<button class="hl-dot hl-${c}${MY.hl[ref] === c ? ' on' : ''}" data-hl="${c}" aria-label="Highlight ${l}" aria-pressed="${MY.hl[ref] === c}"></button>`).join('')}<button class="hl-dot hl-none" data-hl="" aria-label="Remove highlight">×</button></span>
     <button class="pill" data-act="share">${ICON.share}<span>Share</span></button>
-    <button class="pill" data-act="read">Read chapter</button><button class="pill" data-act="cmp">Compare translations</button><a class="pill" href="${esc(nkjvLink(ref))}" target="_blank" rel="noopener">Read in NKJV ↗</a><button class="pill" data-act="mem">Memorise</button><button class="pill" data-act="cmt">Commentary</button><button class="pill" data-act="pic">Make a picture</button><button class="pill" data-act="journal">✏️ Journal</button><button class="pill" data-act="friend">Send to a friend</button><button class="pill" data-act="les">Add to lesson</button></div>
+    <button class="pill" data-act="read">Read chapter</button><button class="pill" data-act="cmp">Compare translations</button><a class="pill" href="${esc(nkjvLink(ref))}" target="_blank" rel="noopener">Read in NKJV ↗</a><button class="pill" data-act="mem">Memorise</button><button class="pill" data-act="cmt">Commentary</button><button class="pill" data-act="pic">Make a picture</button><button class="pill" data-go="deep-${esc(readHash(ref))}">Explore connections</button><button class="pill aionly" data-go="ask-${esc(readHash(ref))}">Ask about this verse</button><button class="pill" data-act="journal">✏️ Journal</button><button class="pill" data-act="friend">Send to a friend</button><button class="pill" data-act="les">Add to lesson</button></div>
     <label class="notebox"><span class="kicker">My note</span><textarea rows="2" placeholder="Write a thought, prayer or question… Add #tags like #healing to group your notes" data-note>${esc(MY.notes[ref]?.t || '')}</textarea></label>`;
 }
 function wireVerseTools(box, ref, getText) {
@@ -2429,7 +2429,7 @@ const HUBI = { listen: 'M8 5v14l11-7z', grace: 'M12 3v18M7 8h10', compare: 'M4 7
 const hubIco = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${HUBI[k]}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 function chapterHub(b, ch) {
   const key = `${b.name} ${ch}`, mine = Object.keys({ ...MY.notes, ...MY.hl, ...MY.verses }).filter(r => r.startsWith(key + ':')).length, tch = chapterTeach(b.name, ch).length;
-  const T = [['listen', 'listen', 'Listen'], ['grace', 'grace', 'Grace lens'], ['compare', 'compare', 'Compare'], ['nkjv', 'book', 'NKJV ↗'], ['words', 'words', b.i < 39 ? 'Hebrew' : 'Greek'], ['about', 'book', 'About ' + (b.name.length > 9 ? 'book' : b.name)], ['xref', 'xref', 'Cross-refs'], ['places', 'map', 'Places', '…'], ['cmt', 'book', 'Commentary'], ['teach', 'teach', 'Teachings', tch || ''], ['mine', 'note', 'My notes', mine || ''], ['journal', 'pen', 'Journal'], ['share', 'share', 'Share']];
+  const T = [['listen', 'listen', 'Listen'], ['grace', 'grace', 'Grace lens'], ['compare', 'compare', 'Compare'], ['nkjv', 'book', 'NKJV ↗'], ['words', 'words', b.i < 39 ? 'Hebrew' : 'Greek'], ['about', 'book', 'About ' + (b.name.length > 9 ? 'book' : b.name)], ['xref', 'xref', 'Cross-refs'], ['deep', 'map', 'Explore'], ['places', 'map', 'Places', '…'], ['cmt', 'book', 'Commentary'], ['teach', 'teach', 'Teachings', tch || ''], ['mine', 'note', 'My notes', mine || ''], ['journal', 'pen', 'Journal'], ['share', 'share', 'Share']];
   return `<nav class="hub" id="rhub" aria-label="Study ${esc(key)}">${T.map(([k, ic, l, n]) => `<button data-hub="${k}"${k === 'words' ? ` aria-pressed="${localStorage.getItem('jom:ws') === '1'}"` : ''}>${hubIco(ic)}<span>${esc(l)}</span>${n !== undefined && n !== '' ? `<i data-n="${k}">${n}</i>` : ''}</button>`).join('')}</nav>`; }
 function wireHub(b, ch, nPlaces) {
   const hub = $('#rhub'); if (!hub) return; const key = `${b.name} ${ch}`;
@@ -2439,6 +2439,7 @@ function wireHub(b, ch, nPlaces) {
     if (k === 'listen') { if ($('#ttsPlay')) { $('#ttsPlay').scrollIntoView({ block: 'center', behavior: 'smooth' }); $('#ttsPlay').click(); } else { localStorage.setItem('jom:ws', '0'); viewRead(`${b.code}.${ch}`); } }
     else if (k === 'grace') { const g = $('.gracepanel'); if (g) { g.open = true; g.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
     else if (k === 'about') go('books-' + b.i);
+    else if (k === 'deep') { const s1 = $('#rtext .rverse.sel'); go(`deep-${b.code}.${ch}.${s1 ? s1.id.slice(1) : (MY.lastV || '').startsWith(`${b.code}.${ch}.`) ? MY.lastV.split('.')[2] : 1}`); }
     else if (k === 'compare') go(`parallel-${b.code}.${ch}`);
     else if (k === 'nkjv') window.open(nkjvLink(key), '_blank', 'noopener');
     else if (k === 'words') { localStorage.setItem('jom:ws', localStorage.getItem('jom:ws') === '1' ? '0' : '1'); viewRead(`${b.code}.${ch}`); }
@@ -2629,7 +2630,7 @@ async function viewBibleHome() {
   setNav('read'); document.title = 'Bible — Just One More Lord'; await loadConc().catch(() => {});
   const lastK = MY.lastV && MY.lastV.startsWith((MY.last || '') + '.') ? MY.lastV : MY.last, x = votd(), rec = (MY.recent || []).filter(k => k !== MY.last).slice(0, 8);
   const Q = [['read-' + (MY.last || 'Jhn.1'), 'book', 'Read', 'Pick any book and chapter', 'books'], ['search-adv', 'xref', 'Search', 'Words, phrases, references'], ['parallel-' + (MY.last || 'Jhn.1'), 'compare', 'Compare', 'Translations side by side'],
-    ['study', 'teach', 'Study', 'Hebrew, Greek and word studies'], ['plans', 'compare', 'Reading plans', 'A little every day'], ['library', 'note', 'Saved', 'Verses, highlights and notes'], ['versepic', 'share', 'Share Scripture', 'Make a verse picture']];
+    ['study', 'teach', 'Study', 'Hebrew, Greek and word studies'], ['plans', 'compare', 'Reading plans', 'A little every day'], ['library', 'note', 'Saved', 'Verses, highlights and notes'], ['versepic', 'share', 'Share Scripture', 'Make a verse picture'], ['ask', 'teach', 'Ask', 'Questions about the Bible', 'ai']];
   main.innerHTML = `<section class="band bhome"><div class="wrap">
     <p class="kicker">The Word of God</p><h1>Bible</h1>
     <form class="goto" id="bgo" role="search"><label class="sr" for="bgoq">Go to a passage</label><input id="bgoq" placeholder="Go to… e.g. Romans 8:28 or Psalm 23" autocomplete="off"><button class="btn" type="submit">Open</button></form>
@@ -2637,7 +2638,7 @@ async function viewBibleHome() {
     ${x ? `<div class="votdcard bvotd"><p class="kicker">Daily Scripture · ${new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
       <blockquote class="vtext" id="bvt"><span class="spin sk-on"></span></blockquote><p class="votdref"><b>${esc(x.ref)}</b></p>
       <div class="linkrow"><button class="btn sm" data-go="read-${esc(x.at)}">Read it in context</button><button class="btn ghost sm" id="bvsave">${MY.verses[x.ref] ? '★ Saved' : '☆ Save'}</button><button class="btn ghost sm" data-go="versepic-${encodeURIComponent(x.ref)}">Share picture</button><button class="btn ghost sm" data-verse="${esc(x.ref)}">Related verses</button>${(() => { const pl = relatedPlan(x.ref); return pl ? `<button class="btn ghost sm" data-go="plan-${pl.id}">${esc(pl.n)}</button>` : ''; })()}</div></div>` : ''}
-    <div class="bquick">${Q.map(([g, ic, t, d]) => `<button class="bqi" data-go="${esc(g)}"><span class="contic">${hubIco(ic)}</span><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join('')}</div>
+    <div class="bquick">${Q.map(([g, ic, t, d, ai]) => `<button class="bqi${ai ? ' aionly' : ''}" data-go="${esc(g)}"><span class="contic">${hubIco(ic)}</span><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join('')}</div>
     ${rec.length ? `<h2 class="libh">Recently opened</h2><div class="chips">${rec.map(k => `<button class="chip" data-go="read-${esc(k)}">${esc(posLabel(k))}</button>`).join('')}</div>` : ''}
     <h2 class="libh">Books of the Bible</h2>${['Old Testament', 'New Testament'].map((g, gi) => `<p class="vpgl">${g}</p><div class="bbooks">${conc.starts.filter(b => (b.i >= 39) === !!gi).map(b => `<button data-go="read-${b.code}.1">${esc(b.name)}</button>`).join('')}</div>`).join('')}
   </div></section>`;
@@ -2647,6 +2648,130 @@ async function viewBibleHome() {
 }
 function relatedPlan(ref) { const bk = (ref.match(/^(.+?)\s\d/) || [])[1]; if (!bk) return null; const norm2 = s => s.replace(/^Psalms?$/, 'Psalm');
   return ALLPLANS.find(j => j.stops?.some(s => typeof s[1] === 'string' && norm2((s[1].match(/^(.+?)\s\d/) || [])[1] || '') === norm2(bk))) || null; }
+
+
+/* ======================================================================================
+   EXPLORE THIS PASSAGE (#deep-Mat.3.4): connection map you can follow level by level, prophecy and fulfilment
+   side by side, parallel accounts, Hebrew/Greek word by word, people and places named, background, teachings, your note.
+   Everything comes from data in the app, each item with its Bible reference. Nothing here is generated or guessed.
+   ====================================================================================== */
+const isOT = ref => { const p = parseRef(ref); return p ? p.book.i < 39 : false; };
+function refContains(big, ref) { const a = parseRef(big), b = parseRef(ref); if (!a || !b || a.book.code !== b.book.code || a.ch !== b.ch) return false; const v2 = a.v2 && a.v2 < 999 ? a.v2 : a.v1; return !/:/.test(big) || (b.v1 >= a.v1 && b.v1 <= v2); }
+async function viewDeep(arg) {
+  setNav('read'); await loadConc().catch(() => {}); const [c, ch, v] = String(arg || 'Jhn.3.16').split('.'); const bk = conc.byCode[c] || conc.byCode.Jhn;
+  const ref = `${bk.name} ${+ch || 1}:${+v || 1}`; document.title = `Explore ${ref} — Just One More Lord`;
+  let trail; try { trail = JSON.parse(sessionStorage.getItem('jom:trail') || '[]'); } catch { trail = []; } if (trail[trail.length - 1] !== ref) { const i = trail.indexOf(ref); trail = i >= 0 ? trail.slice(0, i + 1) : [...trail, ref].slice(-8); } try { sessionStorage.setItem('jom:trail', JSON.stringify(trail)); } catch {}
+  const proph = (window.JOM_PROPHECY || []).filter(p => refContains(p[1], ref) || refContains(p[2], ref));
+  const par = (window.JOM_GOSPELS || []).map((r, i) => [r, i]).filter(([r]) => r.slice(1).some(x => x && refContains(x, ref)));
+  const ck = `${bk.name} ${+ch || 1}`, places = PLACES.filter(p => (p.v || []).some(x => chapterKey(x[0]) === ck)).slice(0, 8), teach = chapterTeach(bk.name, +ch || 1).slice(0, 5);
+  main.innerHTML = `<section class="band deep"><div class="wrap">
+    <div class="crumbs"><button data-go="read-${bk.code}.${+ch || 1}.${+v || 1}">← ${esc(ck)}</button></div>
+    <p class="kicker">Explore this passage</p><h1>${esc(ref)}</h1>
+    ${trail.length > 1 ? `<nav class="trail" aria-label="Your path through Scripture">${trail.map((r, i) => `${i ? '<span aria-hidden="true">→</span>' : ''}<button data-go="deep-${esc(readHash(r))}"${r === ref ? ' aria-current="true"' : ''}>${esc(r)}</button>`).join('')}<button class="inl" id="trclr">Clear path</button></nav>` : ''}
+    <div class="dctx" id="dctx"><span class="spin sk-on"></span></div>
+    <div class="dnav chips">${[['map', 'Connections'], ['proph', 'Prophecy', proph.length], ['par', 'Parallel accounts', par.length], ['words', bk.i < 39 ? 'Hebrew' : 'Greek'], ['who', 'People & places'], ['bg', 'Background'], ['teach', 'Teachings', teach.length], ['mynote', 'My note']].filter(x => x[2] !== 0).map(([id, l]) => `<a class="chip" href="#" data-jump="d-${id}">${l}</a>`).join('')}</div>
+    <section class="dsec" id="d-map"><h2>Connections</h2><p class="small muted">Tap any passage to read it. <b>Follow</b> makes it the centre so you can keep going, level by level. <span class="lgd ot">Old Testament</span> <span class="lgd nt">New Testament</span></p>
+      <div class="cmap" id="cmap"><span class="spin sk-on"></span></div><div class="cpeek" id="cpeek" hidden></div>
+      <p class="small muted">These cross-references come from OpenBible.info (CC BY), ranked by how many readers linked them. They show that passages are related; read both to see how. Where Scripture quotes or fulfils another passage, it is listed under Prophecy.</p></section>
+    ${proph.length ? `<section class="dsec" id="d-proph"><h2>Prophecy and fulfilment</h2>${proph.map(p => `<div class="dpro"><b>${esc(p[0])}</b><div class="dpro2"><article><p class="kicker">Promised · ${esc(p[1])}</p><div class="vtext" data-load="${esc(p[1])}"><span class="spin"></span></div><button class="inl" data-go="deep-${esc(readHash(p[1]))}">Explore ${esc(p[1])} →</button></article><article><p class="kicker">Fulfilled · ${esc(p[2])}</p><div class="vtext" data-load="${esc(p[2])}"><span class="spin"></span></div><button class="inl" data-go="deep-${esc(readHash(p[2]))}">Explore ${esc(p[2])} →</button></article></div></div>`).join('')}<p class="small muted">From the app's list of ${(window.JOM_PROPHECY || []).length} Messianic prophecies. Christians read some as direct predictions and others as patterns (types) that find their fullest meaning in Jesus.</p></section>` : ''}
+    ${par.length ? `<section class="dsec" id="d-par"><h2>Parallel accounts</h2>${par.map(([r, i]) => `<button class="ritem" data-go="harmony-${i}"><div><b>${esc(r[0])}</b><span>${['Matthew', 'Mark', 'Luke', 'John'].map((g, k) => r[k + 1] ? esc(r[k + 1]) : '').filter(Boolean).join(' · ')}</span></div><span class="tag">Side by side</span></button>`).join('')}</section>` : ''}
+    <section class="dsec aionly" id="d-ask"><h2>Ask a question</h2><p class="small muted">Ask anything about ${esc(ref)}: its meaning, the original words, the history, or how it connects to the rest of the Bible.</p><button class="btn" data-go="ask-${esc(readHash(ref))}">Ask about ${esc(ref)}</button></section>
+    <section class="dsec" id="d-words"><h2>${bk.i < 39 ? 'Hebrew' : 'Greek'} word by word</h2><p class="small muted">The original words with Strong's numbers. Tap a word to see its meaning, every place it appears, and how it is translated (data: STEPBible, CC BY).</p><div id="dwords"><span class="spin sk-on"></span></div></section>
+    <section class="dsec" id="d-who"><h2>People & places</h2><div id="dwho"><span class="spin sk-on"></span></div>${places.length ? `<p class="kicker" style="margin-top:12px">Places in ${esc(ck)}</p><div class="chips">${places.map(p => `<button class="chip" data-go="place-${p.id}">${esc(p.n)}</button>`).join('')}</div>` : ''}</section>
+    <section class="dsec" id="d-bg"><h2>Background</h2><p class="small muted">Customs, objects, places and ideas in this verse, from Easton's Bible Dictionary (1897). A dictionary is study help, not Scripture.</p><div id="dbg"></div><div class="linkrow"><button class="btn ghost sm" data-go="books-${bk.i}">About the book of ${esc(bk.name)}</button><button class="btn ghost sm" data-go="read-${bk.code}.${+ch || 1}">Commentary on ${esc(ck)}</button></div></section>
+    ${teach.length ? `<section class="dsec" id="d-teach"><h2>Teachings on ${esc(ck)}</h2>${teachList(teach)}</section>` : ''}
+    <section class="dsec" id="d-mynote"><h2>My study note</h2><label class="notebox"><span class="sr">My note on ${esc(ref)}</span><textarea rows="3" id="dnote" placeholder="What did you discover? Add #tags like #prophecy">${esc(MY.notes[ref]?.t || '')}</textarea></label>
+      <div class="linkrow"><button class="btn ghost sm" id="dsave">${MY.verses[ref] ? '★ Saved' : '☆ Save verse'}</button><button class="btn ghost sm" data-go="versepic-${encodeURIComponent(ref)}">Share picture</button><button class="btn ghost sm" data-go="parallel-${bk.code}.${+ch || 1}">Compare translations</button></div></section>
+  </div></section>`;
+  $('#trclr')?.addEventListener('click', () => { sessionStorage.setItem('jom:trail', JSON.stringify([ref])); viewDeep(arg); });
+  $('.dnav').onclick = e => { const a = e.target.closest('[data-jump]'); if (!a) return; e.preventDefault(); document.getElementById(a.dataset.jump)?.scrollIntoView({ behavior: PREF.rm ? 'auto' : 'smooth', block: 'start' }); };
+  let tm; $('#dnote').oninput = e => { clearTimeout(tm); tm = setTimeout(() => { const t = e.target.value.trim(); if (t) MY.notes[ref] = { t, d: Date.now() }; else delete MY.notes[ref]; saveMy(); }, 400); };
+  $('#dsave').onclick = async e => { if (MY.verses[ref]) delete MY.verses[ref]; else { let t = ''; try { const x = await bibleText(ref); t = x.verses?.map(z => z.t).join(' ') || x.text; } catch {} MY.verses[ref] = { t, d: Date.now() }; } saveMy(); e.currentTarget.textContent = MY.verses[ref] ? '★ Saved' : '☆ Save verse'; };
+  // the verse in its surrounding context (two verses either side)
+  (async () => { const lo = Math.max(1, (+v || 1) - 2), hi = Math.min(bk.counts[(+ch || 1) - 1] || (+v || 1), (+v || 1) + 2); const box = $('#dctx');
+    try { const x = await bibleText(`${ck}:${lo}-${hi}`); box.innerHTML = `<p class="kicker">In context · ${esc(ck)}:${lo}–${hi}</p><p class="vtext">${(x.verses || []).map(z => `<span class="${z.v === +v ? 'dfocus' : 'dfade'}"><sup>${z.v}</sup>${esc(z.t)} </span>`).join('')}</p>`; } catch { box.remove(); } })();
+  $$('[data-load]').forEach(async el => { try { const x = await bibleText(el.dataset.load); el.textContent = (x.verses?.map(z => z.t).join(' ') || x.text).trim(); } catch { el.textContent = ''; } });
+  drawConnMap(ref);
+  interlinearHTML(ref).then(h => { const d = $('#dwords'); if (d) d.innerHTML = h || '<p class="empty">Word-by-word data is not available for this verse yet.</p>'; }).catch(() => { const d = $('#dwords'); if (d) d.innerHTML = '<p class="empty">Word-by-word data is not available offline yet.</p>'; });
+  (async () => { const box = $('#dbg'); let txt = ''; try { const x = await bibleText(ref); txt = x.verses?.map(z => z.t).join(' ') || x.text; } catch {} if (box) { await addDictChips(box, () => txt).catch(() => {}); if (!box.innerHTML.trim()) box.innerHTML = '<p class="small muted">No dictionary entries matched words in this verse.</p>'; }
+    const who = $('#dwho'); if (!who) return; try { const idx = await peopleIndex(); const caps = new Set((txt.match(/\b[A-Z][a-z]{2,}\b/g) || []).filter(w => !/^(The|And|But|For|God|Lord|Behold|Then|When|This|That|Who|Which|Now|Yahweh|Jesus|Christ)$/.test(w)));
+      const best = {}; for (const r of idx) { const nm = String(r[1]).split(/[ (]/)[0]; if (caps.has(nm) && (!best[nm] || (r[5] || 0) > (best[nm][5] || 0))) best[nm] = r; }
+      const hit = /Jesus|Christ/.test(txt) ? idx.filter(r => /^Jesus\b/.test(r[1])).sort((a, b) => (b[5] || 0) - (a[5] || 0)).slice(0, 1) : []; const ppl = [...hit, ...Object.values(best)];
+      who.innerHTML = ppl.length ? `<p class="kicker">People named in ${esc(ref)}</p><div class="chips">${ppl.map(r => `<button class="chip" data-go="person-${esc(r[0])}">${esc(r[1])}</button>`).join('')}</div><p class="small muted">Each person page traces them through the Bible: family, places, journeys and every verse that names them.</p>` : '<p class="small muted">No people are named in this verse.</p>'; } catch { who.innerHTML = ''; } })();
+}
+async function drawConnMap(ref) {
+  const box = $('#cmap'); if (!box) return; const l1 = (await xrefsFor(ref)).slice(0, 8);
+  if (!l1.length) { box.innerHTML = '<p class="empty">No cross-references are listed for this verse.</p>'; return; }
+  const W = 360, H = 360, cx = W / 2, cy = H / 2, R = 132, pos = l1.map((r, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / l1.length; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${pos.map(([x, y]) => `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}"/>`).join('')}</svg>
+    <button class="cnode center ${isOT(ref) ? 'ot' : 'nt'}" style="left:50%;top:50%" data-peek="${esc(ref)}">${esc(ref)}</button>
+    ${l1.map((r, i) => `<button class="cnode ${isOT(r) ? 'ot' : 'nt'}" style="left:${pos[i][0] / W * 100}%;top:${pos[i][1] / H * 100}%" data-peek="${esc(r)}">${esc(r)}</button>`).join('')}`;
+  box.onclick = async e => { const b = e.target.closest('[data-peek]'); if (!b) return; $$('.cnode', box).forEach(n => n.setAttribute('aria-pressed', n === b)); const r = b.dataset.peek, pk = $('#cpeek'); pk.hidden = false;
+    pk.innerHTML = `<p class="kicker">${esc(r)} · ${isOT(r) ? 'Old' : 'New'} Testament</p><p class="vtext" id="cpt"><span class="spin sk-on"></span></p><div class="linkrow">${r !== ref ? `<button class="btn sm" data-go="deep-${esc(readHash(r))}">Follow from here →</button>` : ''}<button class="btn ghost sm" data-go="read-${esc(readHash(r))}">Read in context</button><button class="btn ghost sm" data-verse="${esc(r)}">Verse tools</button></div>`;
+    try { const x = await bibleText(r); $('#cpt').textContent = (x.verses?.map(z => z.t).join(' ') || x.text).trim(); } catch { $('#cpt').textContent = ''; } pk.scrollIntoView({ block: 'nearest', behavior: PREF.rm ? 'auto' : 'smooth' }); };
+}
+
+
+/* ======================================================================================
+   ASK ABOUT THE BIBLE (#ask, #ask-Mat.3.4): the study helper (Google Gemini via the Supabase function "ask-bible").
+   Integrity: every reference in an answer is checked against the Bible's real books, chapters and verse counts before it
+   is shown; anything that doesn't exist is removed and the reader is told. Verse text always comes from the app's own Bibles.
+   The buttons only appear once the function is deployed and switched on.
+   ====================================================================================== */
+let AI_READY = null;
+async function aiReady() { if (AI_READY !== null) return AI_READY; try { const c = sessionStorage.getItem('jom:ai'); if (c) return AI_READY = c === '1'; } catch {}
+  if (!(sbOn() && signedIn())) return false;
+  try { const r = await fetch(SB.url.replace(/\/$/, '') + '/functions/v1/ask-bible', { method: 'POST', headers: { apikey: SB.anonKey, Authorization: 'Bearer ' + AUTH.access, 'Content-Type': 'application/json' }, body: '{}' }); AI_READY = r.status === 400; } catch { AI_READY = false; }
+  try { sessionStorage.setItem('jom:ai', AI_READY ? '1' : '0'); } catch {} return AI_READY; }
+let ASK_RE = null;
+function refRegex() { if (ASK_RE) return ASK_RE; const names = [...conc.starts.map(b => b.name), 'Psalm', 'Song of Songs'].sort((a, b) => b.length - a.length).map(n => n.replace(/ /g, '\\s'));
+  return ASK_RE = new RegExp(`\\b(?:${names.join('|')})\\s\\d{1,3}(?::\\d{1,3}(?:\\s?[-–]\\s?\\d{1,3})?)?`, 'g'); }
+function checkRef(r) { const p = parseRef(String(r).replace(/–/g, '-').trim()); if (!p) return null; const nV = p.book.counts[p.ch - 1]; if (!nV) return null;
+  if (/:/.test(r)) { if (p.v1 < 1 || p.v1 > nV) return null; const v2 = p.v2 && p.v2 < 999 ? Math.min(p.v2, nV) : p.v1; return `${p.book.name} ${p.ch}:${p.v1}${v2 > p.v1 ? '-' + v2 : ''}`; } return `${p.book.name} ${p.ch}`; }
+function linkRefsIn(text, bad) { const tok = []; let t = String(text || '');
+  // anything shaped like "Name 4:2" is checked against the real Bible, including names that are not books at all
+  t = t.replace(/\b(?:[1-3]\s)?[A-Z][a-z]+(?:\sof\s[A-Z][a-z]+)?\s\d{1,3}:\d{1,3}(?:\s?[-–]\s?\d{1,3})?/g, m => { const ok = checkRef(m); tok.push(ok ? `<button class="vref" data-verse="${esc(ok)}">${esc(m)}</button>` : (bad.add(m), `<span class="badref" title="Not found in the Bible">${esc(m)}</span>`)); return `\u0000${tok.length - 1}\u0000`; });
+  t = t.replace(refRegex(), m => { const ok = checkRef(m); tok.push(ok ? `<button class="vref" data-verse="${esc(ok)}">${esc(m)}</button>` : (bad.add(m), `<span class="badref">${esc(m)}</span>`)); return `\u0000${tok.length - 1}\u0000`; });
+  return esc(t).replace(/\u0000(\d+)\u0000/g, (_, i) => tok[+i]); }
+const KIND = { scripture: ['Scripture', 'What the Bible says'], background: ['Background', 'History and culture'], language: ['Original language', 'Hebrew / Greek'], prophecy: ['Prophecy', 'Promise and fulfilment'], interpretation: ['Interpretation', 'How Christians understand it'] };
+const CTYPE = { quotation: 'Direct quotation', fulfilment: 'Fulfilment stated in Scripture', type: 'Pattern (type)', theme: 'Same theme', 'same event': 'Same event' };
+async function viewAsk(arg) {
+  setNav('read'); await loadConc().catch(() => {}); document.title = 'Ask about the Bible — Just One More Lord';
+  const [c, ch, v] = String(arg || '').split('.'), bk = c && conc.byCode[c], ref = bk ? `${bk.name} ${+ch || 1}${v ? ':' + v : ''}` : '';
+  const ready = await aiReady(); const H = []; let passText = '';
+  const sugg = ref ? [`What does ${ref} mean?`, `What do the ${bk.i < 39 ? 'Hebrew' : 'Greek'} words in ${ref} mean?`, `Show me other Scriptures connected to ${ref}`, `How does ${ref} relate to the finished work of Christ?`, `What is the historical background of ${ref}?`]
+    : ['Why did John the Baptist wear camel’s hair?', 'What does “grace” mean in the Greek?', 'Which prophecies did Jesus fulfil at his birth?', 'Who was Melchizedek?', 'What does “It is finished” mean?'];
+  main.innerHTML = `<section class="band askband"><div class="wrap">
+    ${ref ? `<div class="crumbs"><button data-go="deep-${esc(readHash(ref))}">← Explore ${esc(ref)}</button></div>` : ''}<p class="kicker">Bible study helper</p><h1>Ask about ${ref ? esc(ref) : 'the Bible'}</h1>
+    ${ref ? `<div class="dctx"><p class="vtext" id="askpt"><span class="spin sk-on"></span></p></div>` : ''}
+    ${ready ? `<form id="askf" class="askf"><label class="sr" for="askq">Your question</label><textarea id="askq" rows="2" maxlength="600" placeholder="Ask a question about ${ref ? esc(ref) : 'any verse, person, place or word'}…"></textarea><button class="btn" type="submit">Ask</button></form>
+      <div class="chips" id="asks">${sugg.map(s => `<button class="chip" data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div><div id="askout"></div>
+      <p class="small muted askwarn">Answers are written by an AI (Google Gemini) and can be wrong. Every Bible reference is checked before it is shown, and the verse text always comes from the Bible itself — tap a reference to read it. Scripture is the final word.</p>`
+    : `<p class="notice">${sbOn() && signedIn() ? 'The study helper is being set up and will appear here soon.' : 'Sign in to ask questions.'}</p>`}
+  </div></section>`;
+  if (ref) { try { const x = await bibleText(ref); passText = (x.verses?.map(z => z.t).join(' ') || x.text).trim(); $('#askpt').textContent = `“${passText}” — ${ref}`; } catch { $('#askpt')?.closest('.dctx').remove(); } }
+  if (!ready) return;
+  const ask = async q => { q = q.trim(); if (q.length < 3) return; const out = $('#askout'); const card = document.createElement('article'); card.className = 'askcard';
+    card.innerHTML = `<p class="askq">${esc(q)}</p><p class="muted"><span class="spin sk-on"></span>Searching the Scriptures…</p>`; out.prepend(card); $('#askq').value = ''; card.scrollIntoView({ block: 'start', behavior: PREF.rm ? 'auto' : 'smooth' });
+    let res; try { const r = await fetch(SB.url.replace(/\/$/, '') + '/functions/v1/ask-bible', { method: 'POST', headers: { apikey: SB.anonKey, Authorization: 'Bearer ' + AUTH.access, 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q, passage: ref, text: passText, history: H }) }); res = await r.json(); } catch { res = { error: 'No connection. Please try again.' } }
+    if (!res?.answer) { card.innerHTML = `<p class="askq">${esc(q)}</p><p class="notice warn">${esc(res?.error || 'Something went wrong. Please try again.')}</p>`; return; }
+    const A = res.answer, bad = new Set(), chips = rs => { const ok = [...new Set((rs || []).map(checkRef).filter(Boolean))]; (rs || []).filter(r => !checkRef(r)).forEach(r => bad.add(r)); return ok.length ? `<div class="chips">${ok.map(r => `<button class="chip xr" data-verse="${esc(r)}">${esc(r)}</button>`).join('')}</div>` : ''; };
+    const conns = (A.connections || []).map(x => ({ ...x, f: checkRef(x.from), t: checkRef(x.to) })).filter(x => { if (!x.f || !x.t) { bad.add(x.from); bad.add(x.to); return false; } return true; });
+    card.innerHTML = `<p class="askq">${esc(q)}</p><p class="asksum">${linkRefsIn(A.summary || '', bad)}</p>
+      ${(A.sections || []).map(s => `<section class="asksec k-${esc(s.kind)}"><p class="kicker"><span class="kbadge">${esc((KIND[s.kind] || [s.kind])[0])}</span> ${esc(s.title)}</p><p>${linkRefsIn(s.body, bad)}</p>${chips(s.refs)}</section>`).join('')}
+      ${conns.length ? `<section class="asksec"><p class="kicker"><span class="kbadge">Connections</span> How these passages link</p>${conns.map(x => `<div class="askconn"><button class="vref" data-verse="${esc(x.f)}">${esc(x.f)}</button><span aria-hidden="true">→</span><button class="vref" data-verse="${esc(x.t)}">${esc(x.t)}</button><span class="tag">${esc(CTYPE[x.type] || x.type)}</span><p class="small">${linkRefsIn(x.why || '', bad)}</p></div>`).join('')}<button class="btn ghost sm" data-go="deep-${esc(readHash(conns[0].f))}">Open the connection map</button></section>` : ''}
+      ${A.views ? `<section class="asksec k-interpretation"><p class="kicker"><span class="kbadge">Different views</span></p><p>${linkRefsIn(A.views, bad)}</p></section>` : ''}
+      ${A.uncertain ? `<p class="small muted"><b>Not certain:</b> ${linkRefsIn(A.uncertain, bad)}</p>` : ''}
+      ${bad.size ? `<p class="small notice warn">${bad.size} reference${bad.size > 1 ? 's' : ''} in this answer could not be found in the Bible and ${bad.size > 1 ? 'were' : 'was'} not linked: ${[...bad].filter(Boolean).map(esc).join(', ')}.</p>` : ''}
+      ${(A.followups || []).length ? `<p class="kicker" style="margin-top:12px">Keep exploring</p><div class="chips">${A.followups.slice(0, 4).map(f => `<button class="chip" data-q="${esc(f)}">${esc(f)}</button>`).join('')}</div>` : ''}
+      <div class="linkrow" style="margin-top:10px">${ref ? `<button class="btn ghost sm" data-asksave>Save to my note on ${esc(ref)}</button>` : ''}<button class="btn ghost sm" data-askreport>Report a mistake</button></div>`;
+    H.push({ q, a: JSON.stringify(A).slice(0, 2000) });
+    $('[data-asksave]', card)?.addEventListener('click', e => { const prev = MY.notes[ref]?.t || ''; MY.notes[ref] = { t: (prev ? prev + '\n\n' : '') + `Q: ${q}\n${A.summary || ''} #study`, d: Date.now() }; saveMy(); e.currentTarget.textContent = '✓ Saved to your note'; });
+    $('[data-askreport]', card).addEventListener('click', async e => { const why = prompt('What is wrong with this answer?'); if (why == null) return; try { await sbFetch('/rest/v1/ai_reports', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ question: q, answer: A, reason: why.slice(0, 1000) }) }); e.target.textContent = '✓ Thank you, reported'; } catch { toast('Could not send the report'); } }); };
+  $('#askf').onsubmit = e => { e.preventDefault(); ask($('#askq').value); };
+  main.addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (b) ask(b.dataset.q); });
+}
+async function addAskButtons() { if (!(await aiReady())) return; document.documentElement.classList.add('aion'); }
 
 /* ---------- extras switched on in js/config.js ---------- */
 (() => {
@@ -5168,6 +5293,8 @@ async function render() {
     else if (h === 'about') { viewAbout(); $('main .wrap')?.insertAdjacentHTML('afterbegin', `<div class="panel aboutpeople"><p class="kicker">People of the Bible</p><h2>Look up anyone in the Bible</h2><p>Family, dates and age, where they lived and died on a map, journeys, life events and every verse — for over 3,000 people.</p><form class="bigsearch" id="apf" role="search"><label class="sr" for="apq">Name</label><input id="apq" type="search" placeholder="Type a name, e.g. Moses"><button class="btn" type="submit">Look up</button></form><p class="small"><button class="inl" data-go="chronology">From Adam to today: the age of mankind in the Bible</button></p></div>`); $('#apf')?.addEventListener('submit', e => { e.preventDefault(); go('people-' + encodeURIComponent($('#apq').value.trim())); }); }
     else if (h === 'concordance') await viewConcordance();
     else if (h === 'bible') await viewBibleHome();
+    else if (h.startsWith('deep-')) await viewDeep(h.slice(5));
+    else if (h === 'ask' || h.startsWith('ask-')) await viewAsk(h.slice(4));
     else if (h === 'read' || h.startsWith('read-')) await viewRead(h.slice(5));
     else if (h === 'library') viewLibrary();
     else if (h === 'plans') viewPlans();
@@ -5283,6 +5410,7 @@ async function render() {
   try { addPendingFriend(); } catch {}
   try { helpFab(); } catch {}
   try { tidyUI(main); } catch {}
+  try { addAskButtons(); } catch {}
   setTimeout(() => { try { featuredPopup(); } catch {} }, 2500);
   main.focus({ preventScroll: true });
 }

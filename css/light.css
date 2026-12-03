@@ -449,6 +449,14 @@ html[data-theme=light].embed body{background:#f5f9fb}
 :root[data-theme=light] .vpbg[aria-pressed=true]{box-shadow:0 0 0 2px rgba(255,199,44,0.18)}
 :root[data-theme=light] .segs i{border:1px solid rgba(251,251,251,0.3)}
 :root[data-theme=light] .goto input{background:rgba(237,244,248,0.7)}
+:root[data-theme=light] .cmap line{stroke:rgba(0,134,153,0.35)}
+:root[data-theme=light] .cnode{background:#e4f0f5}
+:root[data-theme=light] .cnode.center{box-shadow:0 0 22px rgba(0,209,255,0.18)}
+:root[data-theme=light] .cnode[aria-pressed=true]{box-shadow:0 0 0 3px rgba(255,255,255,0.27)}
+:root[data-theme=light] .dpro2 article{background:rgba(237,244,248,0.55)}
+:root[data-theme=light] .askf textarea{background:rgba(237,244,248,0.7)}
+:root[data-theme=light] .asksec{background:rgba(237,244,248,0.55)}
+:root[data-theme=light] .kbadge{background:rgba(0,50,70,0.12)}
 /* hand fixes */
 :root[data-theme=light] .tiles-night{filter:saturate(.85)}
 :root[data-theme=light] .gname{color:#8a5d00}
