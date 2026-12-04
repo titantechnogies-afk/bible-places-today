@@ -1,0 +1,74 @@
+/* Just One More Lord — calmer finish (Dec 2026).
+   Same dark background, aqua and gold, but the glow is kept for the cross and the word "loved." only.
+   Solid buttons, quiet cards, gold as an accent, a serif for Scripture and big headings, less movement.
+   Remove this file's <link> in index.html to go back to the full neon look. */
+html:not([data-theme=light]) {
+  --aqua: #2fd3c6; --aqua-ink: #04201e; --goldc: #d8b25c;
+  --cardc: rgba(12, 28, 36, .78); --linec: rgba(255, 255, 255, .09); --lineh: rgba(255, 255, 255, .2);
+  --kick: #d8b25c;
+}
+
+/* 1. no glow anywhere ... */
+html:not([data-theme=light]) body :where(*:not(.mk, .dot, .hl-dot, .leaflet-marker-icon, :focus-visible)) { text-shadow: none !important; }
+html:not([data-theme=light]) :is(main, .top, .tabbar, .menusheet, .foot, dialog) :is(*, ::before, ::after):not(.mk):not(.dot):not(.hl-dot):not(.leaflet-marker-icon):not(:focus-visible) { box-shadow: none !important; }
+html:not([data-theme=light]) :is(.top, .tabbar, .foot, dialog) { box-shadow: none !important; }
+html:not([data-theme=light]) dialog { box-shadow: 0 24px 70px rgba(0, 0, 0, .6) !important; border-color: var(--linec) !important; background: #08161d !important; }
+/* ... except the word "loved." on the home screen and the cross picture */
+html:not([data-theme=light]) .hero .greet .neon-txt { background: none !important; color: #5ce6da !important; -webkit-text-fill-color: #5ce6da; animation: none !important; filter: none !important; text-shadow: 0 0 12px rgba(47, 211, 198, .55), 0 0 32px rgba(47, 211, 198, .3) !important; }
+
+/* 2. quiet background: no moving aurora, no grid lines */
+html:not([data-theme=light]) body::before { animation: none; opacity: .28; }
+html:not([data-theme=light]) body::after { display: none; }
+
+/* 3. gradient lines become thin quiet lines */
+html:not([data-theme=light]) :is(.top, .foot)::before, html:not([data-theme=light]) :is(.top, .foot)::after { background: var(--linec) !important; }
+html:not([data-theme=light]) .orn span, html:not([data-theme=light]) .orn span:last-child { background: var(--linec) !important; }
+html:not([data-theme=light]) .sh h2::before, html:not([data-theme=light]) .sec .sh h2::before, html:not([data-theme=light]) .sec > .wrap > h2::before { background: var(--goldc) !important; width: 36px; height: 2px; }
+html:not([data-theme=light]) .vtext::before { background: var(--goldc) !important; }
+html:not([data-theme=light]) .tile::before, html:not([data-theme=light]) .pcard .ph::after { background: var(--aqua) !important; }
+html:not([data-theme=light]) .prog i, html:not([data-theme=light]) .stops .n, html:not([data-theme=light]) .rail button[aria-current=true] { background: var(--aqua) !important; }
+
+/* 4. buttons: one solid aqua for the main action, plain outlines for the rest */
+html:not([data-theme=light]) .btn { background: var(--aqua) !important; color: var(--aqua-ink) !important; border: 1px solid var(--aqua) !important; font-weight: 700; letter-spacing: 0; transition: background-color .2s, border-color .2s; }
+html:not([data-theme=light]) .btn:hover { background: #4fe0d4 !important; border-color: #4fe0d4 !important; transform: none; }
+html:not([data-theme=light]) .btn.ghost { background: transparent !important; color: #e6f1f3 !important; border: 1px solid var(--lineh) !important; }
+html:not([data-theme=light]) .btn.ghost:hover { border-color: var(--aqua) !important; color: #fff !important; }
+html:not([data-theme=light]) .search > button { background: var(--aqua) !important; color: var(--aqua-ink) !important; }
+html:not([data-theme=light]) .search input:focus { border-color: var(--aqua); }
+
+/* 5. cards: soft solid panels with a thin border, no lift, no spotlight */
+html:not([data-theme=light]) :where(.pcard, .dcard, .scard, .jcard, .verse, .wikibox, .legend5 > div, .ritem, .stopcard, .statrow > div, .tl .tx, .occ, .empty, .stops, .ribbon button,
+  .quickgrid button, .pillcard, .tooltile, .tile, .gcard, .contcard, .storycard, .homeallbtn, .votdcard, .mrow, .mgroup, .panel, .chip, .tbtn, .menuin) {
+  background: var(--cardc) !important; border-color: var(--linec) !important; backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+html:not([data-theme=light]) :is(.pcard, .jcard, .ritem, .dcard)::after { display: none; }
+html:not([data-theme=light]) :is(.pcard, .jcard, .ritem, .dcard, .qopt, .quickgrid button, .pillcard, .tooltile, .tile, .gcard, .storycard, .homeallbtn):hover { transform: none !important; border-color: var(--lineh) !important; }
+html:not([data-theme=light]) .quickgrid button:first-child { border-color: rgba(47, 211, 198, .5) !important; }
+html:not([data-theme=light]) .storycard { border-color: rgba(216, 178, 92, .55) !important; }
+html:not([data-theme=light]) .chip:hover, html:not([data-theme=light]) .chip[aria-pressed=true] { border-color: var(--aqua) !important; background: rgba(47, 211, 198, .1) !important; }
+
+/* 6. gold as an accent: small labels, verse references, the active menu line */
+html:not([data-theme=light]) .kicker { color: var(--kick) !important; letter-spacing: .14em; }
+html:not([data-theme=light]) .eyebrow::before { background: var(--goldc); animation: none; }
+html:not([data-theme=light]) .vref, html:not([data-theme=light]) .votdref .vref { color: var(--goldc) !important; }
+html:not([data-theme=light]) .nav button { color: #c9dde2; }
+html:not([data-theme=light]) .nav button:hover { background: rgba(255, 255, 255, .06); }
+html:not([data-theme=light]) .nav button[aria-current=page] { color: #fff; }
+html:not([data-theme=light]) .nav button[aria-current=page]::after { background: var(--goldc) !important; }
+html:not([data-theme=light]) .tabbar { border-top-color: var(--linec) !important; }
+html:not([data-theme=light]) .tabbar button.on { color: var(--aqua); }
+html:not([data-theme=light]) .neon-txt:not(.hero .greet .neon-txt) { background: none !important; color: var(--aqua) !important; -webkit-text-fill-color: var(--aqua); filter: none !important; animation: none !important; }
+html:not([data-theme=light]) .bw i { color: var(--goldc); }
+
+/* 7. a serif for Scripture and the big page titles */
+html:not([data-theme=light]) :is(.vtext, blockquote, .pillverse, .verse p, .lemma) { font-family: "Cormorant Garamond", "Noto Serif", Georgia, serif; }
+html:not([data-theme=light]) main h1:not(.greet) { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 700; letter-spacing: -.01em; }
+html:not([data-theme=light]) .hero h1.greet { letter-spacing: -.03em; }
+
+/* 8. less movement: cards no longer fade in one by one */
+.rv { opacity: 1 !important; transform: none !important; }
+
+/* fixes after the first look */
+html:not([data-theme=light]) .tbtn.me { background: var(--aqua) !important; color: var(--aqua-ink) !important; border: 0 !important; }
+html:not([data-theme=light]) .pillstart { background: var(--aqua) !important; color: var(--aqua-ink) !important; }
+html:not([data-theme=light]) .foot .ft { background: none !important; color: var(--aqua) !important; -webkit-text-fill-color: var(--aqua); }
