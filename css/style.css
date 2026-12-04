@@ -1648,3 +1648,14 @@ body.chatmode .composer{position:static;padding-bottom:calc(10px + env(safe-area
 .profquick .tooltile{padding:12px 14px}
 @media(max-width:600px){.profquick .tooltile span{display:none}}
 @media(min-width:821px){.profquick .tooltiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* Home: Just One More Lord and the series first */
+.jomband{padding-top:24px}
+.jomband .storycard{margin-bottom:14px}
+.homeseries{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:16px;border-radius:20px;border:1px solid rgba(216,178,92,.45);background:rgba(12,28,36,.78)}
+.homeseries .hscover{padding:0;border:0;background:none;cursor:pointer;border-radius:14px;overflow:hidden}
+.homeseries .hscover img{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;border-radius:14px}
+.homeseries h2{margin:4px 0 12px;font-size:calc(24px * var(--fs,1))}
+.hslessons{display:grid;gap:8px;margin-bottom:12px}
+.hslesson{display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(4,16,22,.6);color:var(--ink);font:inherit;cursor:pointer}
+.hslesson b{font-size:calc(17px * var(--fs,1))}.hslesson span:not(.kicker){color:var(--mute);font-size:calc(14px * var(--fs,1))}
+@media(min-width:760px){.homeseries{grid-template-columns:minmax(0,340px) minmax(0,1fr);align-items:start}}

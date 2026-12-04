@@ -463,11 +463,11 @@ async function viewHome() {
   main.innerHTML = `
   <section class="hero homehero"><div class="bg">${heroSVG()}</div><div class="credit" id="heroCredit" hidden></div>
     <div class="wrap in">${greetHTML()}${homeSearchHTML()}</div></section>
+  ${homeJomHTML()}
   ${homeNextHTML()}
   <div id="votdslot"></div>
   ${homePrayerHTML()}
   ${homeRecentHTML()}
-  <section class="band storyband"><div class="wrap">${storyCard()}</div></section>
   <section class="band homeall"><div class="wrap"><button class="homeallbtn" data-menu="1"><span aria-hidden="true">☰</span><span><b>Everything in the app</b><span>Bible places, journeys, study tools, kids' corner, friends and more.</span></span><span aria-hidden="true">→</span></button>
     <div class="linkrow homeshare"><button class="btn ghost sm" data-go="invite">🔗 Share the app with a friend</button></div></div></section>`;
   wireHomeSearch();
@@ -5455,8 +5455,17 @@ function recommendedNext() {
   return out;
 }
 function homeNextHTML() {
-  const cards = [readingNext(), ...learningNext(), ...recommendedNext()].slice(0, 4);
+  const cards = [readingNext(), ...learningNext(), ...recommendedNext().filter(c => !c[0].startsWith('lesson-'))].slice(0, 3);
   return `<section class="band nextband"><div class="wrap"><h2 class="quickh">Your next step</h2><div class="nextgrid">${cards.map(navCard).join('')}</div></div></section>`;
+}
+/* the top of Home: Just One More Lord itself, then Marc's series */
+function homeJomHTML() {
+  const S = MARC[0];
+  const series = S ? `<div class="homeseries">${S.cover ? `<button class="hscover" data-go="teachings-strydom" aria-label="${esc(S.title)}"><img src="${esc(S.cover)}" alt="${esc(S.title)}: a teaching series by Marc Strydom" width="900" height="900" loading="lazy"></button>` : ''}
+    <div class="hsbody"><p class="kicker">Teaching series · Marc Strydom</p><h2>${esc(S.title)}</h2>
+      <div class="hslessons">${S.lessons.map((l, i) => `<button class="hslesson" data-go="lesson-${esc(l.id)}"><span class="kicker">Lesson ${i + 1}</span><b>${esc(l.title)}</b><span>${esc(l.sub || '')}</span></button>`).join('')}</div>
+      <div class="linkrow"><button class="btn" data-go="lesson-${esc(S.lessons[0]?.id || '')}">Start Lesson 1</button><button class="btn ghost" data-go="teachings-strydom">All of Marc's teaching</button></div></div></div>` : '';
+  return `<section class="band jomband"><div class="wrap">${storyCard()}${series}</div></section>`;
 }
 function homePrayerHTML() {
   return `<section class="band"><div class="wrap"><div class="praycard"><div><p class="kicker">Prayer</p><h2>Can we pray with you?</h2>
