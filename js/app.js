@@ -388,8 +388,8 @@ async function fillCardImages(root) {
 function discsFor(pid) { return DISCS.filter(d => d.place === pid || (d.also || []).includes(pid)); }
 function journeysWith(pid) { return JOURNEYS.filter(j => j.stops.some(s => s[0] === pid)); }
 /* the top bar has a few clear sections; every older page name is lit under the section it belongs to */
-const NAV_OF = { read: 'bible', study: 'bible', concordance: 'bible', gospel: 'gospel', teachings: 'teachings', library: 'library', home: 'home',
-  plans: 'hub-grow', quiz: 'hub-grow', community: 'hub-connect', gallery: 'hub-connect', love: 'hub-connect', atlas: 'hub-explore', journeys: 'hub-explore', discoveries: 'hub-explore', timeline: 'hub-explore' };
+const NAV_OF = { read: 'bible', study: 'bible', concordance: 'bible', gospel: 'discover', teachings: 'discover', library: 'profile', home: 'home', 'hub-read': 'bible', 'hub-grace': 'discover', 'hub-grow': 'discover', 'hub-explore': 'discover', 'hub-connect': 'community', 'hub-share': 'community',
+  plans: 'discover', quiz: 'discover', community: 'community', gallery: 'community', love: 'community', atlas: 'discover', journeys: 'discover', discoveries: 'discover', timeline: 'discover' };
 function setNav(name) { const k = NAV_OF[name] || name; $$('.nav button').forEach(b => { if (k && b.dataset.go === k) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
 function nearest(p, n = 6, maxKm = 120) { return PLACES.filter(o => o.id !== p.id).map(o => ({ o, d: km(p, o) })).filter(x => x.d <= maxKm).sort((a, b) => a.d - b.d).slice(0, n); }
 
@@ -462,14 +462,15 @@ async function viewHome() {
   setNav('home'); document.title = 'Just One More Lord — Explore the world of the Bible';
   main.innerHTML = `
   <section class="hero homehero"><div class="bg">${heroSVG()}</div><div class="credit" id="heroCredit" hidden></div>
-    <div class="wrap in">${greetHTML()}</div></section>
+    <div class="wrap in">${greetHTML()}${homeSearchHTML()}</div></section>
+  ${homeNextHTML()}
   <div id="votdslot"></div>
-  ${homeQuick()}
-  ${(() => { try { return MY.last || Object.keys(MY.plans || {}).length ? continueHTML() : ''; } catch (e) { console.warn(e); return ''; } })()}
-  ${forYouHTML()}
+  ${homePrayerHTML()}
+  ${homeRecentHTML()}
   <section class="band storyband"><div class="wrap">${storyCard()}</div></section>
   <section class="band homeall"><div class="wrap"><button class="homeallbtn" data-menu="1"><span aria-hidden="true">☰</span><span><b>Everything in the app</b><span>Bible places, journeys, study tools, kids' corner, friends and more.</span></span><span aria-hidden="true">→</span></button>
     <div class="linkrow homeshare"><button class="btn ghost sm" data-go="invite">🔗 Share the app with a friend</button></div></div></section>`;
+  wireHomeSearch();
   const hb = $('.hero .bg'), im = await heroCrossImage();
   if (im && hb) { const img = new Image(); img.alt = im.local ? HERO_ALT[HERO_KIND] : 'The cross'; img.onload = () => { img.classList.add('on'); $('.hero .bg svg')?.remove(); }; img.src = im.src; hb.prepend(img); hb.style.setProperty('--hero-img', `url("${im.src}")`);
     const c = $('#heroCredit'); c.hidden = !(im.local ? HERO_CREDIT : 1); c.innerHTML = im.local ? esc(HERO_CREDIT) : 'Photo: ' + credit(im); if (im.local) heroLife(hb, HERO_KIND); }
@@ -1638,21 +1639,18 @@ function viewCommunity() {
   setNav('community'); document.title = 'Community — Just One More Lord';
   const plans = Object.entries(MY.plans).map(([id, d]) => [ALLPLANS.find(j => j.id === id), d]).filter(x => x[0]);
   const friends = Object.values(MY.friends || {});
-  main.innerHTML = `<section class="band"><div class="wrap"><div class="sh"><div><p class="kicker">Grow together</p><h1>Community</h1><p>Invite friends, study the same plan together, and talk with other readers. Everything personal stays on your phone; comments use free GitHub sign-in.</p></div></div>
+  main.innerHTML = `<section class="band"><div class="wrap"><div class="sh"><div><p class="kicker">Grow together</p><h1>Community</h1><p>Pray together, share what God has done and encourage one another.</p></div></div>
+    ${communityHubHTML()}<div id="cmm"></div>
+    <details class="toolgroup" style="margin-top:22px"><summary>Invite friends and study together</summary>
     <div class="commgrid">
-      <div class="panel"><h2>Friends</h2><p class="small muted">Add friends with their code, see who is online and pray for each other.</p><div class="linkrow"><button class="btn" data-go="friends">Open friends</button><button class="btn ghost sm" data-go="invite">🔗 Invite friends</button><button class="btn ghost sm" data-go="partner">Prayer partner</button></div></div>
-      <div class="panel"><h2>Testimonies & churches</h2><p class="small muted">Read and share what God has done, and find a grace-teaching church near you.</p><div class="linkrow"><button class="btn" data-go="testimonies">Testimonies</button><button class="btn ghost sm" data-go="churches">Church finder</button></div></div>
-      <div class="panel"><h2>Church groups</h2><p class="small muted">Create or join a group: read the same plan, see progress and share prayer requests.</p><div class="linkrow"><button class="btn" data-go="groups">Open groups</button></div></div>
       <div id="alertsSlot"></div>
-      <div class="panel"><h2>Prayer</h2><p class="small muted">Keep a private prayer journal and pray with others on the prayer wall.</p><div class="linkrow"><button class="btn" data-go="prayer">Open prayer</button></div></div>
       <div class="panel"><h2>Your name</h2><p class="small muted">Shown on the invitations you send.</p><div class="filters"><label class="sr" for="mynm">Your first name</label><input id="mynm" type="text" maxlength="40" placeholder="Your first name" value="${esc(myName())}" style="flex:1"><button class="btn sm" id="mynmS">Save</button></div></div>
       <div class="panel"><h2>Invite a friend</h2><p class="small muted">Send a personal invitation by WhatsApp, SMS or email.</p><div class="linkrow"><button class="btn" id="invite">${ICON.share} Invite a friend</button>${CFG.whatsappGroup ? `<a class="btn ghost" href="${esc(CFG.whatsappGroup)}" target="_blank" rel="noopener">Join our WhatsApp community</a>` : ''}</div></div>
       <div class="panel"><h2>Study together</h2><p class="small muted">Pick a plan and invite friends to start it with you. When they open your link, it starts the same plan for them.</p>
         <div class="filters"><label class="sr" for="tplan">Plan</label><select id="tplan" style="flex:1">${ALLPLANS.map(j => `<option value="${j.id}">${esc(j.n)}</option>`).join('')}</select><button class="btn sm" id="tinv">Invite</button></div>
         ${plans.length ? `<p class="small">Your plans: ${plans.map(([j, d]) => `<button class="inl" data-go="plan-${j.id}">${esc(j.n)}</button> (${(d.done || []).length}/${j.stops.length})`).join(' · ')}</p>` : ''}</div>
       <div class="panel"><h2>Friends</h2><p class="small muted">People whose invitations you accepted on this phone.</p>${friends.length ? `<ul class="flist">${friends.map(f => `<li><b>${esc(f.n)}</b><span class="small muted"> · since ${new Date(f.d).toLocaleDateString()}${f.plan ? ' · studying ' + esc(ALLPLANS.find(j => j.id === f.plan)?.n || '') : ''}</span></li>`).join('')}</ul>` : '<p class="empty">No friends yet — send an invitation.</p>'}</div>
-    </div>
-    <h2 class="libh">Community board</h2><p class="muted">Introduce yourself, share prayer requests and ask questions about the Bible lands.</p><div id="cmm"></div></div></section>`;
+    </div></details></div></section>`;
   $('#mynmS').onclick = () => { MY.name = $('#mynm').value.trim().slice(0, 40); saveMy(); toast('Saved'); };
   const nm = () => myName() || 'A friend';
   $('#invite').onclick = () => go('invite');
@@ -2635,6 +2633,7 @@ async function viewBibleHome() {
       <div class="linkrow"><button class="btn sm" data-go="read-${esc(x.at)}">Read it in context</button><button class="btn ghost sm" id="bvsave">${MY.verses[x.ref] ? '★ Saved' : '☆ Save'}</button><button class="btn ghost sm" data-go="versepic-${encodeURIComponent(x.ref)}">Share picture</button><button class="btn ghost sm" data-verse="${esc(x.ref)}">Related verses</button>${(() => { const pl = relatedPlan(x.ref); return pl ? `<button class="btn ghost sm" data-go="plan-${pl.id}">${esc(pl.n)}</button>` : ''; })()}</div></div>` : ''}
     <div class="bquick">${Q.map(([g, ic, t, d, ai]) => `<button class="bqi${ai ? ' aionly' : ''}" data-go="${esc(g)}"><span class="contic">${hubIco(ic)}</span><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join('')}</div>
     ${rec.length ? `<h2 class="libh">Recently opened</h2><div class="chips">${rec.map(k => `<button class="chip" data-go="read-${esc(k)}">${esc(posLabel(k))}</button>`).join('')}</div>` : ''}
+    ${bibleToolsHTML()}
     <h2 class="libh">Books of the Bible</h2>${['Old Testament', 'New Testament'].map((g, gi) => `<p class="vpgl">${g}</p><div class="bbooks">${conc.starts.filter(b => (b.i >= 39) === !!gi).map(b => `<button data-go="read-${b.code}.1">${esc(b.name)}</button>`).join('')}</div>`).join('')}
   </div></section>`;
   $('#bgo').onsubmit = e => { e.preventDefault(); const q = $('#bgoq').value.trim(), p = parseRef(q); if (p) go(`read-${p.book.code}.${p.ch}${/:\d/.test(q) ? '.' + p.v1 + (p.v2 && p.v2 !== p.v1 && p.v2 < 999 ? '-' + p.v2 : '') : ''}`); else if (q) go('search-' + encodeURIComponent(q)); };
@@ -2845,7 +2844,8 @@ async function viewPerson(slug) {
     if (mk.length) makeMap($('#pmap'), { markers: mk, maxZoom: 9 }); else $('#pmap').closest('.sec').remove(); }
 }
 async function addPeopleAnswers(q) { if (!q || q.length < 2) return; const idx = await peopleIndex(); const m = personMatches(q.replace(/^(who (was|is)|tell me about)\s+/i, '').replace(/\?$/, ''), idx, 4).filter(r => r[0] !== 'god_1324'); const h1 = $('main h1'); if (!m.length || !h1) return;
-  h1.insertAdjacentHTML('afterend', `<div class="answers"><p class="kicker">People</p><div class="rlist">${m.map(prow).join('')}</div></div>`); }
+  const html = `<div class="scat" data-cat="people"><h2 class="libh">People of the Bible</h2><div class="rlist">${m.map(prow).join('')}</div></div>`;
+  const first = $('main .scat[data-cat="bible"]'); if (first) first.insertAdjacentHTML('afterend', html); else h1.insertAdjacentHTML('afterend', `<div class="answers"><p class="kicker">People</p><div class="rlist">${m.map(prow).join('')}</div></div>`); }
 
 /* ---------- the age of mankind: from Adam to the apostles (traditional Bible chronology) ---------- */
 async function viewChronology() {
@@ -4306,14 +4306,14 @@ function viewMeasures() {
    Runs once after the welcome, once for existing members, and any time from "How to use the app". ---------- */
 const TTAB = (k, g) => [`#tabbar [data-tab="${k}"]`, `header .nav [data-go="${g}"]`];
 const TOUR = [
-  { sel: ['.votdcard'], t: 'Your verse every day', p: 'Every morning a new verse from God\'s heart is waiting for you here on Home.' },
-  { sel: TTAB('read', 'bible'), t: 'Read the Bible', p: 'Tap Bible to read any book and chapter. Tap Next and we\'ll open John 3 together.', go: 'read-Jhn.3' },
-  { sel: ['#rtext .rverse[data-ref$=":16"]', '#rtext .rverse'], t: 'Tap any verse', p: 'Tap a verse to highlight it, save it, add a note, share it, or see what the Hebrew and Greek words mean.' },
-  { sel: TTAB('gospel', 'gospel'), t: 'Grace', p: 'Start here: the good news of what Jesus finished for you, and who you are in Christ.' },
-  { sel: TTAB('teachings', 'teachings'), t: 'Teachings', p: 'Messages and teaching notes on healing, grace, faith and the love of God.' },
-  { sel: ['#helpfab'], t: 'Need prayer?', p: 'Tap this on any page to send our ministry team a private message. We\'ll pray with you.' },
-  { sel: ['#menuBtn', '#topSearch'], t: 'Everything else is in Menu', p: 'Maps, reading plans, quizzes, friends, kids\' corner and much more. You can search for anything there.' },
-  { sel: [], t: 'You\'re ready!', p: 'Replay this tour any time: Menu → How to use the app. You are loved ❤', end: true }
+  { sel: ['#homeSearch', '.votdcard'], t: 'Search everything', p: 'Type a verse like John 3:16, a subject like grace, or a teacher. One search finds verses, teachings, topics and Hebrew and Greek words.' },
+  { sel: TTAB('read', 'bible'), t: 'Bible', p: 'Read any book and chapter, compare translations and study the original words. Tap Next and we\'ll open John 3 together.', go: 'read-Jhn.3' },
+  { sel: ['#rtext .rverse[data-ref$=":16"]', '#rtext .rverse'], t: 'Tap any verse', p: 'Save, highlight or share it. Open “Study this verse” to compare translations, see the Greek or Hebrew, cross references and commentary.' },
+  { sel: TTAB('discover', 'discover'), t: 'Discover', p: 'Teachings, series, devotionals and reading plans, by subject, teacher or Scripture.' },
+  { sel: TTAB('community', 'community'), t: 'Community', p: 'Share a prayer request, read testimonies, join a group and encourage one another.' },
+  { sel: TTAB('profile', 'profile'), t: 'Profile', p: 'Your saved verses, notes, reading progress and settings, all in one place.' },
+  { sel: ['.homeallbtn', '.navall'], t: 'Everything else', p: 'Every tool in the app is listed here, with a search. You can also find it at the bottom of Discover.' },
+  { sel: [], t: 'You\'re ready!', p: 'Replay this tour any time from Help → How to use the app. You are loved ❤', end: true }
 ];
 function tourTarget(sel) { for (const q of sel) { const el = $(q); if (!el || el.hidden) continue; const r = el.getBoundingClientRect(); if (r.width && r.height && getComputedStyle(el).visibility !== 'hidden') return el; } return null; }
 function startTour(i = 0) {
@@ -5277,7 +5277,8 @@ async function render() {
     else if (h === 'journeys') viewJourneys();
     else if (h.startsWith('journey-')) { await viewJourney(h.slice(8)); const jj = h.slice(8); $('main h1')?.insertAdjacentHTML('afterend', `<div class="linkrow"><button class="btn sm" data-go="fly-${jj}">3D fly-over</button><button class="btn ghost sm" data-go="plan-${jj}">Reading plan</button><button class="btn ghost sm" data-go="present-journey-${jj}">Present</button><button class="btn ghost sm" id="tpack">Save for offline travel</button><span class="tag">≈ ${fmtKm(journeyKm(JOURNEYS.find(x => x.id === jj) || { stops: [] }))} in a straight line</span></div>`); $('#tpack')?.addEventListener('click', e => travelPack(JOURNEYS.find(x => x.id === jj), e.currentTarget)); }
     else if (h === 'discoveries') { await viewDiscoveries(); $('main h1')?.insertAdjacentHTML('afterend', '<div class="linkrow"><button class="btn ghost sm" data-go="museums">Where to see Bible finds today</button></div>'); }
-    else if (h === 'search') { await viewSearch(); let q = state.lastQuery; if (!q) { try { q = sessionStorage.getItem('bpt:q') || ''; } catch {} } addAnswers(q); addPeopleAnswers(q); addEverything(q); }
+    else if (h === 'search') { await viewSearch2(); let q = state.lastQuery; if (!q) { try { q = sessionStorage.getItem('bpt:q') || ''; } catch {} } try { addPeopleAnswers(q).then(() => window.__schips?.()).catch(() => {}); } catch {} }
+    else if (h === 'discover') viewDiscover();
     else if (h === 'about') { viewAbout(); $('main .wrap')?.insertAdjacentHTML('afterbegin', `<div class="panel aboutpeople"><p class="kicker">People of the Bible</p><h2>Look up anyone in the Bible</h2><p>Family, dates and age, where they lived and died on a map, journeys, life events and every verse — for over 3,000 people.</p><form class="bigsearch" id="apf" role="search"><label class="sr" for="apq">Name</label><input id="apq" type="search" placeholder="Type a name, e.g. Moses"><button class="btn" type="submit">Look up</button></form><p class="small"><button class="inl" data-go="chronology">From Adam to today: the age of mankind in the Bible</button></p></div>`); $('#apf')?.addEventListener('submit', e => { e.preventDefault(); go('people-' + encodeURIComponent($('#apq').value.trim())); }); }
     else if (h === 'concordance') await viewConcordance();
     else if (h === 'bible') await viewBibleHome();
@@ -5291,6 +5292,7 @@ async function render() {
     else if (h === 'near') viewNear();
     else if (h === 'timeline') viewTimeline();
     else if (h === 'community') { viewCommunity(); membersBadge($('main h1'), 'afterend'); }
+    else if (h === 'me') { location.replace('#profile'); return; }
     else if (h === 'prayer') { viewPrayer(); $('main h1')?.insertAdjacentHTML('afterend', '<div class="panel helpcta"><b>🙏 Would you like our team to pray for you personally?</b><span>Send us a private message and we will pray and get back to you.</span><button class="btn sm" data-go="help-prayer">Message us</button></div>'); }
     else if (h === 'memory') viewMemory();
     else if (h === 'books' || h.startsWith('books-')) viewBooks(h.slice(6));
@@ -5323,7 +5325,7 @@ async function render() {
     else if (h === 'people' || h.startsWith('people-')) await viewPeople(decodeURIComponent(h.slice(7)));
     else if (h.startsWith('person-')) await viewPerson(h.slice(7));
     else if (h === 'chronology') await viewChronology();
-    else if (h === 'profile') { viewProfile(); adminHelpLink(); }
+    else if (h === 'profile') { viewProfile(); adminHelpLink(); if (signedIn()) $('.pftabs')?.insertAdjacentHTML('beforebegin', profileQuickHTML()); }
     else if (h === 'settings') viewSettings();
     else if (h === 'gospel') viewGospel();
     else if (h === 'notes' || h.startsWith('notes-')) viewNotes(h.slice(6));
@@ -5399,6 +5401,7 @@ async function render() {
   try { helpFab(); } catch {}
   try { tidyUI(main); } catch {}
   try { addAskButtons(); } catch {}
+  try { noteRecent(h); } catch {}
   setTimeout(() => { try { featuredPopup(); } catch {} }, 2500);
   main.focus({ preventScroll: true });
 }
@@ -5411,6 +5414,187 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
   const tagRv = () => $$('.band .sh, .pcard, .jcard, .dcard, .legend5>div, .scard, .sec>.wrap', main).forEach(el => { if (el.dataset.rv) return; el.dataset.rv = 1; const r = el.getBoundingClientRect(); if (r.top < innerHeight) return; el.classList.add('rv'); rvIO.observe(el); });
   new MutationObserver(tagRv).observe(main, { childList: true, subtree: true });
 }
+
+/* ======================================================================================
+   SIMPLE NAVIGATION (Dec 2026): five places for everything — Home, Bible, Discover, Community, Profile —
+   one search for the whole app, and the pages you opened recently. Every older address (#route) still works.
+   ====================================================================================== */
+const SKIP_RECENT = /^(home|search$|profile|settings|guide|notifications|members|invite|friend-|addfriend-|embed|present-|chat-|user-|help-inbox|pushkeys|discover$|community$|bible$|hub-|fly-)/;
+function noteRecent(h) {
+  try { if (!h || SKIP_RECENT.test(h) || document.documentElement.classList.contains('gated')) return;
+    const t = (document.title || '').replace(/\s+—\s+.*$/, '').trim(); if (!t || /^Just One More Lord/i.test(t) || /not found/i.test(t)) return;
+    let R = JSON.parse(localStorage.getItem('jom:recentp') || '[]'); R = [{ h, t, d: Date.now() }, ...R.filter(x => x.h !== h && x.t !== t)].slice(0, 12);
+    localStorage.setItem('jom:recentp', JSON.stringify(R)); } catch {}
+}
+function recentPages(n = 5) { try { return JSON.parse(localStorage.getItem('jom:recentp') || '[]').slice(0, n); } catch { return []; } }
+const navCard = ([g, k, t, d]) => `<button class="nextcard" data-go="${esc(g)}"><span class="kicker">${esc(k)}</span><b>${esc(t)}</b>${d ? `<span>${esc(d)}</span>` : ''}</button>`;
+const linkTile = ([g, t, d]) => `<button class="tooltile" data-go="${esc(g)}"><b>${esc(t)}</b>${d ? `<span>${esc(d)}</span>` : ''}</button>`;
+
+/* ---------- HOME ---------- */
+function homeSearchHTML() {
+  return `<form class="homesearch" id="homeSearch" role="search" autocomplete="off"><label class="sr" for="hq">Search the whole app</label>
+    <input id="hq" type="search" placeholder="Search a verse, topic or teaching…" spellcheck="false" enterkeyhint="search"><button class="btn" type="submit">Search</button></form>`;
+}
+function readingNext() {
+  const lastK = MY.lastV && MY.last && MY.lastV.startsWith(MY.last + '.') ? MY.lastV : MY.last;
+  return lastK ? ['read-' + lastK, 'Continue reading', posLabel(lastK), 'Pick up where you stopped'] : ['read-Jhn.1', 'Start reading', 'The Gospel of John', 'The best place to begin: Jesus, full of grace and truth'];
+}
+function learningNext() {
+  const out = [];
+  const sr = SERIES.map(S => [S, (MY.series || {})[S.id] || []]).find(([S, d]) => d.length && d.length < S.days.length);
+  if (sr) out.push([`series-${sr[0].id}`, 'Continue learning', sr[0].title, `Day ${sr[1].length + 1} of ${sr[0].days.length}`]);
+  const ap = Object.entries(MY.plans || {}).map(([id, s]) => [ALLPLANS.find(j => j.id === id), s]).filter(([j, s]) => j && (s.done || []).length < j.stops.length).sort((a, b) => (b[1].start || 0) - (a[1].start || 0))[0];
+  if (ap) { const [j, s] = ap; out.push([`plan-${j.id}`, 'Continue your plan', j.n, `Day ${(s.done || []).length + 1} of ${j.stops.length}`]); }
+  return out;
+}
+function recommendedNext() {
+  const out = []; const L1 = MARC[0]?.lessons?.[0];
+  if (L1) out.push([`lesson-${L1.id}`, 'Recommended teaching', L1.title, `${L1.sub ? L1.sub + ' · ' : ''}Marc Strydom`]);
+  const S0 = SERIES.find(S => !((MY.series || {})[S.id] || []).length) || SERIES[0];
+  if (S0) out.push([`series-${S0.id}`, 'Recommended series', S0.title, S0.sub || `${S0.days.length} short daily lessons`]);
+  return out;
+}
+function homeNextHTML() {
+  const cards = [readingNext(), ...learningNext(), ...recommendedNext()].slice(0, 4);
+  return `<section class="band nextband"><div class="wrap"><h2 class="quickh">Your next step</h2><div class="nextgrid">${cards.map(navCard).join('')}</div></div></section>`;
+}
+function homePrayerHTML() {
+  return `<section class="band"><div class="wrap"><div class="praycard"><div><p class="kicker">Prayer</p><h2>Can we pray with you?</h2>
+    <p>Share a prayer request on the prayer wall, or send our ministry team a private message.</p></div>
+    <div class="linkrow"><button class="btn" data-go="prayer">Share a prayer request</button><button class="btn ghost" data-go="help-prayer">Ask our team to pray</button></div></div></div></section>`;
+}
+function homeRecentHTML() {
+  const R = recentPages(5); if (!R.length) return '';
+  return `<section class="band"><div class="wrap"><h2 class="quickh">Recently opened</h2><div class="rlist recentlist">${R.map(x => `<button class="ritem" data-go="${esc(x.h)}"><div><b>${esc(x.t)}</b></div><span class="tag">Open</span></button>`).join('')}</div></div></section>`;
+}
+function wireHomeSearch() { const f = $('#homeSearch'); if (!f) return; f.onsubmit = e => { e.preventDefault(); doSearch($('#hq').value); }; try { attachSuggest($('#hq')); } catch {} }
+
+/* ---------- DISCOVER (#discover): teachings, series, devotionals, plans, topics and the Bible lands ---------- */
+const SUBJECTS = ['Grace', 'Healing', 'Faith', 'Identity in Christ', 'Love of God', 'Prayer', 'Freedom', 'Holy Spirit', 'Forgiveness', 'Peace'];
+function viewDiscover() {
+  setNav('discover'); document.title = 'Discover — Just One More Lord';
+  const learn = learningNext(); let picked = ''; try { const box = document.createElement('div'); box.innerHTML = forYouHTML(); picked = $('.tiles', box)?.outerHTML || ''; } catch {}
+  const newest = [MARC[0]?.lessons?.slice(-1)[0] && ['lesson-' + MARC[0].lessons.slice(-1)[0].id, 'New teaching', MARC[0].lessons.slice(-1)[0].title, 'Marc Strydom · Encountering The Radical Love of God'],
+    TESTI[0] && ['testimonies', 'New testimony', TESTI[0].title, TESTI[0].who || ''], ...TNOTES.slice(-2).map(n => ['notes-' + n.id, 'Teaching notes', n.title, `${n.topic} · ${TNAME[n.t] || ''}`])].filter(Boolean);
+  main.innerHTML = `<section class="band hubband"><div class="wrap">
+    <p class="kicker">Learn and grow</p><h1>Discover</h1>
+    <p class="lead">Teachings, series, devotionals and reading plans, all through the finished work of Jesus and the love of the Father.</p>
+    <form class="homesearch" id="dsearch" role="search" autocomplete="off"><label class="sr" for="dq">Search teachings and topics</label><input id="dq" type="search" placeholder="Search teachings, series, topics…" enterkeyhint="search"><button class="btn" type="submit">Search</button></form>
+    <button class="pillstart" data-go="gospel"><span><small>Start here</small>The gospel of grace</span><b aria-hidden="true">→</b></button>
+    ${learn.length ? `<h2 class="libh">Continue learning</h2><div class="nextgrid">${learn.map(navCard).join('')}</div>` : ''}
+    <h2 class="libh">Browse by subject</h2><div class="chips">${SUBJECTS.map(s => `<button class="chip" data-sq="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+    <h2 class="libh">Browse by teacher</h2><div class="teachrow">${TEACHERS.map(t => `<button class="tchip" data-go="teachings-${esc(t.id)}">${t.face ? `<img src="${esc(t.face)}" alt="" loading="lazy">` : `<span class="tini">${esc(t.n.split(' ').map(w => w[0]).join(''))}</span>`}<b>${esc(t.n)}</b></button>`).join('')}</div>
+    <h2 class="libh">Teaching series</h2><div class="nextgrid hscroll">${[...MARC.map(S => ['teachings-strydom', 'Marc Strydom', S.title, `${S.lessons.length} lesson${S.lessons.length === 1 ? '' : 's'}`]), ...SERIES.map(S => [`series-${S.id}`, `${S.days.length} days`, S.title, S.sub || ''])].map(navCard).join('')}</div>
+    <h2 class="libh">Recommended for you</h2><div class="nextgrid hscroll">${[['grace-minute', 'Today', 'Grace minute', 'A verse, the finished work, a reflection and a prayer'], ['identity', 'Who you are', 'Who you are in Christ', '12 truths and daily declarations'], ...recommendedNext().slice(0, 1)].map(navCard).join('')}</div>
+    ${picked ? `<h2 class="libh">Picked for you</h2>${picked}` : ''}
+    ${newest.length ? `<h2 class="libh">Recently added</h2><div class="nextgrid hscroll">${newest.map(navCard).join('')}</div>` : ''}
+    <h2 class="libh">More to explore</h2>
+    ${[['Devotionals and reading plans', [['plans', 'Reading plans', 'John in 21 days, Psalms of hope, the Bible in a year'], ['devotionals', 'Devotionals', 'Short reflections and prayers'], ['daily', 'Daily challenge', 'One question a day'], ['family-devotion', 'Family devotion', '10 minutes for the whole family'], ['memory', 'Scripture memory', 'Learn verses by heart'], ['kids', "Kids' corner", 'Stories, a quiz and colouring']]],
+      ['By Scripture', [['grace', 'Grace lens', 'Every chapter through the finished work'], ['hard-verses', 'Verses that scare people', 'Hard verses explained through grace'], ['parables', 'Parables of Jesus', ''], ['miracles', 'Miracles of Jesus', ''], ['names', 'Names of God', ''], ['books', 'Books of the Bible', 'An introduction to all 66']]],
+      ['Video teachings and notes', [['teachings', 'All teachings', 'Every teacher, from their official channels'], ['notes', 'Teaching notes', 'Grace, faith, healing, identity, prayer'], ['healing', 'Healing scriptures', 'By his stripes you were healed'], ['testimonies', 'Healing testimonies', 'Watch what Jesus has done']]],
+      ['Explore the Bible lands', [['explore', 'Places', 'What each place looks like today'], ['journeys', 'Journeys', 'Abraham, the Exodus, Jesus, Paul'], ['discoveries', 'Discoveries', 'Archaeology, graded honestly'], ['people', 'People of the Bible', '3,000+ people'], ['timeline', 'Timeline', 'Empires, kings and prophets'], ['atlas', 'Atlas', 'Every place on one map']]]]
+      .map(([h, xs]) => `<details class="toolgroup"><summary>${esc(h)}<i>${xs.length}</i></summary><div class="tooltiles">${xs.map(linkTile).join('')}</div></details>`).join('')}
+    <div class="linkrow" style="margin-top:22px"><button class="btn ghost" data-menu="1">☰ Everything in the app</button></div>
+  </div></section>`;
+  $('#dsearch').onsubmit = e => { e.preventDefault(); doSearch($('#dq').value); };
+  main.onclick = e => { const s = e.target.closest('[data-sq]'); if (s) doSearch(s.dataset.sq); };
+}
+
+/* ---------- COMMUNITY (#community): prayer, groups, testimonies, friends, sharing, discussions ---------- */
+function communityHubHTML() {
+  return `<button class="pillstart" data-go="prayer"><span><small>Prayer wall</small>Share a prayer request</span><b aria-hidden="true">→</b></button>
+    <div class="nextgrid">${[['help-prayer', 'Private', 'Ask our team to pray', 'A private message to the ministry team'], ['groups', 'Prayer and church groups', 'Groups', 'Read the same plan and pray together'], ['testimonies', 'Encouragement', 'Testimonies', 'What Jesus has done'], ['friends', 'Friends', 'Friends and messages', 'Add friends, chat and pray for each other']].map(navCard).join('')}</div>
+    <details class="toolgroup" style="margin-top:16px"><summary>Share and encourage<i>9</i></summary><div class="tooltiles">${[['love', 'Share the love', 'Ways to share Jesus'], ['blessing', 'Send a blessing', 'A verse card for someone'], ['versepic', 'Verse picture', 'Make and share a verse'], ['gospel-1min', 'The gospel in 1 minute', 'Seven swipes for a friend'], ['invite', 'Invite a friend', 'Your personal link'], ['love-challenge', '30-day love challenge', 'One act of love a day'], ['partner', 'Prayer partner', 'Pray with one person'], ['churches', 'Find a church', 'Grace-teaching churches'], ['church-family', 'Church family', 'Photos and fellowship']].map(linkTile).join('')}</div></details>
+    <h2 class="libh">Discussions</h2><p class="muted">Introduce yourself, encourage others and ask questions. Sign in with a free GitHub account to post.</p>`;
+}
+
+/* ---------- PROFILE: everything personal in one place ---------- */
+function profileQuickHTML() {
+  return `<div class="profquick"><p class="kicker">Your things</p><div class="tooltiles">${[['library', 'Saved', 'Verses, highlights, bookmarks and notes'], ['progress', 'Reading progress', 'Chapters read, streaks and badges'], ['series', 'Courses and series', 'The ones you started and finished'], ['journal', 'Journal', 'Your thoughts on Scripture'], ['prayer', 'Prayer journal', 'Your prayers and answers'], ['wrapped', 'My year in the Word', 'Your year at a glance'], ['settings', 'Preferences', 'Theme, text size, language, notifications'], ['help', 'Help', 'Questions or prayer']].map(linkTile).join('')}</div>
+    ${recentPages(5).length ? `<p class="kicker" style="margin-top:16px">Recently opened</p><div class="chips">${recentPages(6).map(x => `<button class="chip" data-go="${esc(x.h)}">${esc(x.t)}</button>`).join('')}</div>` : ''}</div>`;
+}
+
+/* ---------- BIBLE: the study tools, grouped, shown only when you open a group ---------- */
+function bibleToolsHTML() {
+  const last = MY.last || 'Jhn.1'; const G = [
+    ['Search and compare', [['search-adv', 'Search every verse', 'Words, phrases, Strong\'s numbers'], ['parallel-' + last, 'Compare translations', 'Side by side'], ['topics', 'Topical Bible', '5,000 topics'], ['harmony', 'The four Gospels side by side', '']]],
+    ['Greek and Hebrew', [['concordance', "Strong's Concordance", 'The original words and every verse'], ['learn', 'Learn Hebrew and Greek', 'Letters and first words'], ['study', 'Word studies', ''], ['names', 'Names of God', 'With the Hebrew and Greek']]],
+    ['Background and commentary', [['books', 'Book introductions', 'All 66 books'], ['dictionary', 'Bible dictionary', 'People, places and words'], ['rainbow', 'Cross-reference rainbow', '340,000 links'], ['prophecy', 'Prophecies fulfilled', ''], ['written', 'When each book was written', ''], ['timeline', 'Timeline', '']]],
+    ['Your Bible', [['library', 'Saved, highlights and notes', ''], ['journal', 'Journal', ''], ['memory', 'Scripture memory', ''], ['progress', 'Reading progress and history', ''], ['plans', 'Reading plans', '']]]];
+  return `<h2 class="libh">Study tools</h2><p class="muted small">Tap any verse while you read to compare translations, see the Greek or Hebrew, cross references, commentary, add a note, highlight or share.</p>
+    ${G.map(([h, xs], i) => `<details class="toolgroup"${i ? '' : ''}><summary>${esc(h)}<i>${xs.length}</i></summary><div class="tooltiles">${xs.map(linkTile).join('')}</div></details>`).join('')}`;
+}
+
+/* ---------- ONE SEARCH FOR THE WHOLE APP (#search) ---------- */
+async function viewSearch2() {
+  setNav(''); let q = state.lastQuery; if (!q) { try { q = sessionStorage.getItem('bpt:q') || ''; } catch {} }
+  document.title = `Search: ${q} — Just One More Lord`; await loadConc().catch(() => {});
+  const w = sWords(q), rj = (() => { try { return refJump(q); } catch { return null; } })(), ql = q.toLowerCase();
+  const row = x => `<button class="ritem" ${x.v ? `data-verse="${esc(x.v)}"` : `data-go="${esc(x.go)}"`}><div><b>${esc(x.t)}</b>${x.sn ? `<span>${esc(String(x.sn).slice(0, 180))}</span>` : ''}</div>${x.tag ? `<span class="tag">${esc(x.tag)}</span>` : ''}</button>`;
+  const app = (() => { try { return appIndex().map(x => ({ ...x, s: sScore(w, x.t, x.body) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s); } catch { return []; } })();
+  const isTeach = x => /^Teaching|^Marc Strydom/.test(x.k), isSeries = x => / · day \d+$/.test(x.k), isPrayer = x => /^Verses and a prayer|^Scary verse/.test(x.k), isTool = x => x.k === 'Tool in the app';
+  const C = [];
+  C.push(['bible', 'Bible verses', rj ? [{ go: rj.go, t: 'Open ' + rj.ref, sn: 'Go straight to the passage', tag: 'Passage' }] : [], !!(rj || w.length)]);
+  let topics = []; try { const idx = await topicIndex(); topics = topicMatches(q, idx, 8).map(r => ({ go: 'topic-' + encodeURIComponent(r[0]), t: tcase(r[0]), sn: `${r[1]} verses in Nave's Topical Bible`, tag: 'Topic' })); } catch {}
+  C.push(['topics', 'Biblical topics', topics]);
+  let words = []; try { words = concSearch(q).slice(0, 6).map(({ k }) => { const L = lexOf(k); return L ? { go: 'strong-' + k, t: `${L[0]} · ${L[1]}`, sn: `${k[0] === 'H' ? 'Hebrew' : 'Greek'} · ${L[3] || ''}`, tag: k } : null; }).filter(Boolean); } catch {}
+  C.push(['words', 'Greek and Hebrew words', words]);
+  const teachers = TEACHERS.filter(t => w.length && w.every(x => norm(t.n + ' ' + (t.org || '')).includes(x))).map(t => ({ go: 'teachings-' + t.id, t: t.n, sn: t.org, tag: 'Teacher' }));
+  C.push(['teach', 'Teachings and teachers', [...teachers, ...app.filter(isTeach).slice(0, 8).map(x => ({ go: x.go, t: x.t, sn: x.k, tag: 'Teaching' }))]]);
+  const seriesTitles = SERIES.filter(S => w.length && sScore(w, S.title, S.sub)).map(S => ({ go: 'series-' + S.id, t: S.title, sn: S.sub, tag: 'Series' }));
+  C.push(['series', 'Series and courses', [...seriesTitles, ...app.filter(isSeries).slice(0, 8).map(x => ({ go: x.go, t: x.t, sn: x.k, tag: 'Lesson' }))]]);
+  const devos = Object.entries(DEVOS).filter(([id, d]) => w.length && sScore(w, d[0], d.slice(1).join(' ') + ' ' + (byId[id]?.n || ''))).slice(0, 5).map(([id, d]) => ({ go: 'devotionals', t: d[0], sn: byId[id]?.n || '', tag: 'Devotional' }));
+  C.push(['devo', 'Devotionals and prayer', [...app.filter(isPrayer).slice(0, 6).map(x => ({ go: x.go, t: x.t, sn: x.k, tag: 'Prayer' })), ...devos]]);
+  const testi = TESTI.filter(t => w.length && sScore(w, t.title, [t.who, t.kind, t.sum].join(' '))).slice(0, 5).map(t => ({ go: 'testimonies', t: t.title, sn: t.who, tag: 'Testimony' }));
+  C.push(['community', 'Community', testi]);
+  C.push(['more', 'More in the app', app.filter(x => !isTeach(x) && !isSeries(x) && !isPrayer(x)).slice(0, 8).map(x => ({ go: x.go, t: x.t, sn: isTool(x) ? x.body : x.k, tag: isTool(x) ? 'Tool' : x.k.split(' · ')[0] }))]);
+  let r = { places: [], discs: [] }; try { r = searchAll(q); } catch {}
+  C.push(['places', 'Places and archaeology', [...r.places.slice(0, 6).map(x => ({ go: 'place-' + x.p.id, t: x.p.n, sn: x.p.sum || x.p.mn || '', tag: 'Place' })), ...r.discs.slice(0, 4).map(x => ({ go: 'disc-' + x.d.id, t: x.d.n, sn: byId[x.d.place]?.n || '', tag: 'Discovery' }))]]);
+  let mine = []; try { mine = searchMine(q).map(x => ({ ...x, tag: x.k.split(' #')[0] })); } catch {}
+  C.push(['mine', 'Yours', mine]);
+  let best = []; try { best = answerSearch(q).slice(0, 3); } catch {}
+  main.innerHTML = `<section class="band"><div class="wrap searchwrap"><p class="kicker">Search everything</p>
+    <h1 class="searchh">${q ? `Results for “${esc(q)}”` : 'Search'}</h1>
+    <div class="chips sfilters" role="group" aria-label="Show results for"></div>
+    ${best.length ? `<div class="scat" data-cat="best"><h2 class="libh">Best answers</h2><div class="rlist">${best.map(x => row({ go: x.go, t: x.title, sn: x.snippet, tag: x.kind })).join('')}</div></div>` : ''}
+    ${C.map(([id, h, xs, keep]) => `<div class="scat" data-cat="${id}"${xs.length || keep ? '' : ' hidden'}><h2 class="libh">${esc(h)}</h2><div class="rlist" id="sc-${id}">${xs.map(row).join('')}</div></div>`).join('')}
+    <p class="muted small" id="snone" hidden>${q ? `Nothing found for “${esc(q)}”.` : 'What are you looking for?'} Try a shorter word, a Bible reference like John 3:16, or a subject like grace.</p>
+    <details class="toolgroup" style="margin-top:22px"><summary>More places named in the Bible and Wikipedia</summary><div id="gazres"></div><div id="wres" class="rlist"></div></details>
+  </div></section>`;
+  try { $('#q').value = q; } catch {}
+  const chips = () => { const cats = $$('.scat', main).filter(c => !c.hidden && $('.rlist', c)?.children.length); $('#snone').hidden = cats.length > 0;
+    $('.sfilters').innerHTML = cats.length > 1 ? `<button class="chip" data-sf="" aria-pressed="true">All</button>${cats.map(c => `<button class="chip" data-sf="${c.dataset.cat}" aria-pressed="false">${esc($('h2', c).textContent)} · ${$('.rlist', c).children.length}</button>`).join('')}` : ''; };
+  main.onclick = e => { const b = e.target.closest('[data-sf]'); if (!b) return; const f = b.dataset.sf; $$('[data-sf]', main).forEach(x => x.setAttribute('aria-pressed', x === b)); $$('.scat', main).forEach(c => c.classList.toggle('sfoff', !!f && c.dataset.cat !== f)); };
+  chips(); window.__schips = chips;
+  // Bible verses (whole Bible text, loaded once)
+  if (w.length) { const host = $('#sc-bible'); host.insertAdjacentHTML('beforeend', '<p class="muted small" id="sbload"><span class="spin sk-on"></span> Searching every verse…</p>');
+    webAll().then(all => { const ws = norm(q).split(' ').filter(Boolean); const hits = all.filter(([, , , t]) => { const n = ' ' + norm(t) + ' '; return ws.every(x => n.includes(' ' + x + ' ')); });
+      $('#sbload')?.remove(); host.insertAdjacentHTML('beforeend', hits.slice(0, 6).map(([c, ch, v, t]) => row({ go: `read-${c}.${ch}.${v}`, t: `${conc.byCode[c]?.name || c} ${ch}:${v}`, sn: t, tag: 'Verse' })).join('')
+        + (hits.length ? `<button class="ritem more" data-go="search-${encodeURIComponent(q)}"><div><b>See all ${hits.length.toLocaleString()} verses</b><span>Filter by book, phrase or testament</span></div></button>` : ''));
+      $('.scat[data-cat=bible]').hidden = !host.children.length; chips(); })
+    .catch(() => { $('#sbload')?.remove(); host.insertAdjacentHTML('beforeend', row({ go: 'search-' + encodeURIComponent(q), t: `Search every Bible verse for “${q}”`, sn: 'Opens the full Bible search', tag: 'Verses' })); $('.scat[data-cat=bible]').hidden = false; chips(); }); }
+  // the older live lookups (all places named in the Bible, Wikipedia), kept inside "More"
+  try { const gr = $('#gazres'); const res = (r.gaz || []).slice(0, 10); gr.innerHTML = res.length ? `<div class="rlist">${res.map(x => `<button class="ritem" data-go="og-${x.g.i}"><div><b>${esc(x.g.f)}</b><span>${esc(x.g.t)} · ${x.g.vc} verse${x.g.vc === 1 ? '' : 's'}</span></div></button>`).join('')}</div>` : ''; } catch {}
+  try { if (q && navigator.onLine !== false) wikiSearch?.(q).then(list => { const wr = $('#wres'); if (wr && list?.length) wr.innerHTML = list.slice(0, 6).map(x => `<button class="ritem" data-go="w-${encodeURIComponent(x.title)}"><div><b>${esc(x.title)}</b><span>Wikipedia</span></div></button>`).join(''); }).catch(() => {}); } catch {}
+}
+
+/* ---------- verse actions: the four everyday ones up front, study and more tucked away ---------- */
+function simplifyVerseTools(root = document) {
+  $$('.vtools:not([data-simple])', root).forEach(t => { t.dataset.simple = 1;
+    const P = k => $(`[data-act="${k}"]`, t), keepUp = [P('save'), $('.hlrow', t), P('share')].filter(Boolean);
+    const study = [P('cmp'), P('il'), P('xr'), P('cmt'), $('[data-go^="deep-"]', t), $('a.pill[href*="nkjv"], a.pill[target]', t)].filter(Boolean);
+    const more = $$('.pill', t).filter(b => !keepUp.includes(b) && !study.includes(b));
+    if (!P('il')) { const b = document.createElement('button'); b.className = 'pill'; b.dataset.act = 'il'; b.textContent = 'Greek / Hebrew words'; study.splice(1, 0, b); }
+    const lab = $('[data-go^="deep-"]', t); if (lab) lab.textContent = "Cross references and connections";
+    t.innerHTML = ''; keepUp.forEach(x => t.append(x));
+    const mk = (title, xs) => { const d = document.createElement('details'); d.className = 'vmore'; d.innerHTML = `<summary>${title}</summary><div class="vmorein"></div>`; xs.forEach(x => $('.vmorein', d).append(x)); return d; };
+    t.append(mk('Study this verse', study)); if (more.length) t.append(mk('More', more));
+    t.addEventListener('click', async e => { const b = e.target.closest('[data-act="il"]'); if (!b) return; e.stopPropagation(); const box = t.parentElement; const old = $('.ilbox', box); if (old) { old.remove(); return; }
+      const c = document.createElement('div'); c.className = 'ilbox'; c.innerHTML = '<p class="muted small"><span class="spin sk-on"></span>Loading the original words…</p>'; t.after(c);
+      try { c.innerHTML = (await interlinearHTML(t.dataset.ref)) || '<p class="muted small">The word-by-word view is not available for this verse.</p>'; } catch { c.innerHTML = '<p class="muted small">The word-by-word view could not be loaded.</p>'; } }, true);
+  });
+}
+new MutationObserver(() => { try { simplifyVerseTools(); } catch {} }).observe(document.body, { childList: true, subtree: true });
 
 /* ---------- phone layout: bottom tab bar + full menu ---------- */
 /* ---------- the Menu: a few big tiles, then every feature grouped, with a search ---------- */
@@ -5451,7 +5635,7 @@ function menuAllHTML() {
   btn.onclick = () => open(sheet.hidden); $('#menuX').onclick = () => open(false);
   sheet.addEventListener('click', e => { if (e.target === sheet || e.target.closest('[data-go]')) open(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) open(false); });
-  const mark = () => { const h = (location.hash.slice(1) || 'home').split('-')[0]; const map = { read: 'read', bible: 'read', parallel: 'read', gospel: 'gospel', grace: 'gospel', teachings: 'teachings', notes: 'teachings', lesson: 'teachings', home: 'home', '': 'home' };
+  const mark = () => { const h = (location.hash.slice(1) || 'home').split('-')[0]; const map = { read: 'read', bible: 'read', parallel: 'read', deep: 'read', concordance: 'read', strong: 'read', search: '', discover: 'discover', gospel: 'discover', grace: 'discover', teachings: 'discover', notes: 'discover', lesson: 'discover', series: 'discover', plans: 'discover', plan: 'discover', devotionals: 'discover', community: 'community', prayer: 'community', testimonies: 'community', groups: 'community', group: 'community', friends: 'community', messages: 'community', chat: 'community', love: 'community', profile: 'profile', library: 'profile', settings: 'profile', progress: 'profile', journal: 'profile', home: 'home', '': 'home' };
     $$('#tabbar [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === map[h])); open(false); };
   window.addEventListener('hashchange', mark); mark();
   setInterval(() => { const t = $('#tabMsg'); if (t) { const n = typeof MSG === 'object' ? MSG.unread : 0; t.textContent = n ? (n > 9 ? '9+' : n) : ''; } }, 2000);
