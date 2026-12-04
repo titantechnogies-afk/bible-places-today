@@ -1586,3 +1586,17 @@ body.chatmode .composer{position:static;padding-bottom:calc(10px + env(safe-area
 .seriesbox{margin:22px 0;padding:14px;border-radius:var(--r-card,18px);border:1px solid rgba(255,199,44,.35);background:rgba(5,20,28,.45);box-shadow:0 0 22px rgba(255,199,44,.08)}
 .seriesbox .libh{margin:14px 0 4px}
 .seriescover{display:block;width:100%;max-width:520px;height:auto;margin:0 auto;border-radius:14px;box-shadow:0 0 26px rgba(0,229,255,.18)}
+/* ---- simpler layout (Dec 2026): six clear doors on home, a short top bar, search first in the menu ---- */
+.quickh{font-size:calc(20px * var(--fs,1));margin:0 0 12px}
+.quickgrid.six{grid-template-columns:repeat(3,1fr);gap:10px}
+.quickgrid.six button{min-height:92px;font-size:calc(14px * var(--fs,1))}
+@media(min-width:821px){.quickgrid.six{grid-template-columns:repeat(6,1fr)}}
+.menupills[hidden],.menume[hidden]{display:none!important}
+#menuSheet .menufind{margin:2px 0 14px}
+.nav .navall{border:1px solid rgba(31,224,208,.35);margin-left:6px}
+@media(min-width:1481px){.top .nav{flex-wrap:nowrap}}
+/* sign-up: keep "I agree to the terms of use and privacy policy" on one line beside its tick box */
+.authform label.tog{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-weight:600}
+.authform label.tog input[type=checkbox]{width:22px;height:22px;padding:0;margin:0 6px 0 0;flex:none}
+.nav .navall{padding:6px 12px;min-height:36px;align-self:center}
+.quickband{padding-top:22px}.storyband{padding-top:14px}

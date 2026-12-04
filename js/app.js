@@ -387,7 +387,10 @@ async function fillCardImages(root) {
 }
 function discsFor(pid) { return DISCS.filter(d => d.place === pid || (d.also || []).includes(pid)); }
 function journeysWith(pid) { return JOURNEYS.filter(j => j.stops.some(s => s[0] === pid)); }
-function setNav(name) { $$('.nav button').forEach(b => { if (b.dataset.go === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
+/* the top bar has a few clear sections; every older page name is lit under the section it belongs to */
+const NAV_OF = { read: 'bible', study: 'bible', concordance: 'bible', gospel: 'gospel', teachings: 'teachings', library: 'library', home: 'home',
+  plans: 'hub-grow', quiz: 'hub-grow', community: 'hub-connect', gallery: 'hub-connect', love: 'hub-connect', atlas: 'hub-explore', journeys: 'hub-explore', discoveries: 'hub-explore', timeline: 'hub-explore' };
+function setNav(name) { const k = NAV_OF[name] || name; $$('.nav button').forEach(b => { if (k && b.dataset.go === k) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
 function nearest(p, n = 6, maxKm = 120) { return PLACES.filter(o => o.id !== p.id).map(o => ({ o, d: km(p, o) })).filter(x => x.d <= maxKm).sort((a, b) => a.d - b.d).slice(0, n); }
 
 /* ---------------- views ---------------- */
@@ -461,10 +464,9 @@ async function viewHome() {
   <section class="hero homehero"><div class="bg">${heroSVG()}</div><div class="credit" id="heroCredit" hidden></div>
     <div class="wrap in">${greetHTML()}</div></section>
   <div id="votdslot"></div>
-  ${(() => { try { return continueHTML(); } catch (e) { console.warn(e); return ''; } })()}
   ${homeQuick()}
+  ${(() => { try { return MY.last || Object.keys(MY.plans || {}).length ? continueHTML() : ''; } catch (e) { console.warn(e); return ''; } })()}
   ${forYouHTML()}
-  ${graceHomeBand()}
   <section class="band storyband"><div class="wrap">${storyCard()}</div></section>
   <section class="band homeall"><div class="wrap"><button class="homeallbtn" data-menu="1"><span aria-hidden="true">☰</span><span><b>Everything in the app</b><span>Bible places, journeys, study tools, kids' corner, friends and more.</span></span><span aria-hidden="true">→</span></button>
     <div class="linkrow homeshare"><button class="btn ghost sm" data-go="invite">🔗 Share the app with a friend</button></div></div></section>`;
@@ -516,8 +518,8 @@ function homeQuick() {
   let last = ''; try { last = MY.last || ''; } catch {}
   const [lc, lch] = String(last).split('.'); const bn = lc && conc.byCode?.[lc]?.name;
   if (lc && !bn) loadConc().then(() => { const el = $('#qcont'), nm = conc.byCode?.[lc]?.name; if (el && nm) el.querySelector('.ql').textContent = `Continue ${nm} ${lch}`; }).catch(() => {});
-  const Q = [[last ? 'read-' + last : 'read', 'bible', last ? `Continue ${bn ? bn + ' ' + lch : 'reading'}` : 'Read the Bible'], ['plans', 'plans', 'Reading plans'], ['prayer', 'pray', 'Prayer'], ['library', 'star', 'Saved']];
-  return `<section class="band quickband"><div class="wrap"><div class="quickgrid">${Q.map(([g, ic, l], i) => `<button data-go="${g}"${i ? '' : ' id="qcont"'}>${ico(ic)}<span class="ql">${esc(l)}</span></button>`).join('')}</div></div></section>`;
+  const Q = [[last ? 'read-' + last : 'read', 'bible', last ? `Continue ${bn ? bn + ' ' + lch : 'reading'}` : 'Read the Bible'], ['gospel', 'cross', 'Grace'], ['teachings', 'play', 'Teachings'], ['plans', 'plans', 'Reading plans'], ['prayer', 'pray', 'Prayer'], ['library', 'star', 'Saved']];
+  return `<section class="band quickband"><div class="wrap"><h2 class="quickh">Where would you like to go?</h2><div class="quickgrid six">${Q.map(([g, ic, l], i) => `<button data-go="${g}"${i ? '' : ' id="qcont"'}>${ico(ic)}<span class="ql">${esc(l)}</span></button>`).join('')}</div></div></section>`;
 }
 /* the places, archaeology and journeys (moved off the home screen so it stays short) */
 async function viewExplore() {
@@ -1317,7 +1319,7 @@ async function homeVotd() {
     'DTSTART:' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + 'T070000', 'DURATION:PT10M', 'RRULE:FREQ=DAILY', 'SUMMARY:Verse of the day — Just One More Lord', 'DESCRIPTION:Open today\'s verse and place: ' + SITE, 'URL:' + SITE,
     'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:Verse of the day', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   $('#votdCal').href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
-  let txt = ''; try { const v = await bibleText(x.ref); txt = v.verses.map(y => y.t).join(' ') || v.text; $('#votdt').innerHTML = esc(txt); } catch { try { txt = await glossVerse(x.ref); } catch {} $('#votdt').innerHTML = txt ? esc(txt) : `<span class="muted">${esc(x.ctx)}</span>`; }
+  let txt = ''; try { const v = await bibleText(x.ref); txt = v.verses.map(y => y.t).join(' ') || v.text; $('#votdt').innerHTML = esc(txt); } catch { $('#votdt').innerHTML = `<span class="muted">${esc(x.ctx || 'Tap Read the chapter to open today\'s verse.')}</span>`; }
   $('#votdShare').onclick = () => shareIt({ title: 'Verse of the day', text: txt ? `“${txt}” — ${x.ref}` : x.ref, hash: 'read-' + x.at });
 }
 
@@ -2071,11 +2073,11 @@ async function pano360(p) {
 
 /* ---------- languages (menus and main headings) ---------- */
 const I18N = {
-  af: { name: 'Afrikaans', nav: { home: 'Verken', atlas: 'Atlas', journeys: 'Reise', discoveries: 'Ontdekkings', read: 'Bybel', timeline: 'Tydlyn', concordance: 'Konkordansie', plans: 'Leesplanne', quiz: 'Vasvra', library: 'Gestoor', community: 'Gemeenskap' },
+  af: { name: 'Afrikaans', nav: { home: 'Tuis', bible: 'Bybel', atlas: 'Atlas', journeys: 'Reise', discoveries: 'Ontdekkings', read: 'Bybel', timeline: 'Tydlyn', concordance: 'Konkordansie', plans: 'Leesplanne', quiz: 'Vasvra', library: 'Gestoor', community: 'Gemeenskap' },
     search: 'Soek enige Bybelse plek…', h1: 'Verken die wêreld van <span class="neon-txt">die Bybel.</span>', lede: 'Sien die plekke waar Bybelse geskiedenis afgespeel het. Verken die plekke soos hulle vandag is. Ontdek die argeologiese bewyse. Stap deur die geskiedenis.', bigsearch: 'Soek', more: 'Meer maniere om te verken', votd: 'Vers van die dag', feat: 'Uitgesoekte plekke' },
-  zu: { name: 'isiZulu', nav: { home: 'Hlola', atlas: 'I-Atlasi', journeys: 'Uhambo', discoveries: 'Okutholakele', read: 'IBhayibheli', timeline: 'Isikhathi', concordance: 'Inkomba', plans: 'Izinhlelo', quiz: 'Imibuzo', library: 'Okulondoloziwe', community: 'Umphakathi' },
+  zu: { name: 'isiZulu', nav: { home: 'Ekhaya', bible: 'IBhayibheli', atlas: 'I-Atlasi', journeys: 'Uhambo', discoveries: 'Okutholakele', read: 'IBhayibheli', timeline: 'Isikhathi', concordance: 'Inkomba', plans: 'Izinhlelo', quiz: 'Imibuzo', library: 'Okulondoloziwe', community: 'Umphakathi' },
     search: 'Sesha noma iyiphi indawo yeBhayibheli…', h1: 'Hlola izwe <span class="neon-txt">leBhayibheli.</span>', lede: 'Bona izindawo lapho umlando weBhayibheli wenzeka khona. Hlola lezi zindawo namuhla. Thola ubufakazi bemivubukulo.', bigsearch: 'Sesha', more: 'Ezinye izindlela zokuhlola', votd: 'Ivesi losuku', feat: 'Izindawo ezikhethiwe' },
-  xh: { name: 'isiXhosa', nav: { home: 'Phonononga', atlas: 'Iatlasi', journeys: 'Uhambo', discoveries: 'Izinto ezifunyenweyo', read: 'IBhayibhile', timeline: 'Ixesha', concordance: 'Isalathiso', plans: 'Izicwangciso', quiz: 'Imibuzo', library: 'Okugciniweyo', community: 'Uluntu' },
+  xh: { name: 'isiXhosa', nav: { home: 'Ekhaya', bible: 'IBhayibhile', atlas: 'Iatlasi', journeys: 'Uhambo', discoveries: 'Izinto ezifunyenweyo', read: 'IBhayibhile', timeline: 'Ixesha', concordance: 'Isalathiso', plans: 'Izicwangciso', quiz: 'Imibuzo', library: 'Okugciniweyo', community: 'Uluntu' },
     search: 'Khangela nayiphi na indawo yeBhayibhile…', h1: 'Phonononga ihlabathi <span class="neon-txt">leBhayibhile.</span>', lede: 'Bona iindawo apho imbali yeBhayibhile yenzeka khona. Phonononga ezi ndawo namhlanje. Fumana ubungqina bezinto zakudala.', bigsearch: 'Khangela', more: 'Ezinye iindlela zokuphonononga', votd: 'Ivesi yosuku', feat: 'Iindawo ezikhethiweyo' }
 };
 const EN = {}; const lang = () => I18N[localStorage.getItem('jom:lang')] ? localStorage.getItem('jom:lang') : 'en';
@@ -2491,10 +2493,10 @@ const EXTRA_TILES = { partner: ['Prayer partner', 'Each week you are paired with
 function toolInfo() { const T = {}; for (const [h, t, d] of appTiles()) T[h.startsWith('fly-') ? 'fly' : h] = [h, t, d];
   for (const [k, v] of Object.entries(MENU_EXTRA)) if (!T[k]) T[k] = [k, ...v];
   for (const [k, v] of Object.entries(EXTRA_TILES)) if (!T[k]) T[k] = [k === 'fly' ? 'journeys' : k, ...v]; return T; }
-function pillarCards(cls = 'pillgrid') { return `<div class="${cls}">${PILLARS.map(P => `<button class="pillcard" data-go="hub-${P.id}"><span class="contic">${hubIco(P.ic)}</span><b>${esc(P.t)}</b><span>${esc(P.p)}</span></button>`).join('')}</div>`; }
+function pillarCards(cls = 'pillgrid', skip = '') { return `<div class="${cls}">${PILLARS.filter(P => P.id !== skip).map(P => `<button class="pillcard" data-go="hub-${P.id}"><span class="contic">${hubIco(P.ic)}</span><b>${esc(P.t)}</b><span>${esc(P.p)}</span></button>`).join('')}</div>`; }
 function viewPillar(id) {
   const P = PILLARS.find(x => x.id === id); if (!P) { viewNotFound(); return; }
-  setNav(''); document.title = `${P.t} — Just One More Lord`; const T = toolInfo();
+  setNav('hub-' + id); document.title = `${P.t} — Just One More Lord`; const T = toolInfo();
   const tiles = P.ids.map(i => T[i]).filter(Boolean);
   let cont = ''; try { cont = continueHTML(); } catch {}
   const keep = { read: ['Continue reading', 'Revisit a saved passage', 'Your note from before', 'Start reading'], grace: ['Continue the series', 'A grace lesson', 'Start here', 'One minute a day'], grow: ['Continue your plan', 'Scripture memory', 'Grow daily'] }[id];
@@ -2506,7 +2508,7 @@ function viewPillar(id) {
     ${cont ? `<h2 class="libh">Pick up where you left off</h2>${cont}` : ''}
     <h2 class="libh">Everything in ${esc(P.t.split(' ')[0] === 'Explore' ? 'Explore' : P.t)}</h2>
     <div class="tooltiles">${tiles.map(([h, t, d]) => `<button class="tooltile" data-go="${esc(h)}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join('')}</div>
-    <h2 class="libh">The other five</h2>${pillarCards('pillgrid small')}</div></section>`;
+    <h2 class="libh">The other five</h2>${pillarCards('pillgrid small', id)}</div></section>`;
 }
 
 
@@ -5442,9 +5444,9 @@ function menuAllHTML() {
 }
 (() => { const sheet = $('#menuSheet'), btn = $('#menuBtn'); if (!sheet || !btn) return;
   const open = on => { sheet.hidden = !on; btn.setAttribute('aria-expanded', on); document.body.classList.toggle('menuopen', on); };
-  fillIcons(); { const g = $('.menugrid', sheet); if (g) { g.outerHTML = `<p class="kicker" style="margin:4px 0 8px">Six ways in</p>${pillarCards('pillgrid menupills')}<div class="menume"><button data-go="profile">My profile</button><button data-go="settings">Settings</button><button data-go="help">Need help?</button></div><p class="kicker" style="margin:14px 0 6px">Or find any tool</p>`; } }
-  const all = $('#menuAll'); if (all) { all.innerHTML = menuAllHTML(); const f = $('#menuFind');
-    f.oninput = () => { const q = f.value.trim().toLowerCase(); let n = 0; $$('#menuAll .mgroup').forEach(g => { let k = 0; $$('.mrow', g).forEach(r => { const ok = !q || r.dataset.s.includes(q); r.hidden = !ok; if (ok) k++; }); g.hidden = !k; g.open = !!q && k > 0; n += k; }); $('#menuNone').hidden = n > 0; }; }
+  fillIcons(); { const g = $('.menugrid', sheet); if (g) { g.outerHTML = `<div id="menuFindSlot"></div>${pillarCards('pillgrid menupills')}<div class="menume"><button data-go="profile">My profile</button><button data-go="settings">Settings</button><button data-go="help">Need help?</button></div><p class="kicker" style="margin:14px 0 6px">Every tool, by section</p>`; } }
+  const all = $('#menuAll'); if (all) { all.innerHTML = menuAllHTML(); const f = $('#menuFind'); const slot = $('#menuFindSlot'); if (slot) slot.replaceWith(f);
+    f.oninput = () => { const q = f.value.trim().toLowerCase(); let n = 0; $$('#menuSheet .menupills, #menuSheet .menume').forEach(x => x.hidden = !!q); $$('#menuAll .mgroup').forEach(g => { let k = 0; $$('.mrow', g).forEach(r => { const ok = !q || r.dataset.s.includes(q); r.hidden = !ok; if (ok) k++; }); g.hidden = !k; g.open = !!q && k > 0; n += k; }); $('#menuNone').hidden = n > 0; }; }
   document.addEventListener('click', e => { if (e.target.closest('[data-menu]')) open(true); if (e.target.closest('[data-welcome]')) showWelcome(0); });
   btn.onclick = () => open(sheet.hidden); $('#menuX').onclick = () => open(false);
   sheet.addEventListener('click', e => { if (e.target === sheet || e.target.closest('[data-go]')) open(false); });
