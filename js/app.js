@@ -457,23 +457,17 @@ function fillIcons(root = document) { root.querySelectorAll('[data-ic]').forEach
 
 async function viewHome() {
   setNav('home'); document.title = 'Just One More Lord — Explore the world of the Bible';
-  const feat = ['jerusalem','bethlehem','capernaum','sea-of-galilee'].map(id => byId[id]).filter(Boolean);
   main.innerHTML = `
   <section class="hero homehero"><div class="bg">${heroSVG()}</div><div class="credit" id="heroCredit" hidden></div>
     <div class="wrap in">${greetHTML()}</div></section>
+  <div id="votdslot"></div>
   ${(() => { try { return continueHTML(); } catch (e) { console.warn(e); return ''; } })()}
   ${homeQuick()}
-  <div id="votdslot"></div>
   ${forYouHTML()}
   ${graceHomeBand()}
   <section class="band storyband"><div class="wrap">${storyCard()}</div></section>
-  ${loveHomeBand()}
-  <section class="band"><div class="wrap"><div class="sh"><div><h2>Explore the Bible lands</h2><p>Photographs of each place today, maps, the verses, archaeology and journeys.</p></div><button class="btn" data-go="explore">Explore all places →</button></div>
-    <div class="grid" id="feat">${feat.map(placeCard).join('')}</div>
-    <div class="linkrow" style="margin-top:14px"><button class="btn ghost sm" data-go="atlas">🧭 Atlas</button><button class="btn ghost sm" data-go="journeys">🐪 Journeys</button><button class="btn ghost sm" data-go="discoveries">🏺 Discoveries</button><button class="btn ghost sm" data-go="timeline">⏳ Timeline</button></div></div></section>
-  <section class="band"><div class="wrap"><div class="sh"><div><p class="kicker">Six ways in</p><h2>Everything in the app</h2></div></div>${pillarCards()}</div></section>
-  <section class="band homeall"><div class="wrap"><button class="homeallbtn" data-menu="1"><span aria-hidden="true">☰</span><span><b>Everything in the app</b><span>Over 80 tools: Bible study, grace teaching, sharing, kids, places and more.</span></span><span aria-hidden="true">→</span></button></div></section>`;
-  fillCardImages($('#feat'));
+  <section class="band homeall"><div class="wrap"><button class="homeallbtn" data-menu="1"><span aria-hidden="true">☰</span><span><b>Everything in the app</b><span>Bible places, journeys, study tools, kids' corner, friends and more.</span></span><span aria-hidden="true">→</span></button>
+    <div class="linkrow homeshare"><button class="btn ghost sm" data-go="invite">🔗 Share the app with a friend</button></div></div></section>`;
   const hb = $('.hero .bg'), im = await heroCrossImage();
   if (im && hb) { const img = new Image(); img.alt = im.local ? HERO_ALT[HERO_KIND] : 'The cross'; img.onload = () => { img.classList.add('on'); $('.hero .bg svg')?.remove(); }; img.src = im.src; hb.prepend(img); hb.style.setProperty('--hero-img', `url("${im.src}")`);
     const c = $('#heroCredit'); c.hidden = !(im.local ? HERO_CREDIT : 1); c.innerHTML = im.local ? esc(HERO_CREDIT) : 'Photo: ' + credit(im); if (im.local) heroLife(hb, HERO_KIND); }
@@ -522,8 +516,7 @@ function homeQuick() {
   let last = ''; try { last = MY.last || ''; } catch {}
   const [lc, lch] = String(last).split('.'); const bn = lc && conc.byCode?.[lc]?.name;
   if (lc && !bn) loadConc().then(() => { const el = $('#qcont'), nm = conc.byCode?.[lc]?.name; if (el && nm) el.querySelector('.ql').textContent = `Continue ${nm} ${lch}`; }).catch(() => {});
-  const Q = [[last ? 'read-' + last : 'read', 'bible', last ? `Continue ${bn ? bn + ' ' + lch : 'reading'}` : 'Read the Bible'], ['plans', 'plans', 'Reading plans'], ['grace-minute', 'cross', 'Grace minute'], ['prayer', 'pray', 'Prayer'],
-    ['teachings', 'play', 'Teachings'], ['hard-verses', 'shield', 'Scary verses'], ['explore', 'map', 'Bible places'], ['library', 'star', 'Saved']];
+  const Q = [[last ? 'read-' + last : 'read', 'bible', last ? `Continue ${bn ? bn + ' ' + lch : 'reading'}` : 'Read the Bible'], ['plans', 'plans', 'Reading plans'], ['prayer', 'pray', 'Prayer'], ['library', 'star', 'Saved']];
   return `<section class="band quickband"><div class="wrap"><div class="quickgrid">${Q.map(([g, ic, l], i) => `<button data-go="${g}"${i ? '' : ' id="qcont"'}>${ico(ic)}<span class="ql">${esc(l)}</span></button>`).join('')}</div></div></section>`;
 }
 /* the places, archaeology and journeys (moved off the home screen so it stays short) */
@@ -2472,7 +2465,7 @@ function continueHTML() { // honest, optional suggestions from what you have act
   const fresh = !C.length;
   if (fresh) C.push(['read-Jhn.1', 'book', 'Start reading', 'John 1', 'The best place to begin: Jesus, full of grace and truth'], ['gospel', 'grace', 'Start here', 'The gospel of grace', 'What Jesus did for you, simply explained'], ['grace-minute', 'teach', 'One minute a day', 'Grace minute', 'A verse, a reflection and a prayer'], ['plans', 'compare', 'Grow daily', 'Reading plans', 'John in 21 days, Psalms of hope and more']);
   return `<section class="band contband"><div class="wrap"><div class="sh"><div><p class="kicker">${fresh ? 'New here?' : 'For you'}</p><h2>${fresh ? 'Start here' : 'Pick up where you left off'}</h2></div></div>
-    <div class="controw">${C.slice(0, 7).map(([g, ic, k, t, s, v]) => `<button class="contcard" ${v ? `data-verse="${esc(v)}"` : `data-go="${esc(g)}"`}><span class="contic">${hubIco(ic)}</span><span class="kicker">${esc(k)}</span><b>${esc(t)}</b><span>${esc(s)}</span></button>`).join('')}</div></div></section>`; }
+    <div class="controw">${C.slice(0, 3).map(([g, ic, k, t, s, v]) => `<button class="contcard" ${v ? `data-verse="${esc(v)}"` : `data-go="${esc(g)}"`}><span class="contic">${hubIco(ic)}</span><span class="kicker">${esc(k)}</span><b>${esc(t)}</b><span>${esc(s)}</span></button>`).join('')}</div></div></section>`; }
 
 
 /* ======================================================================================
@@ -3977,17 +3970,9 @@ async function viewGraceMinute() {
 const GOSPEL = window.JOM_GOSPEL || { truths: [], identity: [], healing: [] };
 const vchips = refs => `<div class="chips">${refs.map(r => `<button class="chip" data-verse="${esc(r)}">${esc(r)}</button>`).join('')}</div>`;
 function graceHomeBand() { const it = typeof graceMinuteItem === 'function' ? graceMinuteItem() : null; const idn = GOSPEL.identity.length ? GOSPEL.identity[dayIndex() % GOSPEL.identity.length] : null;
-  return `<section class="band graceband"><div class="wrap"><div class="sh"><div><p class="kicker">It is finished</p><h2>You are loved, forgiven and made new</h2><p>This is a grace-based Bible app. Everything here is read in the light of the finished work of Jesus and the love of the Father.</p></div><div class="linkrow"><button class="btn" data-go="gospel">Start here: the gospel of grace</button><button class="btn ghost" data-go="guide">❔ How to use the app</button></div></div>
+  return `<section class="band graceband"><div class="wrap"><div class="sh"><div><p class="kicker">It is finished</p><h2>You are loved, forgiven and made new</h2><p>This is a grace-based Bible app. Everything here is read in the light of the finished work of Jesus and the love of the Father.</p></div><div class="linkrow"><button class="btn" data-go="gospel">Start here: the gospel of grace</button></div></div>
     <div class="gcards">${it ? `<button class="gcard" data-go="grace-minute"><span class="kicker">Today's Grace minute</span><b>${esc(it.n[1])}</b><span>A verse, the finished work, a reflection and a prayer.</span></button>` : ''}
-      ${idn ? `<button class="gcard" data-go="identity"><span class="kicker">Who you are in Christ</span><b>${esc(idn[0])}</b><span>${esc(idn[1])}</span></button>` : ''}
-      <button class="gcard helpcard" data-go="help"><span class="kicker">We are here for you</span><b>🙏 Need help or prayer?</b><span>Send our team a private message. We will pray for you and get back to you.</span></button>
-      <button class="gcard" data-go="receive"><span class="kicker">New here?</span><b>Receive Jesus and the Holy Spirit</b><span>A simple prayer, what happens next, and power for your new life.</span></button>
-      <button class="gcard" data-go="miracles"><span class="kicker">Miracles of Jesus</span><b>${(window.JOM_MIRACLES || []).length} miracles on the map</b><span>Where each one happened and what it shows about the Father's heart.</span></button>
-      <button class="gcard" data-go="healing"><span class="kicker">Healing scriptures</span><b>By his stripes you were healed</b><span>${GOSPEL.healing.length} promises to read, speak and listen to.</span></button>
-      <button class="gcard" data-go="grace"><span class="kicker">Grace lens</span><b>Read every chapter through the cross</b><span>Covenant context and notes on often-misread passages.</span></button>
-      <button class="gcard" data-go="series"><span class="kicker">Grace series</span><b>Law and grace, rest, giving, God is good</b><span>A few minutes a day: read, think and speak the truth out loud.</span></button>
-      <button class="gcard" data-go="hard-verses"><span class="kicker">Verses that scare people</span><b>Have I lost my salvation?</b><span>Hebrews 6, the unpardonable sin, 1 John 1:9 and more, through the finished work.</span></button>
-      <button class="gcard" data-go="teachings"><span class="kicker">Grace teachers</span><b>Wommack · Olivier · Mohler · Dollar · Lubega · Baker</b><span>Teaching on the finished work and the love of God.</span></button></div></div></section>`; }
+      ${idn ? `<button class="gcard" data-go="identity"><span class="kicker">Who you are in Christ</span><b>${esc(idn[0])}</b><span>${esc(idn[1])}</span></button>` : ''}</div></div></section>`; }
 function viewGospel() {
   setNav('gospel'); document.title = 'The gospel of grace — Just One More Lord';
   main.innerHTML = `<section class="band"><div class="wrap quizwrap"><p class="kicker">Start here</p><h1>The gospel of <span class="neon-txt">grace</span></h1>
@@ -5281,7 +5266,7 @@ async function render() {
     const gated = needsAccount(h); document.documentElement.classList.toggle('gated', gated);
     if (gated) { try { sessionStorage.setItem('jom:after', h); } catch {} viewProfile(true); }
     else if (sbOn() && signedIn() && !termsOk() && /^(messages|chat-|members|friends|user-|friend-notes-)/.test(h)) viewTermsGate(h);
-    else if (h === 'home' || h === '') { await viewHome(); homeVotd(); maybeGuide(); liveNow(); $('.hero .in:not(:has(.sharecta))')?.insertAdjacentHTML('beforeend', '<button class="sharecta" data-go="invite"><span>🔗</span><b>Share the app</b><small>Invite friends on Facebook, TikTok &amp; WhatsApp</small></button>'); }
+    else if (h === 'home' || h === '') { await viewHome(); homeVotd(); maybeGuide(); liveNow(); }
     else if (h === 'guide') { await viewHome(); homeVotd(); setTimeout(() => startTour(0), 400); }
     else if (h.startsWith('place-')) { await viewPlace(h.slice(6)); enhancePlace(h.slice(6)); if (byId[h.slice(6)]) { addDevotional(h.slice(6)); thenAndNow(byId[h.slice(6)]); pano360(byId[h.slice(6)]); placeComments(h.slice(6)); } }
     else if (h.startsWith('disc-')) { const d = discById[h.slice(5)]; d ? await viewPlace(d.place, d.id) : viewNotFound(); }

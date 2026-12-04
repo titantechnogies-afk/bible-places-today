@@ -1575,3 +1575,9 @@ body.chatmode .composer{position:static;padding-bottom:calc(10px + env(safe-area
 #tour .tourfoot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
 @media(prefers-reduced-motion:reduce){#tour .thole,#tour .tourcard{transition:none;animation:none}}
 .rm #tour .thole{animation:none}
+/* simpler home: sources tucked away, share link at the bottom */
+.footsrc{margin-top:10px}.footsrc summary{cursor:pointer;color:var(--muted,#9fb3bd);font-size:14px}.footsrc[open] summary{margin-bottom:6px}
+.homeshare{justify-content:center;margin-top:14px}
+/* calmer secondary buttons: only the main button on a screen glows */
+.btn.ghost{text-shadow:none;border-color:rgba(0,209,255,.38);box-shadow:none}
+.btn.ghost:hover{box-shadow:0 0 14px rgba(0,209,255,.3)}
