@@ -1581,3 +1581,8 @@ body.chatmode .composer{position:static;padding-bottom:calc(10px + env(safe-area
 /* calmer secondary buttons: only the main button on a screen glows */
 .btn.ghost{text-shadow:none;border-color:rgba(0,209,255,.38);box-shadow:none}
 .btn.ghost:hover{box-shadow:0 0 14px rgba(0,209,255,.3)}
+
+/* teaching series box: cover image with its lessons inside */
+.seriesbox{margin:22px 0;padding:14px;border-radius:var(--r-card,18px);border:1px solid rgba(255,199,44,.35);background:rgba(5,20,28,.45);box-shadow:0 0 22px rgba(255,199,44,.08)}
+.seriesbox .libh{margin:14px 0 4px}
+.seriescover{display:block;width:100%;max-width:520px;height:auto;margin:0 auto;border-radius:14px;box-shadow:0 0 26px rgba(0,229,255,.18)}

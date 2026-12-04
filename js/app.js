@@ -4030,7 +4030,7 @@ function viewNotes(id) {
 }
 /* ---------- Marc Strydom's own teachings (data/strydom.js): series → lessons, in his own words ---------- */
 const MARC = window.JOM_MARC || [];
-function marcSeries() { return MARC.map(s => `<h3 class="libh" style="font-size:20px">Series: ${esc(s.title)}</h3><div class="tngrid">${s.lessons.map((l, i) => `<button class="tncard" data-go="lesson-${l.id}"><span class="kicker">Lesson ${i + 1} · ${esc(l.main)}</span><b>${esc(l.title)}: ${esc(l.sub)}</b><span>${esc(l.sum.slice(0, 140))}…</span></button>`).join('')}</div>`).join(''); }
+function marcSeries() { return MARC.map(s => `<div class="seriesbox">${s.cover ? `<img class="seriescover" src="${esc(s.cover)}" alt="${esc(s.title)}: a teaching series by Marc Strydom" loading="lazy" width="900" height="900">` : ''}<h3 class="libh" style="font-size:20px">Series: ${esc(s.title)}</h3><div class="tngrid">${s.lessons.map((l, i) => `<button class="tncard" data-go="lesson-${l.id}"><span class="kicker">Lesson ${i + 1} · ${esc(l.main)}</span><b>${esc(l.title)}: ${esc(l.sub)}</b><span>${esc(l.sum.slice(0, 140))}…</span></button>`).join('')}</div></div>`).join(''); }
 function viewLesson(id) {
   setNav('teachings'); let s, l; for (const x of MARC) { const f = x.lessons.find(y => y.id === id); if (f) { s = x; l = f; break; } }
   if (!l) { viewTeachings('strydom'); return; }

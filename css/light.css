@@ -485,3 +485,5 @@ html[data-theme=light].embed body{background:#f5f9fb}
 :root[data-theme=light] .st.certain{color:#06663a}
 :root[data-theme=light] .rm-neon[aria-pressed=true],:root[data-theme=light] .rm-neon{color:#6e5000}
 :root[data-theme=light]{--ok:#076b3d;--olive:#076b3d}
+
+:root[data-theme=light] .seriesbox{background:rgba(237,244,248,0.6)}
