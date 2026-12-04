@@ -1,7 +1,7 @@
 // Just One More Lord — the Bible study assistant ("Ask about this passage").
 // Deploy: Supabase → Edge Functions → Deploy a new function → name "ask-bible" → paste this file. Leave "Verify JWT" ON.
 // Secrets (Edge Functions → Secrets): GEMINI_API_KEY (from aistudio.google.com → Get API key).
-// Optional secrets: GEMINI_MODEL (default gemini-2.5-flash), ASK_DAILY_LIMIT (questions per member per day, default 20).
+// Optional secrets: GEMINI_MODEL (default gemini-3.5-flash; if Google retires a model the function falls back to the next one), ASK_DAILY_LIMIT (questions per member per day, default 20).
 // Run supabase/ask.sql once first (it creates the usage counter and the "report an answer" table).
 // The model is told to cite every claim with a Bible reference; the app then checks every reference exists before showing it
 // and shows the Bible text from its own Bibles, never the model's wording of Scripture.
@@ -44,12 +44,18 @@ Deno.serve(async (req) => {
   await sb.from("ai_usage").upsert({ user_id: who.user.id, day, n: (u?.n || 0) + 1 });
   const ctx = passage ? `The user is reading ${passage}${text ? `: "${String(text).slice(0, 1500)}"` : ""}.\n` : "";
   const turns = (Array.isArray(history) ? history.slice(-6) : []).map((h: { q: string; a: string }) => [{ role: "user", parts: [{ text: String(h.q).slice(0, 600) }] }, { role: "model", parts: [{ text: String(h.a).slice(0, 2000) }] }]).flat();
-  const model = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash";
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify({ systemInstruction: { parts: [{ text: RULES }] }, contents: [...turns, { role: "user", parts: [{ text: ctx + q }] }],
-      generationConfig: { temperature: 0.3, responseMimeType: "application/json", responseSchema: SCHEMA } }) });
+  // Google retires old models (a retired model answers 404), so try the chosen model, then current fallbacks
+  const models = [...new Set([Deno.env.get("GEMINI_MODEL"), "gemini-3.5-flash", "gemini-3.5-flash-lite"].filter(Boolean))] as string[];
+  const body = JSON.stringify({ systemInstruction: { parts: [{ text: RULES }] }, contents: [...turns, { role: "user", parts: [{ text: ctx + q }] }],
+    generationConfig: { temperature: 0.3, responseMimeType: "application/json", responseSchema: SCHEMA } });
+  let r: Response | null = null, model = "";
+  for (model of models) {
+    r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body });
+    if (r.status !== 404) break;
+  }
+  if (!r) return json({ error: "The study helper could not answer just now. Please try again." }, 502);
   if (r.status === 429) return json({ error: "Lots of people are asking right now. Please try again in a minute." }, 429);
-  if (!r.ok) return json({ error: "The study helper could not answer just now. Please try again." }, 502);
+  if (!r.ok) { console.error("Gemini", model, r.status, await r.text()); return json({ error: `The study helper could not answer just now (code ${r.status}). Please try again.` }, 502); }
   const j = await r.json(); const raw = j?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || "").join("") || "";
   try { return json({ answer: JSON.parse(raw), model }); } catch { return json({ error: "The study helper gave an answer the app couldn't read. Please ask again." }, 502); }
 });
