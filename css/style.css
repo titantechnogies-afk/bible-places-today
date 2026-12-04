@@ -1564,3 +1564,14 @@ body.chatmode .composer{position:static;padding-bottom:calc(10px + env(safe-area
 .askconn{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}.askconn p{flex-basis:100%;margin:2px 0 0}
 .badref{text-decoration:line-through;opacity:.6}
 .askwarn{margin-top:18px}
+/* hands-on tour */
+#tour{position:fixed;inset:0;z-index:500}
+#tour .tblock{position:absolute;inset:0}
+#tour.dim .tblock{background:rgba(0,0,0,.72)}
+#tour .thole{position:fixed;border-radius:14px;background:transparent;border:2px solid #ffc72c;box-shadow:0 0 0 200vmax rgba(0,0,0,.72),0 0 24px rgba(255,199,44,.7);cursor:pointer;padding:0;transition:all .3s ease;animation:tpulse 1.8s ease-in-out infinite}
+@keyframes tpulse{50%{box-shadow:0 0 0 200vmax rgba(0,0,0,.72),0 0 38px rgba(255,199,44,1)}}
+#tour .tourcard{position:fixed;padding:16px 18px;border-radius:18px;background:linear-gradient(160deg,rgba(6,24,32,.98),rgba(4,14,20,.98));border:1px solid rgba(94,234,240,.45);box-shadow:0 0 30px rgba(94,234,240,.25),0 18px 40px rgba(0,0,0,.6);color:#fff;transition:top .3s ease,left .3s ease}
+#tour .tourcard h3{margin:4px 0 6px;font-size:20px}#tour .tourcard p{margin:0 0 4px;line-height:1.5}
+#tour .tourfoot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+@media(prefers-reduced-motion:reduce){#tour .thole,#tour .tourcard{transition:none;animation:none}}
+.rm #tour .thole{animation:none}

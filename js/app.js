@@ -4315,38 +4315,41 @@ function viewMeasures() {
   drawMoney(); conv(); wireJumps();
 }
 
-/* ---------- "How to use the app" guide: pops up on first visit to the home screen, reopen any time ---------- */
-const GUIDE = [
-  { ic: '✝', t: 'Welcome to Just One More Lord', p: 'A free, grace-based Bible app: the Bible with Hebrew and Greek, maps of every Bible place, archaeology, and teaching on the finished work of Jesus and the love of God. This quick guide shows you how it works and where to find everything. It takes about a minute.',
-    i: [['📖', 'Read the Bible', 'Five translations, listen aloud and word study.', 'read'], ['❤', 'Start with grace', 'The good news, and who you are in Christ.', 'gospel'], ['🗺', 'Explore Bible places', 'Maps, photos and discoveries.', 'atlas']] },
-  { ic: '🧭', t: 'Getting around', p: 'Everything starts from the bar at the top of every page.',
-    i: [['☰', 'The menu bar', 'Explore, Grace, Share, Atlas, Journeys, Bible, Study, Plans, Quiz, Saved and more. On a phone, swipe the menu sideways to see all of it.', ''], ['🔍', 'Search', 'Type any Bible place, even if you are not sure of the spelling (try "Capernum").', ''], ['Aa', 'Display', 'Text size, light mode, high contrast and language. You can reopen this guide from there too.', 'settings'], ['🔔', 'Bell and profile', 'Your notifications, and your profile to sign in and keep your things on every device.', 'profile'], ['✦', 'Logo', 'Tap the logo at any time to come back home.', 'home']] },
-  { ic: '❤', t: 'Start here: grace', p: 'This app reads everything through the finished work of Jesus. Open the Grace tab for:',
-    i: [['🙏', 'Need help or prayer?', 'Tap the "Need prayer?" button on any page to message our team privately.', 'help'], ['✝', 'The gospel of grace', 'The foundations: God is love and it is finished.', 'gospel'], ['👑', 'Who you are in Christ', 'Your new creation identity, broken down step by step.', 'identity'], ['🙏', 'Receive Jesus and the Holy Spirit', 'A simple prayer and your next steps.', 'receive'], ['✚', 'Healing scriptures', 'Promises to read, speak and listen to.', 'healing'], ['🎧', 'Teachings', 'Andrew Wommack, Dan Mohler and Richard Olivier.', 'teachings']] },
-  { ic: '📖', t: 'Reading the Bible', p: 'Tap Bible in the menu. Choose a book and chapter at the top.',
-    i: [['👆', 'Tap any verse', 'Highlight it, add a note, save it, share it, see cross-references or open the Hebrew and Greek words.', 'read-Jhn.3'], ['▶', 'Listen', 'Press Listen to hear the chapter read aloud. Tick "Keep going" for the next chapter.', ''], ['✝', 'Grace lens', 'Notes on how each chapter points to Jesus and the finished work.', 'grace'], ['א', 'Concordance', 'Look up any word in the original Hebrew or Greek.', 'concordance']] },
-  { ic: '🗺', t: 'Explore the Bible lands', p: 'See where it all happened, and what is there today.',
-    i: [['📍', 'Atlas', 'Every Bible place on a map. Tap a pin to open the place page with photos, history and verses.', 'atlas'], ['🚶', 'Journeys', 'Abraham, the Exodus, Jesus and Paul, drawn route by route.', 'journeys'], ['✨', 'Miracles of Jesus', 'All the miracles on the map.', 'miracles'], ['🏺', 'Discoveries', 'Archaeological finds and what they show.', 'discoveries'], ['👥', 'People', 'Anyone in the Bible: family, places and every verse.', 'people']] },
-  { ic: '🌱', t: 'Grow every day', p: 'Small daily habits that build your faith.',
-    i: [['☀', 'Verse of the day', 'On the home screen every day, with a reminder if you want one.', 'home'], ['📅', 'Reading plans', 'John in 21 days, Psalms of hope and more. The app remembers where you are.', 'plans'], ['❓', 'Quiz and daily challenge', 'Test yourself and keep your streak going.', 'daily'], ['🧠', 'Scripture memory', 'Learn verses by heart.', 'memory'], ['🙏', 'Prayer', 'A private prayer journal and a shared prayer wall.', 'prayer']] },
-  { ic: '💌', t: 'Share the love of God', p: 'Tap Share in the menu for simple ways to pass God\'s love on.',
-    i: [['⛓', 'Jesus is the ONE step', 'Freedom from addiction, and a private way to ask us for help.', 'freedom'], ['⏱', 'The gospel in 1 minute', 'Seven swipes to send to a friend.', 'gospel-1min'], ['💌', 'Send a blessing', 'A verse card for someone who is sick, grieving or celebrating.', 'blessing'], ['🫶', 'When you feel…', 'Truth and a prayer for whatever you are feeling.', 'feel'], ['✚', 'Praying for the sick', 'How Jesus healed, and how you can too.', 'pray-sick'], ['▦', 'QR code & flyer', 'Let people open the app with their camera.', 'flyer']] },
-  { ic: '💾', t: 'Save, share and use it offline', p: 'Your things stay on your phone, and the app works without data once it has loaded.',
-    i: [['⭐', 'Saved', 'Your saved places, verses, highlights and notes, with a backup.', 'library'], ['📤', 'Share', 'Look for the Share button on verses, places, parables and more to send them on WhatsApp.', ''], ['📲', 'Add it to your Home Screen', 'Step-by-step pictures for iPhone and Android.', 'install'], ['👤', 'Profile', 'Sign in to keep your notes and plans on every device and pray with friends.', 'profile']] },
-  { ic: '🧰', t: 'Where to find everything else', p: 'There is a lot more. These are the best places to look:',
-    i: [['☰', 'Everything is in the Menu', 'Tap Menu at the bottom. Every feature is grouped there, and you can search for anything.', ''], ['🛠', 'Study tools', 'Books of the Bible, parables, names of God, money and measures, the Tabernacle, Hebrew and Greek lessons and more.', 'study'], ['👨‍👩‍👧', 'Kids\' corner', 'Stories, a fun quiz and colouring pictures.', 'kids'], ['⬇', 'The links at the bottom', 'The footer of every page has links to the rest, including this guide.', '']],
-    end: 'That\'s it! Reopen this guide any time from the Aa button or the bottom of any page.' }
+/* ---------- "How to use the app": a hands-on tour that lights up the real buttons one at a time.
+   Runs once after the welcome, once for existing members, and any time from "How to use the app". ---------- */
+const TTAB = (k, g) => [`#tabbar [data-tab="${k}"]`, `header .nav [data-go="${g}"]`];
+const TOUR = [
+  { sel: ['.votdcard'], t: 'Your verse every day', p: 'Every morning a new verse from God\'s heart is waiting for you here on Home.' },
+  { sel: TTAB('read', 'bible'), t: 'Read the Bible', p: 'Tap Bible to read any book and chapter. Tap Next and we\'ll open John 3 together.', go: 'read-Jhn.3' },
+  { sel: ['#rtext .rverse[data-ref$=":16"]', '#rtext .rverse'], t: 'Tap any verse', p: 'Tap a verse to highlight it, save it, add a note, share it, or see what the Hebrew and Greek words mean.' },
+  { sel: TTAB('gospel', 'gospel'), t: 'Grace', p: 'Start here: the good news of what Jesus finished for you, and who you are in Christ.' },
+  { sel: TTAB('teachings', 'teachings'), t: 'Teachings', p: 'Messages and teaching notes on healing, grace, faith and the love of God.' },
+  { sel: ['#helpfab'], t: 'Need prayer?', p: 'Tap this on any page to send our ministry team a private message. We\'ll pray with you.' },
+  { sel: ['#menuBtn', '#topSearch'], t: 'Everything else is in Menu', p: 'Maps, reading plans, quizzes, friends, kids\' corner and much more. You can search for anything there.' },
+  { sel: [], t: 'You\'re ready!', p: 'Replay this tour any time: Menu → How to use the app. You are loved ❤', end: true }
 ];
-function showGuide(step = 0) {
-  const s = GUIDE[step], last = step === GUIDE.length - 1;
-  openDlg(`<div class="guide"><p class="kicker">How to use the app · ${step + 1} of ${GUIDE.length}</p>
-    <div class="gdhead"><span class="gdic" aria-hidden="true">${s.ic}</span><h2>${esc(s.t)}</h2></div><p>${esc(s.p)}</p>
-    <ul class="gdlist">${s.i.map(([ic, h, d, go]) => `<li>${go ? `<button class="gditem" data-go="${go}">` : '<div class="gditem">'}<span class="gdi" aria-hidden="true">${ic}</span><span><b>${esc(h)}</b><span>${esc(d)}</span></span>${go ? '<span class="gdgo" aria-hidden="true">›</span></button>' : '</div>'}</li>`).join('')}</ul>
-    ${s.end ? `<p class="small muted">${esc(s.end)}</p>` : ''}
-    <div class="gdfoot"><div class="gddots" aria-hidden="true">${GUIDE.map((_, i) => `<span class="${i === step ? 'on' : ''}"></span>`).join('')}</div>
-      <div class="linkrow">${step ? '<button class="btn ghost sm" data-gstep="-1">← Back</button>' : '<button class="btn ghost sm" data-close>Skip</button>'}<button class="btn sm" data-gstep="${last ? 'done' : 1}">${last ? 'Start exploring' : 'Next →'}</button></div></div></div>`, 'How to use the app');
-  $$('[data-gstep]', dlgBody).forEach(b => b.onclick = () => { if (b.dataset.gstep === 'done') { dlg.close(); return; } showGuide(step + +b.dataset.gstep); });
-  try { localStorage.setItem('jom:guide', '1'); } catch {}
+function tourTarget(sel) { for (const q of sel) { const el = $(q); if (!el || el.hidden) continue; const r = el.getBoundingClientRect(); if (r.width && r.height && getComputedStyle(el).visibility !== 'hidden') return el; } return null; }
+function startTour(i = 0) {
+  if (dlg.open) dlg.close(); $('#menuSheet')?.setAttribute('hidden', '');
+  let ov = $('#tour'); if (!ov) { ov = document.createElement('div'); ov.id = 'tour'; ov.innerHTML = '<div class="tblock"></div><button class="thole" aria-label="Next"></button><div class="tourcard" role="dialog" aria-modal="true" aria-live="polite"></div>'; document.body.append(ov); }
+  const hole = $('.thole', ov), card = $('.tourcard', ov), s = TOUR[i], last = i === TOUR.length - 1;
+  const close = () => { ov.remove(); removeEventListener('resize', place); try { localStorage.setItem('jom:tour', '1'); localStorage.setItem('jom:guide', '1'); } catch {} };
+  const next = async () => { if (s.end) return close(); if (s.go) { go(s.go); await new Promise(r => setTimeout(r, 900)); } startTour(i + 1); };
+  card.innerHTML = `<p class="kicker">${s.end ? 'All done' : `Step ${i + 1} of ${TOUR.length - 1}`}</p><h3>${esc(s.t)}</h3><p>${esc(s.p)}</p>
+    <div class="tourfoot">${s.end ? '' : '<button class="btn ghost sm" data-t="skip">Skip tour</button>'}${i && !s.end ? '<button class="btn ghost sm" data-t="back">Back</button>' : ''}<button class="btn sm" data-t="next">${s.end ? 'Start exploring' : 'Next →'}</button></div>`;
+  $('[data-t="next"]', card).onclick = next; hole.onclick = next; const sk = $('[data-t="skip"]', card); if (sk) sk.onclick = close;
+  const bk = $('[data-t="back"]', card); if (bk) bk.onclick = () => { const p = TOUR[i - 1]; if (p?.go) history.back(); setTimeout(() => startTour(i - 1), p?.go ? 700 : 0); };
+  const fab = $('#helpfab'); fab?.classList.remove('away', 'mini');
+  let el = tourTarget(s.sel);
+  if (el && !/fixed|sticky/.test(getComputedStyle(el).position) && !el.closest('#tabbar, header')) el.scrollIntoView({ block: 'center', behavior: 'auto' });
+  function place() { el = el && el.isConnected ? el : tourTarget(s.sel); const vw = innerWidth, vh = innerHeight, cw = Math.min(360, vw - 24);
+    card.style.width = cw + 'px';
+    if (!el) { hole.style.display = 'none'; ov.classList.add('dim'); card.style.left = (vw - cw) / 2 + 'px'; card.style.top = Math.max(16, (vh - card.offsetHeight) / 2) + 'px'; return; }
+    ov.classList.remove('dim'); const r = el.getBoundingClientRect(), pad = 6; hole.style.display = '';
+    Object.assign(hole.style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: Math.min(r.height, vh * .45) + pad * 2 + 'px' });
+    const below = r.bottom + pad + 14, ch = card.offsetHeight, top = below + ch < vh - 8 ? below : Math.max(8, r.top - pad - 14 - ch);
+    card.style.top = top + 'px'; card.style.left = Math.min(Math.max(12, r.left + r.width / 2 - cw / 2), vw - cw - 12) + 'px'; }
+  requestAnimationFrame(() => requestAnimationFrame(place)); addEventListener('resize', place); $('[data-t="next"]', card).focus({ preventScroll: true });
 }
 /* ---------- welcome flow: what brings you here, add to Home Screen, the daily verse ---------- */
 const INTERESTS = [['healing', '✚', 'Healing'], ['freedom', '⛓', 'Freedom from addiction'], ['forgiven', '🕊', 'Knowing I\'m forgiven'], ['grace', '✝', 'Growing in grace'],
@@ -4380,10 +4383,12 @@ async function showWelcome(step = 0) {
   $$('[data-int]', dlgBody).forEach(b => b.onclick = () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); const set = new Set(MY.interests || []); on ? set.add(b.dataset.int) : set.delete(b.dataset.int); MY.interests = [...set]; saveMy(); });
   const wp = $('#wpush', dlgBody); if (wp) wp.onclick = async () => { wp.disabled = true; try { if (await pushOn()) { await pushHour(); wp.outerHTML = '<p class="notice">✓ You will get the verse of the day.</p>'; } else wp.disabled = false; } catch { wp.disabled = false; toast('Could not turn notifications on here'); } };
   $$('[data-wstep]', dlgBody).forEach(b => b.onclick = () => { const v = b.dataset.wstep;
-    if (v === 'skip' || v === 'done') { try { localStorage.setItem('jom:welcome', '1'); localStorage.setItem('jom:guide', '1'); } catch {} dlg.close(); if ((location.hash.slice(1) || 'home') === 'home') render(); if (v === 'done') toast('Welcome home. You are loved ❤'); return; }
+    if (v === 'skip' || v === 'done') { try { localStorage.setItem('jom:welcome', '1'); localStorage.setItem('jom:guide', '1'); } catch {} dlg.close(); if ((location.hash.slice(1) || 'home') === 'home') render(); setTimeout(() => startTour(0), 600); return; }
     showWelcome(step + +v); });
 }
-function maybeGuide() { let seen = true, wel = true; try { seen = !!localStorage.getItem('jom:guide'); wel = !!localStorage.getItem('jom:welcome'); } catch {} if (!wel && !document.documentElement.classList.contains('embed') && window.top === window && !navigator.webdriver) { setTimeout(() => { if ((location.hash.slice(1) || 'home') === 'home' && !dlg.open) showWelcome(0); }, 900); return; } if (seen || document.documentElement.classList.contains('embed') || window.top !== window || navigator.webdriver) return; setTimeout(() => { if ((location.hash.slice(1) || 'home') === 'home' && !dlg.open) showGuide(0); }, 1200); }
+function maybeGuide() { let seen = true, wel = true; try { seen = !!localStorage.getItem('jom:tour'); wel = !!localStorage.getItem('jom:welcome'); } catch {} const off = document.documentElement.classList.contains('embed') || document.documentElement.classList.contains('gated') || window.top !== window || navigator.webdriver; if (off) return;
+  if (!wel) { setTimeout(() => { if ((location.hash.slice(1) || 'home') === 'home' && !dlg.open) showWelcome(0); }, 900); return; }
+  if (!seen) setTimeout(() => { if ((location.hash.slice(1) || 'home') === 'home' && !dlg.open && !$('#tour')) startTour(0); }, 1500); }
 
 /* ---------- QR codes (byte mode, error correction M, versions 1-10), no library needed ---------- */
 const QR = (() => {
@@ -5277,7 +5282,7 @@ async function render() {
     if (gated) { try { sessionStorage.setItem('jom:after', h); } catch {} viewProfile(true); }
     else if (sbOn() && signedIn() && !termsOk() && /^(messages|chat-|members|friends|user-|friend-notes-)/.test(h)) viewTermsGate(h);
     else if (h === 'home' || h === '') { await viewHome(); homeVotd(); maybeGuide(); liveNow(); $('.hero .in:not(:has(.sharecta))')?.insertAdjacentHTML('beforeend', '<button class="sharecta" data-go="invite"><span>🔗</span><b>Share the app</b><small>Invite friends on Facebook, TikTok &amp; WhatsApp</small></button>'); }
-    else if (h === 'guide') { await viewHome(); homeVotd(); showGuide(0); }
+    else if (h === 'guide') { await viewHome(); homeVotd(); setTimeout(() => startTour(0), 400); }
     else if (h.startsWith('place-')) { await viewPlace(h.slice(6)); enhancePlace(h.slice(6)); if (byId[h.slice(6)]) { addDevotional(h.slice(6)); thenAndNow(byId[h.slice(6)]); pano360(byId[h.slice(6)]); placeComments(h.slice(6)); } }
     else if (h.startsWith('disc-')) { const d = discById[h.slice(5)]; d ? await viewPlace(d.place, d.id) : viewNotFound(); }
     else if (h === 'explore') await viewExplore();
