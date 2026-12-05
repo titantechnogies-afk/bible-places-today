@@ -1659,3 +1659,12 @@ body.chatmode .composer{position:static;padding-bottom:calc(10px + env(safe-area
 .hslesson{display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(4,16,22,.6);color:var(--ink);font:inherit;cursor:pointer}
 .hslesson b{font-size:calc(17px * var(--fs,1))}.hslesson span:not(.kicker){color:var(--mute);font-size:calc(14px * var(--fs,1))}
 @media(min-width:760px){.homeseries{grid-template-columns:minmax(0,340px) minmax(0,1fr);align-items:start}}
+
+/* Marc's lessons: full teaching + lesson quiz */
+.fullteach summary{cursor:pointer;list-style:none;display:flex;flex-direction:column;gap:4px}.fullteach summary::-webkit-details-marker{display:none}
+.fullteach summary b{font-size:1.08rem;color:var(--gold2)}.fullteach[open] summary{margin-bottom:6px}
+.fullteach .lsec{margin:22px 0}.fullteach h3{margin:0 0 10px}
+.ftq{margin:14px 0;padding:10px 14px;border-left:3px solid var(--gold);background:rgba(0,209,255,.06);border-radius:0 10px 10px 0}.ftq p{font-style:italic;margin:0 0 6px;line-height:1.65}
+.ftl{margin:6px 0 12px;padding-left:20px}.ftl li{margin:4px 0;line-height:1.6}
+.lqq{font-size:clamp(19px,2.6vw,24px);margin:14px 0 16px;line-height:1.3}
+#lquiz .qopt{text-align:left}
