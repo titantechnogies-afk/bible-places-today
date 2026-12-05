@@ -4037,18 +4037,13 @@ function viewLesson(id) {
   setNav('teachings'); let s, l; for (const x of MARC) { const f = x.lessons.find(y => y.id === id); if (f) { s = x; l = f; break; } }
   if (!l) { viewTeachings('strydom'); return; }
   document.title = `${l.title} — Marc Strydom — Just One More Lord`; const i = s.lessons.indexOf(l), nx = s.lessons[i + 1];
-  const dl = `<a class="btn sm" href="downloads/lessons/${esc(l.id)}.pdf" download="${esc(`Marc Strydom - ${l.title} (overview).pdf`)}" target="_blank" rel="noopener">⬇ Download overview (PDF)</a>`
-    + (l.full ? `<a class="btn sm ghost" href="downloads/lessons/${esc(l.id)}-full.pdf" download="${esc(`Marc Strydom - ${l.title} (full teaching).pdf`)}" target="_blank" rel="noopener">⬇ Download full teaching (PDF)</a>` : '');
+  const dl = `<a class="btn sm" href="downloads/lessons/${esc(l.id)}.pdf" download="${esc(`Marc Strydom - ${l.title} (overview).pdf`)}" target="_blank" rel="noopener">⬇ Download overview (PDF)</a>`;
   const ov = l.overview || { intro: l.sum, points: [], takeaway: '' };
   main.innerHTML = `<section class="band"><div class="wrap quizwrap"><div class="crumbs"><button data-go="teachings">Grace teachings</button> › <button data-go="teachings">Marc Strydom</button> › ${esc(l.title)}</div>
-    <p class="kicker">${esc(s.title)} · Lesson ${i + 1} · Marc Strydom</p><h1>${esc(l.title)}</h1><p class="kicker" style="font-size:18px">${esc(l.sub)}</p><p class="lead">${l.full ? 'Overview and full teaching' : 'Lesson overview'}. Main scripture: <button class="vref" data-verse="${esc(l.main)}">${esc(l.main)}</button></p>
+    <p class="kicker">${esc(s.title)} · Lesson ${i + 1} · Marc Strydom</p><h1>${esc(l.title)}</h1><p class="kicker" style="font-size:18px">${esc(l.sub)}</p><p class="lead">Lesson overview. Main scripture: <button class="vref" data-verse="${esc(l.main)}">${esc(l.main)}</button></p>
     <div class="linkrow" style="margin:4px 0 14px">${dl}</div>
     <p class="lead">${esc(ov.intro)}</p>
     ${ov.points.length ? `<h2>Key points</h2>${ov.points.map(([h, ref, t], k) => `<article class="lsec"><h3>${k + 1}. ${esc(h)}</h3>${ref ? `<p><button class="vref sm" data-verse="${esc(ref)}">${esc(ref)}</button></p>` : ''}<p>${esc(t)}</p></article>`).join('')}` : ''}
-    ${l.full ? `<details class="panel fullteach" id="lfull"><summary><b>📖 Read the full teaching</b><span class="small muted">Marc’s complete message, word for word · about ${Math.max(1, Math.round(JSON.stringify(l.full).split(/\s+/).length / 200))} min read</span></summary>
-      ${l.full.map(([h, items]) => `<article class="lsec"><h3>${esc(h)}</h3>${items.map(it => typeof it === 'string' ? `<p>${esc(it)}</p>` : it.q ? `<blockquote class="ftq"><p>“${esc(it.q)}”</p><button class="vref sm" data-verse="${esc(it.r)}">${esc(it.r)} (NKJV)</button></blockquote>` : it.read ? `<p><b>Read:</b> <button class="vref sm" data-verse="${esc(it.read)}">${esc(it.read)}</button></p>` : it.list ? `<ul class="ftl">${it.list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '').join('')}</article>`).join('')}
-      ${l.scriptures ? `<h3>Scriptures for the evening</h3>${l.scriptures.map(([h, refs]) => `<p class="small"><b>${esc(h)}:</b> ${refs.map(r => `<button class="vref sm" data-verse="${esc(r)}">${esc(r)}</button>`).join(' ')}</p>`).join('')}` : ''}
-      <div class="linkrow"><button class="btn ghost sm" id="lfclose">Close the full teaching ↑</button></div></details>` : ''}
     ${l.quiz?.length ? `<div class="panel" id="lquiz"><h2>Test your understanding</h2><p class="small muted">${l.quiz.length} multiple-choice questions on this lesson. See how well the teaching has landed.</p><div class="linkrow"><button class="btn" id="lqgo">Start the quiz</button></div></div>` : ''}
     <div class="panel"><h2>Declaration</h2><p class="small muted">Speak it out loud.</p><p class="lead">${esc(l.decl)}</p><div class="linkrow"><button class="btn ghost sm" id="ldsp">▶ Speak it with me</button></div></div>
     <div class="panel"><h2>To think about</h2><ol class="small gq">${l.qs.map(q => `<li>${esc(q)}</li>`).join('')}</ol>
@@ -4059,7 +4054,6 @@ function viewLesson(id) {
   wireJumps();
   $('#lsmy').oninput = e => { const v = e.target.value.trim(); if (v) MY.notes['ls:' + l.id] = { t: v, d: Date.now() }; else delete MY.notes['ls:' + l.id]; saveMy(); };
   $('#ldsp').onclick = e => speakList([l.decl], e.target);
-  if ($('#lfclose')) $('#lfclose').onclick = () => { $('#lfull').open = false; $('#lfull').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
   if ($('#lqgo')) $('#lqgo').onclick = () => lessonQuiz(l, $('#lquiz'));
   $('#lssh').onclick = () => shareIt({ title: `${l.title}: ${l.sub}`, text: `${l.title}: ${l.sub} (Marc Strydom)\n\n${(l.overview || {}).takeaway || l.sum}`, hash: 'lesson-' + l.id });
 }
@@ -4068,7 +4062,7 @@ function lessonQuiz(l, box) {
   const qs = l.quiz.map(q => ({ ...q, opts: shuffle([q.a, ...q.o.slice(0, 3)]) })); let i = 0, score = 0;
   const draw = () => {
     if (i >= qs.length) { const k = 'lesson:' + l.id, best = MY.quiz[k] = Math.max(MY.quiz[k] || 0, score); if (score === qs.length) MY.quizPerfect = 1; saveMy(); track();
-      box.innerHTML = `<h2>You scored <span class="neon-txt">${score} / ${qs.length}</span></h2><p class="lead">${score === qs.length ? 'Every answer right. This truth has landed in your heart!' : score >= qs.length * .7 ? 'Well done. You have understood the heart of this teaching.' : 'Good start. Read the full teaching again and try once more. God is not keeping score; He is renewing your mind.'}</p><p class="muted small">Your best: ${best} / ${qs.length}</p>
+      box.innerHTML = `<h2>You scored <span class="neon-txt">${score} / ${qs.length}</span></h2><p class="lead">${score === qs.length ? 'Every answer right. This truth has landed in your heart!' : score >= qs.length * .7 ? 'Well done. You have understood the heart of this teaching.' : 'Good start. Read the lesson again and try once more. God is not keeping score; He is renewing your mind.'}</p><p class="muted small">Your best: ${best} / ${qs.length}</p>
         <div class="linkrow"><button class="btn" id="lqagain">Try again</button><button class="btn ghost" id="lqsh">${ICON.share} Share</button></div>`;
       $('#lqagain').onclick = () => lessonQuiz(l, box);
       $('#lqsh').onclick = () => shareIt({ title: `${l.title}: quiz`, text: `I scored ${score}/${qs.length} on the quiz for “${l.title}” by Marc Strydom. Take the lesson and try it:`, hash: 'lesson-' + l.id });
