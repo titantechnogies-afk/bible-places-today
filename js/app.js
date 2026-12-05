@@ -4037,7 +4037,8 @@ function viewLesson(id) {
   setNav('teachings'); let s, l; for (const x of MARC) { const f = x.lessons.find(y => y.id === id); if (f) { s = x; l = f; break; } }
   if (!l) { viewTeachings('strydom'); return; }
   document.title = `${l.title} — Marc Strydom — Just One More Lord`; const i = s.lessons.indexOf(l), nx = s.lessons[i + 1];
-  const dl = `<a class="btn sm" href="downloads/lessons/${esc(l.id)}.pdf" download="${esc(`Marc Strydom - ${l.title} (overview).pdf`)}" target="_blank" rel="noopener">⬇ Download overview (PDF)</a>`;
+  const dl = `<a class="btn sm" href="downloads/lessons/${esc(l.id)}.pdf" download="${esc(`Marc Strydom - ${l.title} (overview).pdf`)}" target="_blank" rel="noopener">⬇ Download overview (PDF)</a>`
+    + (l.full ? `<a class="btn sm ghost" href="downloads/lessons/${esc(l.id)}-full.pdf" download="${esc(`Marc Strydom - ${l.title} (full teaching).pdf`)}" target="_blank" rel="noopener">⬇ Download full teaching (PDF)</a>` : '');
   const ov = l.overview || { intro: l.sum, points: [], takeaway: '' };
   main.innerHTML = `<section class="band"><div class="wrap quizwrap"><div class="crumbs"><button data-go="teachings">Grace teachings</button> › <button data-go="teachings">Marc Strydom</button> › ${esc(l.title)}</div>
     <p class="kicker">${esc(s.title)} · Lesson ${i + 1} · Marc Strydom</p><h1>${esc(l.title)}</h1><p class="kicker" style="font-size:18px">${esc(l.sub)}</p><p class="lead">${l.full ? 'Overview and full teaching' : 'Lesson overview'}. Main scripture: <button class="vref" data-verse="${esc(l.main)}">${esc(l.main)}</button></p>
