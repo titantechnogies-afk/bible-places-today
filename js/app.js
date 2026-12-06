@@ -17,6 +17,12 @@ const strip = h => { const d = document.createElement('div'); d.innerHTML = Stri
 const yr = y => y < 0 ? `${-y} BC` : (y < 1000 ? `AD ${y}` : `${y}`);
 const km = (a, b) => { const R = 6371, t = Math.PI / 180, dLa = (b.lat - a.lat) * t, dLo = (b.lon - a.lon) * t; const h = Math.sin(dLa/2)**2 + Math.cos(a.lat*t)*Math.cos(b.lat*t)*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); };
 const wikiLink = t => 'https://en.wikipedia.org/wiki/Special:Search?go=Go&search=' + encodeURIComponent(t);
+/* Andrew Wommack's notes: link out to AWMI's own free pages (their notes are © AWMI, so we never copy them into the app).
+   The free online commentary covers Matthew to 2 Timothy; other books go to Andrew's Bible reading plan, which has notes on thousands of verses. */
+const AWMI_FREE = ['matthew','mark','luke','john','acts','romans','1 corinthians','2 corinthians','galatians','ephesians','philippians','colossians','1 thessalonians','2 thessalonians','1 timothy','2 timothy'];
+const awmiBook = ref => String(ref).replace(/\s+\d+(?::[\d\s:–-]*)?\s*$/, '').trim().toLowerCase().replace(/^(i{1,3})\s/, (x, r) => r.length + ' ');
+const awmiFree = ref => AWMI_FREE.includes(awmiBook(ref));
+const awmiLink = ref => awmiFree(ref) ? 'https://www.awmi.net/?p=11963' : 'https://bibleplan.awmi.net/';
 const nkjvLink = ref => 'https://www.biblegateway.com/passage/?version=NKJV&search=' + encodeURIComponent(String(ref).replace(/–/g, '-'));
 const gwLink = ref => 'https://www.biblegateway.com/passage/?version=WEB&search=' + encodeURIComponent(ref.replace(/–/g, '-'));
 const scholarLink = q => 'https://scholar.google.com/scholar?q=' + encodeURIComponent(q);
@@ -1053,7 +1059,7 @@ function verseTools(ref) {
     <button class="pill${saved ? ' on' : ''}" data-act="save" aria-pressed="${saved}">${ICON.star(saved)}<span>${saved ? 'Saved' : 'Save verse'}</span></button>
     <span class="hlrow" role="group" aria-label="Highlight colour">${HLC.map(([c, l]) => `<button class="hl-dot hl-${c}${MY.hl[ref] === c ? ' on' : ''}" data-hl="${c}" aria-label="Highlight ${l}" aria-pressed="${MY.hl[ref] === c}"></button>`).join('')}<button class="hl-dot hl-none" data-hl="" aria-label="Remove highlight">×</button></span>
     <button class="pill" data-act="share">${ICON.share}<span>Share</span></button>
-    <button class="pill" data-act="read">Read chapter</button><button class="pill" data-act="cmp">Compare translations</button><a class="pill" href="${esc(nkjvLink(ref))}" target="_blank" rel="noopener">Read in NKJV ↗</a><button class="pill" data-act="mem">Memorise</button><button class="pill" data-act="cmt">Commentary</button><button class="pill" data-act="pic">Make a picture</button><button class="pill" data-go="deep-${esc(readHash(ref))}">Explore connections</button><button class="pill aionly" data-go="ask-${esc(readHash(ref))}">Ask about this verse</button><button class="pill" data-act="journal">✏️ Journal</button><button class="pill" data-act="friend">Send to a friend</button><button class="pill" data-act="les">Add to lesson</button></div>
+    <button class="pill" data-act="read">Read chapter</button><button class="pill" data-act="cmp">Compare translations</button><a class="pill" href="${esc(nkjvLink(ref))}" target="_blank" rel="noopener">Read in NKJV ↗</a><button class="pill" data-act="mem">Memorise</button><button class="pill" data-act="cmt">Commentary</button><a class="pill" data-act="awmi" href="${esc(awmiLink(ref))}" target="_blank" rel="noopener">Andrew\'s notes ↗</a><button class="pill" data-act="pic">Make a picture</button><button class="pill" data-go="deep-${esc(readHash(ref))}">Explore connections</button><button class="pill aionly" data-go="ask-${esc(readHash(ref))}">Ask about this verse</button><button class="pill" data-act="journal">✏️ Journal</button><button class="pill" data-act="friend">Send to a friend</button><button class="pill" data-act="les">Add to lesson</button></div>
     <label class="notebox"><span class="kicker">My note</span><textarea rows="2" placeholder="Write a thought, prayer or question… Add #tags like #healing to group your notes" data-note>${esc(MY.notes[ref]?.t || '')}</textarea></label>`;
 }
 function wireVerseTools(box, ref, getText) {
@@ -1070,6 +1076,7 @@ function wireVerseTools(box, ref, getText) {
     if (a === 'read') { if (dlg.open) dlg.close(); go('read-' + readHash(ref)); }
     if (a === 'journal') { if (dlg.open) dlg.close(); go('journal-' + encodeURIComponent(ref)); }
     if (a === 'friend') { const t = (await getText?.()) || ''; if (!(sbOn() && signedIn())) { toast('Sign in first to message friends'); return; } if (dlg.open) dlg.close(); shareToFriend({ mode: 'verse', label: ref, msg: t ? `“${t}”\n— ${ref}` : ref }); }
+    if (a === 'awmi') { try { navigator.clipboard?.writeText(ref); } catch {} toast(awmiFree(ref) ? `Andrew's notes open on AWMI's site: pick ${ref} in the Book, Chapter and Verse menus (copied)` : `This book isn't in Andrew's free online commentary, so his Bible reading plan opens: tap “Andrew's Notes” on any day`); return; }
     if (a === 'mem') addMemory(ref, (await getText?.()) || '');
     if (a === 'les') lessonAdd({ k: 'verse', ref, t: (await getText?.()) || '' });
     if (a === 'pic') { if (dlg.open) dlg.close(); go('versepic-' + encodeURIComponent(ref)); }
@@ -5614,7 +5621,7 @@ async function viewSearch2() {
 function simplifyVerseTools(root = document) {
   $$('.vtools:not([data-simple])', root).forEach(t => { t.dataset.simple = 1;
     const P = k => $(`[data-act="${k}"]`, t), keepUp = [P('save'), $('.hlrow', t), P('share')].filter(Boolean);
-    const study = [P('cmp'), P('il'), P('xr'), P('cmt'), $('[data-go^="deep-"]', t), $('a.pill[href*="nkjv"], a.pill[target]', t)].filter(Boolean);
+    const study = [P('cmp'), P('il'), P('xr'), P('cmt'), P('awmi'), $('[data-go^="deep-"]', t), $('a.pill[href*="nkjv"], a.pill[target]', t)].filter(Boolean);
     const more = $$('.pill', t).filter(b => !keepUp.includes(b) && !study.includes(b));
     if (!P('il')) { const b = document.createElement('button'); b.className = 'pill'; b.dataset.act = 'il'; b.textContent = 'Greek / Hebrew words'; study.splice(1, 0, b); }
     const lab = $('[data-go^="deep-"]', t); if (lab) lab.textContent = "Cross references and connections";
