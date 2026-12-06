@@ -4130,7 +4130,23 @@ function viewStories(id) {
    The video stays saved under Healing testimonies afterwards. To feature a new one, change the id and the date. */
 const testiShare = t => ({ title: t.title, text: t.video ? `🙌 Watch "${t.title}" on Just One More Lord, a free grace-based Bible app. Jesus still heals!` : `${t.title}\n\n${t.sum}`, hash: 'stories-' + t.id });
 const FEATURED = { id: 'jom-healing-1', until: '2026-12-05T23:59:59+02:00' };
+/* featured gallery photo pop-up: same rules as the video (shows on opening until the date, or until closed). To feature another, change f and until. */
+const FEATURED_PHOTO = { f: 'baptism-mike', until: '2026-12-07T16:46:00+02:00' };
+function featuredPhotoPopup() {
+  const p = LOVE.photos.find(x => x.f === FEATURED_PHOTO.f), key = 'jom:featp:' + FEATURED_PHOTO.f;
+  if (!p || Date.now() > Date.parse(FEATURED_PHOTO.until) || dlg.open || document.documentElement.classList.contains('gated') || document.documentElement.classList.contains('embed') || document.body.classList.contains('chatmode')) return false;
+  try { if (localStorage.getItem(key)) return false; } catch {}
+  const b = openDlg(`<p class="kicker">🙌 New · Raised to life</p><h2>${esc(p.c)}</h2>
+    <figure class="phbig" style="margin:10px 0"><img src="${cimg(p.f)}" alt="${esc(p.c)}" width="1100" height="825" style="display:block;width:100%;height:auto;border-radius:12px"></figure>
+    <p class="small muted">Buried with Christ, raised to walk in newness of life (Romans 6:4). Welcome home, brother!</p><div class="linkrow"><button class="btn ghost sm" data-go="gallery">Open the gallery</button><button class="btn ghost sm" id="featsh">${ICON.share} Share</button><button class="btn sm" id="featx">Close</button></div>`, p.c);
+  dlg.addEventListener('close', () => { try { localStorage.setItem(key, '1'); } catch {} }, { once: true });
+  $('#featx', b).onclick = () => dlg.close();
+  $('#featsh', b).onclick = () => shareIt({ title: p.c, text: `🙌 ${p.c}. Another life raised to life in Jesus! See the photos on Just One More Lord, a free grace-based Bible app.`, hash: 'gallery' });
+  $$('[data-go]', b).forEach(x => x.addEventListener('click', () => { if (dlg.open) dlg.close(); }));
+  return true;
+}
 function featuredPopup() {
+  if (featuredPhotoPopup()) return;
   const t = TESTI.find(x => x.id === FEATURED.id), key = 'jom:featx:' + FEATURED.id;
   if (!t || !t.video || Date.now() > Date.parse(FEATURED.until) || dlg.open || document.documentElement.classList.contains('gated') || document.documentElement.classList.contains('embed') || document.body.classList.contains('chatmode')) return;
   try { if (localStorage.getItem(key)) return; } catch {}

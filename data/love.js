@@ -131,6 +131,7 @@ healPrayer: 'In the name of Jesus, I speak to this sickness and this pain: leave
 
 photos: [
   { f: 'sign', s: 'home', c: '"Just one more Lord…" The words above the door that inspired the name of this app.' },
+  { f: 'baptism-mike', s: 'raised', c: 'Mike…another brother come home' },
   { f: 'baptism-1', s: 'raised', c: 'Raised to life (Romans 6:4).' },
   { f: 'baptism-3', s: 'raised', c: '"The gospel is the same."' },
   { f: 'baptism-4', s: 'raised', c: 'Pure joy coming up out of the water.' },
