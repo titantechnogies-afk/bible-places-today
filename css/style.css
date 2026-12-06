@@ -1665,3 +1665,11 @@ body.chatmode .composer{position:static;padding-bottom:calc(10px + env(safe-area
 #lquiz .qopt{text-align:left}
 /* a friend's note that came with a shared verse link */
 #rtext .snote { display: block; margin: 12px 0 16px; border-left: 3px solid var(--gold, #e8c46a); font-family: "Source Sans 3", system-ui, -apple-system, sans-serif; font-size: 1rem; line-height: 1.5; }
+
+/* moving wallpaper: home pictures take turns (see heroSlides in app.js) */
+.hero .bg.slides img.hs{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;transition:opacity 1.8s ease-in-out;animation:heropush 7.5s ease-out both}
+.hero .bg.slides img.hs.on{opacity:1}
+.hero .bg.slides img.hs:not(.on){opacity:0}
+:root[data-motion=reduce] .hero .bg.slides img.hs{animation:none}
+@media(prefers-reduced-motion:reduce){.hero .bg.slides img.hs{animation:none}}
+@media(max-aspect-ratio:1/1){.hero .bg.slides img.hs.w{height:68%;-webkit-mask-image:linear-gradient(180deg,#000 70%,transparent);mask-image:linear-gradient(180deg,#000 70%,transparent);transform-origin:50% 40%}}

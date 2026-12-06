@@ -479,8 +479,27 @@ async function viewHome() {
   wireHomeSearch();
   const hb = $('.hero .bg'), im = await heroCrossImage();
   if (im && hb) { const img = new Image(); img.alt = im.local ? HERO_ALT[HERO_KIND] : 'The cross'; img.onload = () => { img.classList.add('on'); $('.hero .bg svg')?.remove(); }; img.src = im.src; hb.prepend(img); hb.style.setProperty('--hero-img', `url("${im.src}")`);
-    const c = $('#heroCredit'); c.hidden = !(im.local ? HERO_CREDIT : 1); c.innerHTML = im.local ? esc(HERO_CREDIT) : 'Photo: ' + credit(im); if (im.local) heroLife(hb, HERO_KIND); }
+    const c = $('#heroCredit'); c.hidden = !(im.local ? HERO_CREDIT : 1); c.innerHTML = im.local ? esc(HERO_CREDIT) : 'Photo: ' + credit(im); if (im.local) heroLife(hb, HERO_KIND); heroSlides(hb, img); }
   heroVideo(hb);
+}
+/* moving wallpaper: the home picture and the Passion pictures take turns, each slowly pushing in, crossfading every 7 seconds */
+const HERO_WALL = [
+  ['img/wall/carry-cross.webp', '44% 40%', 'Jesus carrying the cross up the hill to Golgotha'],
+  ['img/wall/crown-thorns.webp', '55% 35%', 'The crown of thorns pressed onto the head of Jesus'],
+  ['img/wall/stripes.webp', '42% 40%', 'Jesus scourged at the whipping post. By his stripes you were healed'],
+  ['img/wall/mocked.webp', '30% 40%', 'Jesus mocked and spat upon, for you']];
+function heroSlides(hb, first) {
+  if (!hb || !first || hb.dataset.slides) return; hb.dataset.slides = '1'; hb.classList.add('slides'); first.classList.add('hs');
+  const list = [first]; let cur = 0;
+  const add = () => { for (const [src, pos, alt] of HERO_WALL) { const i = new Image(); i.className = 'hs w'; i.alt = alt; i.decoding = 'async'; i.style.objectPosition = pos; i.src = src; first.after(i); list.push(i); } };
+  if (first.complete) add(); else first.addEventListener('load', add, { once: true });
+  const tick = setInterval(() => {
+    if (!hb.isConnected) return clearInterval(tick); if (document.hidden || list.length < 2) return;
+    let n = cur; do { n = (n + 1) % list.length; } while (n !== cur && !(list[n].complete && list[n].naturalWidth));
+    if (n === cur) return; const nx = list[n];
+    nx.style.animation = 'none'; void nx.offsetWidth; nx.style.animation = ''; // restart the slow push-in
+    nx.classList.add('on'); list[cur].classList.remove('on'); hb.style.setProperty('--hero-img', `url("${nx.getAttribute('src')}")`); cur = n;
+  }, 7000);
 }
 /* the home picture comes alive: a 7-second slow push-in, a breathing shaft of light and dust drifting in it */
 function heroLife(hb, kind) {
