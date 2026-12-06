@@ -1034,6 +1034,13 @@ attachSuggest($('#q'));
    Everything is stored on the device (localStorage); nothing needs an account or an API key.
    ====================================================================================== */
 const SITE = 'https://titantechnogies-afk.github.io/bible-places-today/';
+/* a note shared with a verse travels in the link (?n=note&by=name#read-…) so the friend sees it when they open it */
+(() => { try { const q = new URLSearchParams(location.search), n = q.get('n'); if (!n) return;
+  localStorage.setItem('jom:snote', JSON.stringify({ h: decodeURIComponent(location.hash.slice(1)), t: n.slice(0, 1500), by: (q.get('by') || '').slice(0, 40), at: Date.now() }));
+  q.delete('n'); q.delete('by'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch {} })();
+function myFirstName() { try { return String((typeof AUTH === 'object' && AUTH.profile?.name) || MY.name || '').trim().split(/\s+/)[0]; } catch { return ''; } }
+function noteLink(hash, note) { const q = note ? `?n=${encodeURIComponent(String(note).slice(0, 1500))}${myFirstName() ? '&by=' + encodeURIComponent(myFirstName()) : ''}` : ''; return SITE + q + (hash ? '#' + hash : ''); }
+function notesFor(refs) { const ns = refs.map(r => [r, MY.notes?.[r]?.t]).filter(x => x[1]); return ns.length === 1 ? ns[0][1] : ns.map(([r, t]) => `${r}: ${t}`).join('\n'); }
 const MY = (() => { let d = {}; try { d = JSON.parse(localStorage.getItem('jom:my') || '{}') || {}; } catch {}
   for (const k of ['places', 'verses', 'notes', 'hl', 'plans', 'quiz', 'friends']) if (!d[k] || typeof d[k] !== 'object') d[k] = {}; return d; })();
 let saveMy = () => { try { localStorage.setItem('jom:my', JSON.stringify(MY)); } catch {} };
@@ -1072,10 +1079,10 @@ function wireVerseTools(box, ref, getText) {
     if (a === 'save') { if (MY.verses[ref]) delete MY.verses[ref]; else MY.verses[ref] = { t: (await getText?.()) || '', d: Date.now() }; saveMy();
       const on = !!MY.verses[ref]; const b = $('[data-act=save]', t); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.innerHTML = `${ICON.star(on)}<span>${on ? 'Saved' : 'Save verse'}</span>`;
       $$(`.rverse[data-ref="${CSS.escape(ref)}"]`).forEach(v => v.classList.toggle('saved', on)); toast(on ? 'Saved to your library' : 'Removed from your library'); }
-    if (a === 'share') { const txt = (await getText?.()) || '', hash = 'read-' + readHash(ref); if (dlg.open) dlg.close(); showSel({ mode: 'one', label: ref, hash, first: ref, msg: shareMsg(`“${txt}”`, ref, hash) }); }
+    if (a === 'share') { const txt = (await getText?.()) || '', hash = 'read-' + readHash(ref); if (dlg.open) dlg.close(); const note = notesFor([ref]); showSel({ mode: 'one', label: ref, hash, first: ref, note, msg: shareMsg(`“${txt}”`, ref, hash, '', note) }); }
     if (a === 'read') { if (dlg.open) dlg.close(); go('read-' + readHash(ref)); }
     if (a === 'journal') { if (dlg.open) dlg.close(); go('journal-' + encodeURIComponent(ref)); }
-    if (a === 'friend') { const t = (await getText?.()) || ''; if (!(sbOn() && signedIn())) { toast('Sign in first to message friends'); return; } if (dlg.open) dlg.close(); shareToFriend({ mode: 'verse', label: ref, msg: t ? `“${t}”\n— ${ref}` : ref }); }
+    if (a === 'friend') { const t = (await getText?.()) || ''; if (!(sbOn() && signedIn())) { toast('Sign in first to message friends'); return; } if (dlg.open) dlg.close(); shareToFriend({ mode: 'verse', label: ref, note: notesFor([ref]), msg: t ? `“${t}”\n— ${ref}` : ref }); }
     if (a === 'awmi') { try { navigator.clipboard?.writeText(ref); } catch {} toast(awmiFree(ref) ? `Andrew's notes open on AWMI's site: pick ${ref} in the Book, Chapter and Verse menus (copied)` : `This book isn't in Andrew's free online commentary, so his Bible reading plan opens: tap “Andrew's Notes” on any day`); return; }
     if (a === 'mem') addMemory(ref, (await getText?.()) || '');
     if (a === 'les') lessonAdd({ k: 'verse', ref, t: (await getText?.()) || '' });
@@ -1107,6 +1114,16 @@ async function chapterText(b, ch) {
   if (curTr() === 'tsn') { try { const v = await bibleText(`${b.name} ${ch}`, 'web'); if (v.verses.length) return { src: 'web', note: 'tsn', verses: v.verses.map(x => ({ v: x.v, t: x.t })) }; } catch {} }
   const data = await getLocal(`text/${b.code}.${ch}.json`);
   return { src: 'gloss', verses: data.map(([v, rows]) => ({ v, t: rows.map(r => r[2]).filter(Boolean).join(' ').replace(/\s+([,.;:?!])/g, '$1').replace(/[<>]/g, '') })) };
+}
+function sharedNoteBox(h) {
+  let sn; try { sn = JSON.parse(localStorage.getItem('jom:snote') || 'null'); } catch {} if (!sn?.t) return;
+  if (Date.now() - (sn.at || 0) > 864e5) { localStorage.removeItem('jom:snote'); return; }
+  if (sn.h !== h) return; localStorage.removeItem('jom:snote');
+  const box = document.createElement('div'); box.className = 'panel snote';
+  box.innerHTML = `<p class="kicker">📝 ${sn.by ? esc(sn.by) + '\'s note' : 'A note shared with you'}</p><p style="white-space:pre-wrap">${esc(sn.t)}</p><div class="linkrow"><button class="btn ghost sm" data-snx>Close</button></div>`;
+  box.onclick = e => { if (e.target.closest('[data-snx]')) box.remove(); };
+  const m = String(h).match(/^read-[^.]+\.\d+\.([\d,-]+)/), last = m ? verseSpanNums(m[1]).map(n => $('#v' + n)).filter(Boolean).pop() : null;
+  if (last) last.after(box); else $('#rtext')?.before(box);
 }
 async function viewRead(arg) {
   setNav('read');
@@ -1150,6 +1167,7 @@ async function viewRead(arg) {
   { const det = $('.cmtpanel'); const load = async () => { $('#rcmt').innerHTML = '<p class="small muted"><span class="spin sk-on"></span>Loading…</p>'; $('#rcmt').innerHTML = await commentaryHTML(b.i, ch); }; det.addEventListener('toggle', () => { if (det.open && !$('#rcmt').dataset.l) { $('#rcmt').dataset.l = 1; load(); } }); $('#commSel', det).onchange = e => { localStorage.setItem('jom:comm', e.target.value); load(); }; }
   if (localStorage.getItem('jom:ws') === '1') { $('#rsrc').textContent = `Word study · ${b.i < 39 ? 'Hebrew' : 'Greek'} with literal English`; $('.ttsbar')?.remove(); $('#rtext').innerHTML = await wordStudyHTML(b, ch); $('#rtext').onclick = null; }
   $('#rtext').onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('rverse')) { e.preventDefault(); openVerse(e.target.dataset.ref); } };
+  sharedNoteBox('read-' + arg);
   if (hv) { const els = verseSpanNums(hv).map(n => $('#v' + n)).filter(Boolean); els.forEach(el => { el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2600); }); els[0]?.scrollIntoView({ block: 'center' }); }
   const key = `${b.name} ${ch}`; const fromRefs = PLACES.filter(p => (p.v || []).some(v => chapterKey(v[0]) === key || chapterKey(v[0]).replace(/^Psalm /, 'Psalms ') === key)).map(p => p.id);
   const ids = [...new Set([...fromRefs, ...placesInText(ct.verses.map(x => x.t).join(' '))])].slice(0, 30); const ps = ids.map(i => byId[i]).filter(Boolean);
@@ -1172,8 +1190,8 @@ const SHICON = {
   study: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>'
 };
 const SEL = { mode: '', label: '', msg: '', hash: '', refs: [], first: '' };
-function shareMsg(quote, label, hash, intro) {
-  return `${intro ? intro + '\n\n' : ''}${quote}${label ? '\n— ' + label : ''}\n\nRead more on Just One More Lord 👉 ${SITE}${hash ? '#' + hash : ''}`;
+function shareMsg(quote, label, hash, intro, note) {
+  return `${intro ? intro + '\n\n' : ''}${quote}${label ? '\n— ' + label : ''}${note ? '\n\n📝 My note:\n' + note : ''}\n\nRead more on Just One More Lord 👉 ${noteLink(hash, note)}`;
 }
 function selBar() {
   let b = $('#selbar'); if (b) return b;
@@ -1205,7 +1223,7 @@ function copyText(t) {
 function legacyCopy(t) { const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.append(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} ta.remove(); return ok; }
 /* a = copy | wa | fb | tt | more | pic | study ; s = { msg, label, hash, first } */
 async function sendShare(a, s) {
-  const url = SITE + (s.hash ? '#' + s.hash : ''), msg = s.msg;
+  const url = noteLink(s.hash, s.note), msg = s.msg;
   if (a === 'close') return hideSel();
   if (a === 'copy') { copyText(msg).then(ok => toast(ok ? 'Copied with the link — paste it anywhere' : 'Could not copy on this phone')); }
   if (a === 'wa') window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
@@ -1230,7 +1248,8 @@ function readerSelection(vs, partial) {
   const text = partial || vs.sort((a, b) => +a.id.slice(1) - +b.id.slice(1)).map(v => { const c = v.cloneNode(true); $$('sup', c).forEach(x => x.remove()); return c.textContent.trim(); }).join(' ');
   const hash = `read-${rt.dataset.code}.${ch}.${span.join(',')}`;
   const verses = partial ? null : vs.sort((a, b) => +a.id.slice(1) - +b.id.slice(1)).map(v => { const c = v.cloneNode(true); $$('sup', c).forEach(x => x.remove()); return { v: +v.id.slice(1), t: c.textContent.trim().replace(/^\d+\s*/, '') }; });
-  return { mode: 'verse', label, hash, tr: rt.dataset.trc || curTr(), verses, refs: vs.map(v => v.dataset.ref), first: vs[0].dataset.ref, msg: shareMsg(`“${partial ? '…' + text.trim() + '…' : text}”`, label, hash) };
+  const note = notesFor(vs.map(v => v.dataset.ref));
+  return { mode: 'verse', label, hash, tr: rt.dataset.trc || curTr(), verses, refs: vs.map(v => v.dataset.ref), first: vs[0].dataset.ref, note, msg: shareMsg(`“${partial ? '…' + text.trim() + '…' : text}”`, label, hash, '', note) };
 }
 function letterSelection(ls, partial) {
   const lines = partial ? [partial.trim()] : ls.sort((a, b) => a.dataset.i - b.dataset.i).map(l => { const [t, r] = LOVE.letter[+l.dataset.i] || []; return t ? t + (r ? ` (${r})` : '') : ''; }).filter(Boolean);
@@ -5054,9 +5073,9 @@ async function pickFriend(title, cb) {
 }
 /* share bar → send to a friend inside the app */
 function shareToFriend(s) {
-  const body = String(s.msg || '').replace(/\n\nRead (more on Just One More Lord|it on)[^\n]*$/, '').trim();
+  const body = String(s.msg || '').replace(/\n\nRead (more on Just One More Lord|it on)[^\n]*$/, '').replace(/\n\n📝 My note:\n[\s\S]*$/, '').trim();
   const ref = s.mode === 'verse' || s.mode === 'one' ? String(s.label || '').replace(/\s*\([A-Z0-9]+\)$/, '').slice(0, 80) : null;
-  const text = ref ? body.replace(/\n— [^\n]*$/, '').trim().replace(/^“|”$/g, '') : body;
+  const text = (ref ? body.replace(/\n— [^\n]*$/, '').trim().replace(/^“|”$/g, '') : body) + (s.note ? '\n\n📝 My note:\n' + s.note : '');
   pickFriend('Send to a friend', fr => { try { sessionStorage.setItem('jom:msgdraft', JSON.stringify({ to: fr.id, body: text, ref })); } catch {} go('chat-' + fr.id); });
 }
 
