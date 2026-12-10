@@ -34,10 +34,20 @@ window.JOM_FEEL_TEACH = {
     q: 'Battling sickness?',
     sref: 'Mark 5:25-34',
     story: 'For twelve years a woman had been bleeding. She had spent everything she had and only grew worse. She pushed through the crowd, touched the hem of His garment and was healed instantly. Jesus didn’t scold her. He called her “Daughter.”',
-    fw: 'Healing isn’t something God might do someday if you earn it. Jesus carried your sickness in His body at the same time He carried your sin. That’s why Peter says you “were healed”, in the past tense. You’re not trying to convince God to heal you. You’re receiving what Jesus already paid for. The same Spirit who raised Jesus from the dead lives in you and gives life to your body (Romans 8:11).',
-    vref: 'Matthew 8:17',
-    vt: 'He Himself took our infirmities and bore our sicknesses.',
-    rest: 'Jesus bore this sickness so I don’t have to. By His stripes I was healed.'
+    fw: 'Sickness is not God’s will for you, and it is not His tool to teach you. Jesus went about healing all who were oppressed by the devil (Acts 10:38), and He came to destroy the works of the devil (1 John 3:8). At the cross He carried your sickness in His body at the same time He carried your sin. He redeemed you from the curse, and sickness was part of that curse (Galatians 3:13; Deuteronomy 28). He disarmed every power and triumphed over it (Colossians 2:15). That is why Peter says you “were healed”, in the past tense. Sickness is a defeated enemy. You are not begging God to heal you. You are enforcing what Jesus already won, with the authority He gave you in His name (Mark 16:17-18; Luke 10:19).',
+    vref: 'Isaiah 53:5',
+    vt: 'But He was wounded for our transgressions, He was bruised for our iniquities; the chastisement for our peace was upon Him, and by His stripes we are healed.',
+    more: [
+      ['1 Peter 2:24', '…who Himself bore our sins in His own body on the tree… by whose stripes you were healed.'],
+      ['Matthew 8:17', 'He Himself took our infirmities and bore our sicknesses.'],
+      ['Galatians 3:13', 'Christ has redeemed us from the curse of the law, having become a curse for us.'],
+      ['Colossians 2:15', 'Having disarmed principalities and powers, He made a public spectacle of them, triumphing over them in it.'],
+      ['1 John 3:8', 'For this purpose the Son of God was manifested, that He might destroy the works of the devil.'],
+      ['Romans 8:11', 'He who raised Christ from the dead will also give life to your mortal bodies through His Spirit who dwells in you.']
+    ],
+    moreH: 'Sickness was defeated at the cross',
+    restH: '⚡ Speak to it in Jesus’ name',
+    rest: 'Sickness, I speak to you in the name of Jesus Christ. You were defeated at the cross. Jesus bore you in His body, so you have no right to stay in mine. I command you to leave my body now, in Jesus’ name! Pain, go! Every cell, organ and system in my body, be made whole and work the way God created you to work. By His stripes I was healed. Father, thank You. It is done. Amen.'
   },
   guilty: {
     q: 'Weighed down by guilt?',

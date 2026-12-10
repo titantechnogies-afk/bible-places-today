@@ -990,6 +990,7 @@ button.gditem:hover{border-color:var(--cyan);box-shadow:0 0 16px rgba(0,209,255,
 .feelteach h3{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:17px;margin:18px 0 6px}.feelteach h3 .chip,.feelteach h3 .tag{font-size:12px}.feelteach p{margin:0 0 6px;line-height:1.6}
 .feelverse{margin:18px 0 4px;padding:14px 16px;border-left:3px solid var(--gold,#e8c36a);background:rgba(232,195,106,.08);border-radius:10px}.feelverse p{margin:0;font-size:17px;font-style:italic;font-family:inherit}.feelverse cite{display:block;margin-top:6px;font-size:13px;font-style:normal;opacity:.85}
 .feelrest{font-size:17px}
+.feelmore p{margin:0 0 8px;font-size:15px;line-height:1.55}.feelmore b{color:var(--gold)}
 .feelvs{display:grid;gap:10px}.feelv{padding:14px 16px;border-radius:14px;background:rgba(5,20,28,.5);border-left:3px solid #ffc72c}.feelv p{margin:.3em 0 0;font-family:"Cormorant Garamond",Georgia,serif;font-size:calc(20px * var(--fs,1));color:var(--ink)}
 .lcbar{height:12px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}.lcbar span{display:block;height:100%;background:var(--neon);box-shadow:0 0 12px #00d1ff}
 .lcnow{font:600 calc(22px * var(--fs,1)) "Sora",sans-serif;margin:.2em 0 .6em}

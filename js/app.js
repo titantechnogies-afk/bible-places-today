@@ -5571,9 +5571,10 @@ function feelTeachHTML(t, pop) {
   return `<div class="feelteach"><h3>The story ${ref(t.sref)}</h3><p>${esc(t.story)}</p>
     <h3>✝ The finished work</h3><p>${esc(t.fw)}</p>
     <blockquote class="feelverse"><p>“${esc(t.vt)}”</p><cite>${pop ? esc(t.vref) : `<button class="inl" data-verse="${esc(t.vref)}">${esc(t.vref)}</button>`} (NKJV)</cite></blockquote>
-    <h3>🙌 Rest in this</h3><p class="feelrest"><i>“${esc(t.rest)}”</i></p></div>`;
+    ${t.more ? `<h3>📖 ${esc(t.moreH || 'More scriptures')}</h3><div class="feelmore">${t.more.map(([r, v]) => `<p><b>${pop ? esc(r) : `<button class="inl" data-verse="${esc(r)}">${esc(r)}</button>`}</b> “${esc(v)}”</p>`).join('')}</div>` : ''}
+    <h3>${esc(t.restH || '🙌 Rest in this')}</h3><p class="feelrest"><i>“${esc(t.rest)}”</i></p></div>`;
 }
-const feelShare = (f, t) => ({ title: t.q, text: `${t.q}\n\n${t.story}\n\n✝ The finished work: ${t.fw}\n\n“${t.vt}” (${t.vref})\n\n🙌 ${t.rest}\n\n`, hash: 'feel-' + f.id });
+const feelShare = (f, t) => ({ title: t.q, text: `${t.q}\n\n${t.story}\n\n✝ The finished work: ${t.fw}\n\n“${t.vt}” (${t.vref})\n\n${(t.more || []).map(([r, v]) => `“${v}” (${r})`).join('\n')}${t.more ? '\n\n' : ''}${t.restH || '🙌'} ${t.rest}\n\n`, hash: 'feel-' + f.id });
 function feelPopup(id) {
   const f = feelOf(id), t = FEELT[id]; if (!f || !t) return location.hash = 'feel-' + id;
   const b = openDlg(`<p class="kicker">How are you feeling today?</p><h2><span aria-hidden="true">${f.ic}</span> ${esc(t.q)}</h2>${feelTeachHTML(t, true)}
