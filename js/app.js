@@ -472,11 +472,12 @@ async function viewHome() {
   ${homeJomHTML()}
   ${homeNextHTML()}
   <div id="votdslot"></div>
+  ${homeFeelHTML()}
   ${homePrayerHTML()}
   ${homeRecentHTML()}
   <section class="band homeall"><div class="wrap"><button class="homeallbtn" data-menu="1"><span aria-hidden="true">☰</span><span><b>Everything in the app</b><span>Bible places, journeys, study tools, kids' corner, friends and more.</span></span><span aria-hidden="true">→</span></button>
     <div class="linkrow homeshare"><button class="btn ghost sm" data-go="invite">🔗 Share the app with a friend</button></div></div></section>`;
-  wireHomeSearch();
+  wireHomeSearch(); wireFeelPop(main);
   const hb = $('.hero .bg'), im = await heroCrossImage();
   if (im && hb) { const img = new Image(); img.alt = im.local ? HERO_ALT[HERO_KIND] : 'The cross'; img.onload = () => { img.classList.add('on'); $('.hero .bg svg')?.remove(); }; img.src = im.src; hb.prepend(img); hb.style.setProperty('--hero-img', `url("${im.src}")`);
     const c = $('#heroCredit'); c.hidden = !(im.local ? HERO_CREDIT : 1); c.innerHTML = im.local ? esc(HERO_CREDIT) : 'Photo: ' + credit(im); if (im.local) heroLife(hb, HERO_KIND); heroSlides(hb, img); }
@@ -4634,11 +4635,13 @@ async function viewFeel(id) {
   document.title = `When you feel ${f.l.toLowerCase()} — Just One More Lord`;
   main.innerHTML = `<section class="band"><div class="wrap quizwrap"><div class="crumbs"><button data-go="feel">When you feel…</button> › ${esc(f.l)}</div><p class="kicker">When you feel</p><h1><span aria-hidden="true">${f.ic}</span> ${esc(f.l)}</h1>
     <div class="panel prayerbox"><p class="lead" style="margin:0">${esc(f.t)}</p></div>
+    ${FEELT[f.id] ? `<div class="panel" style="margin-top:16px"><h2 style="margin-top:0">${esc(FEELT[f.id].q)}</h2>${feelTeachHTML(FEELT[f.id])}<div class="linkrow"><button class="btn ghost sm" id="ftsh">${ICON.share} Share this teaching</button></div></div>` : ''}
     <h2 class="nch">What God says</h2><div class="feelvs" id="fvs">${f.v.map(r => `<div class="feelv"><b><button class="inl" data-verse="${esc(r)}">${esc(r)}</button></b><p class="small muted" data-vt="${esc(r)}">Loading…</p></div>`).join('')}</div>
     <h2 class="nch">Pray this</h2><div class="panel"><p class="rcvp"><i>${esc(f.p)}</i></p><div class="linkrow"><button class="btn" id="fsp">▶ Pray it with me</button><button class="btn ghost" data-go="prayer">My prayer journal</button></div></div>
     <div class="linkrow" style="margin-top:16px"><button class="btn ghost" id="fsh">${ICON.share} Send this to a friend</button><button class="btn ghost" data-go="blessing">Send a blessing card</button><button class="btn ghost" data-go="love-letter">A love letter from the Father</button></div>
     <div class="panel helpcta" style="margin-top:16px"><b>🙏 You don't have to go through this alone.</b><span>Send us a private message and our team will pray for you and get back to you.</span><button class="btn sm" data-go="help-prayer">Message us</button></div></div></section>`;
   $('#fsp').onclick = e => speakList([f.p], e.target);
+  if (FEELT[f.id]) $('#ftsh').onclick = () => shareIt(feelShare(f, FEELT[f.id]));
   $('#fsh').onclick = () => shareIt({ title: `When you feel ${f.l.toLowerCase()}`, text: `${f.t}\n\n${f.v.join(' · ')}\n\n`, hash: 'feel-' + f.id });
   for (const r of f.v) { const el = $(`[data-vt="${CSS.escape(r)}"]`); try { const v = await bibleText(r); if (el?.isConnected) el.textContent = v.verses.map(x => x.t).join(' '); } catch { if (el) el.textContent = 'Tap the reference to read it.'; } }
 }
@@ -5552,6 +5555,35 @@ function homeJomHTML() {
       <div class="linkrow"><button class="btn" data-go="lesson-${esc(S.lessons[0]?.id || '')}">Start Lesson 1</button><button class="btn ghost" data-go="teachings-strydom">All of Marc's teaching</button></div></div></div>` : '';
   return `<section class="band jomband"><div class="wrap">${storyCard()}${series}</div></section>`;
 }
+/* ---------- "How are you feeling today?": home row of feelings, each opening a finished-work teaching pop-up (data/feelteach.js) ---------- */
+const FEELT = window.JOM_FEEL_TEACH || {};
+const feelOf = id => ((typeof LOVE === 'object' && LOVE.feel) || []).find(x => x.id === id);
+function homeFeelHTML() {
+  const L = (window.JOM_FEEL_ORDER || []).map(feelOf).filter(f => f && FEELT[f.id]); if (!L.length) return '';
+  return `<section class="band"><div class="wrap"><div class="feelhome"><p class="kicker">It is finished</p><h2>How are you feeling today?</h2>
+    <p class="small muted">Tap one. Jesus has already done something about it.</p>
+    <div class="feelgrid feelgrid-sm">${L.map(f => `<button class="feelbtn" data-feelpop="${f.id}"><span aria-hidden="true">${f.ic}</span>${esc(FEELT[f.id].q.replace(/\?$/, ''))}</button>`).join('')}</div>
+    <div class="linkrow"><button class="btn ghost sm" data-go="feel">More feelings →</button></div></div></div></section>`;
+}
+/* the teaching itself: story, the finished work, the scripture and a declaration. pop = shown in the pop-up (plain references, so tapping doesn't close it) */
+function feelTeachHTML(t, pop) {
+  const ref = r => pop ? `<span class="tag">${esc(r)}</span>` : `<button class="chip" data-verse="${esc(r)}">${esc(r)}</button>`;
+  return `<div class="feelteach"><h3>The story ${ref(t.sref)}</h3><p>${esc(t.story)}</p>
+    <h3>✝ The finished work</h3><p>${esc(t.fw)}</p>
+    <blockquote class="feelverse"><p>“${esc(t.vt)}”</p><cite>${pop ? esc(t.vref) : `<button class="inl" data-verse="${esc(t.vref)}">${esc(t.vref)}</button>`} (NKJV)</cite></blockquote>
+    <h3>🙌 Rest in this</h3><p class="feelrest"><i>“${esc(t.rest)}”</i></p></div>`;
+}
+const feelShare = (f, t) => ({ title: t.q, text: `${t.q}\n\n${t.story}\n\n✝ The finished work: ${t.fw}\n\n“${t.vt}” (${t.vref})\n\n🙌 ${t.rest}\n\n`, hash: 'feel-' + f.id });
+function feelPopup(id) {
+  const f = feelOf(id), t = FEELT[id]; if (!f || !t) return location.hash = 'feel-' + id;
+  const b = openDlg(`<p class="kicker">How are you feeling today?</p><h2><span aria-hidden="true">${f.ic}</span> ${esc(t.q)}</h2>${feelTeachHTML(t, true)}
+    <div class="linkrow"><button class="btn ghost sm" id="fpsh">${ICON.share} Share</button><button class="btn ghost sm" data-go="feel-${f.id}">More verses & a prayer</button><button class="btn sm" id="fpx">Close</button></div>`, t.q);
+  dlgBody.scrollTop = 0;
+  $('#fpx', b).onclick = () => dlg.close();
+  $('#fpsh', b).onclick = () => shareIt(feelShare(f, t));
+  $$('[data-go]', b).forEach(x => x.addEventListener('click', () => { if (dlg.open) dlg.close(); }));
+}
+function wireFeelPop(root) { $$('[data-feelpop]', root).forEach(b => b.onclick = () => feelPopup(b.dataset.feelpop)); }
 function homePrayerHTML() {
   return `<section class="band"><div class="wrap"><div class="praycard"><div><p class="kicker">Prayer</p><h2>Can we pray with you?</h2>
     <p>Share a prayer request on the prayer wall, or send our ministry team a private message.</p></div>
