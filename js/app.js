@@ -4086,23 +4086,37 @@ function viewLesson(id) {
   document.title = `${l.title} — Marc Strydom — Just One More Lord`; const i = s.lessons.indexOf(l), nx = s.lessons[i + 1];
   const dl = `<a class="btn sm" href="downloads/lessons/${esc(l.id)}.pdf" download="${esc(`Marc Strydom - ${l.title} (overview).pdf`)}" target="_blank" rel="noopener">⬇ Download overview (PDF)</a>`;
   const ov = l.overview || { intro: l.sum, points: [], takeaway: '' };
+  const fdl = l.fullPdf ? `<a class="btn sm" href="${esc(l.fullPdf)}" download="${esc(`Marc Strydom - ${l.title} (full teaching).pdf`)}" target="_blank" rel="noopener">⬇ Download full teaching (PDF)</a>` : '';
   main.innerHTML = `<section class="band"><div class="wrap quizwrap"><div class="crumbs"><button data-go="teachings">Grace teachings</button> › <button data-go="teachings">Marc Strydom</button> › ${esc(l.title)}</div>
     <p class="kicker">${esc(s.title)} · Lesson ${i + 1} · Marc Strydom</p><h1>${esc(l.title)}</h1><p class="kicker" style="font-size:18px">${esc(l.sub)}</p><p class="lead">Lesson overview. Main scripture: <button class="vref" data-verse="${esc(l.main)}">${esc(l.main)}</button></p>
-    <div class="linkrow" style="margin:4px 0 14px">${dl}</div>
+    <div class="linkrow" style="margin:4px 0 14px">${dl}${fdl}${l.full ? '<button class="btn ghost sm" data-jump="lfull">📖 Read the full teaching</button>' : ''}</div>
     <p class="lead">${esc(ov.intro)}</p>
     ${ov.points.length ? `<h2>Key points</h2>${ov.points.map(([h, ref, t], k) => `<article class="lsec"><h3>${k + 1}. ${esc(h)}</h3>${ref ? `<p><button class="vref sm" data-verse="${esc(ref)}">${esc(ref)}</button></p>` : ''}<p>${esc(t)}</p></article>`).join('')}` : ''}
     ${l.quiz?.length ? `<div class="panel" id="lquiz"><h2>Test your understanding</h2><p class="small muted">${l.quiz.length} multiple-choice questions on this lesson. See how well the teaching has landed.</p><div class="linkrow"><button class="btn" id="lqgo">Start the quiz</button></div></div>` : ''}
     <div class="panel"><h2>Declaration</h2><p class="small muted">Speak it out loud.</p><p class="lead">${esc(l.decl)}</p><div class="linkrow"><button class="btn ghost sm" id="ldsp">▶ Speak it with me</button></div></div>
     <div class="panel"><h2>To think about</h2><ol class="small gq">${l.qs.map(q => `<li>${esc(q)}</li>`).join('')}</ol>
       <label class="notebox"><span class="kicker">My notes</span><textarea rows="3" id="lsmy" placeholder="Write what God is showing you…">${esc(MY.notes['ls:' + l.id]?.t || '')}</textarea></label></div>
+    ${l.full ? `<details class="panel lfull" id="lfull"><summary><h2 style="display:inline">Full teaching</h2> <span class="small muted">Marc's complete teaching, in his own words. Tap to open.</span></summary><div id="lfullbody"><p class="muted small">Loading…</p></div><div class="linkrow">${fdl}</div></details>` : ''}
     ${ov.takeaway ? `<div class="panel"><h2>Takeaway</h2><p class="lead">${esc(ov.takeaway)}</p></div>` : ''}
-    <div class="linkrow">${dl}<button class="btn ghost" id="lssh">${ICON.share} Share</button>${nx ? `<button class="btn ghost sm" data-go="lesson-${nx.id}">Next: ${esc(nx.title)} →</button>` : ''}<button class="btn ghost sm" data-go="teachings">All teachings</button></div>
+    <div class="linkrow">${dl}${fdl}<button class="btn ghost" id="lssh">${ICON.share} Share</button>${nx ? `<button class="btn ghost sm" data-go="lesson-${nx.id}">Next: ${esc(nx.title)} →</button>` : ''}<button class="btn ghost sm" data-go="teachings">All teachings</button></div>
     ${backTop}</div></section>`;
   wireJumps();
   $('#lsmy').oninput = e => { const v = e.target.value.trim(); if (v) MY.notes['ls:' + l.id] = { t: v, d: Date.now() }; else delete MY.notes['ls:' + l.id]; saveMy(); };
   $('#ldsp').onclick = e => speakList([l.decl], e.target);
   if ($('#lqgo')) $('#lqgo').onclick = () => lessonQuiz(l, $('#lquiz'));
+  if (l.full) { const d = $('#lfull'), load = () => { if (d.dataset.ok) return; d.dataset.ok = 1; lessonFull(l, $('#lfullbody')); }; d.addEventListener('toggle', () => { if (d.open) load(); }); if (location.hash.includes('full')) { d.open = true; } }
   $('#lssh').onclick = () => shareIt({ title: `${l.title}: ${l.sub}`, text: `${l.title}: ${l.sub} (Marc Strydom)\n\n${(l.overview || {}).takeaway || l.sum}`, hash: 'lesson-' + l.id });
+}
+/* a lesson's full teaching (data/lessons/<id>.json): blocks h, h3, p, s [ref, text], c callout, n leader's note, ul list */
+async function lessonFull(l, box) {
+  try { const r = await fetch(l.full); if (!r.ok) throw 0; const j = await r.json(); const isRef = t => /^[1-3]?\s?[A-Z][a-z]+\.?\s\d+(:\d+([-–]\d+)?)?$/.test(t);
+    box.innerHTML = j.blocks.map(b => { const [k, x, y] = b;
+      if (k === 'h') return `<h2 class="lfh">${esc(x)}</h2>`; if (k === 'h3') return `<h3>${esc(x)}</h3>`;
+      if (k === 's') return `<blockquote class="lfs"><button class="vref sm" data-verse="${esc(x)}">${esc(x)}</button><p>${esc(y)}</p></blockquote>`;
+      if (k === 'c') return `<p class="lfc">${esc(x)}</p>`; if (k === 'n') return `<p class="lfn"><span class="kicker">Leader</span> ${esc(x)}</p>`;
+      if (k === 'ul') return `<ul class="lful">${x.map(t => `<li>${isRef(t) ? `<button class="vref sm" data-verse="${esc(t)}">${esc(t)}</button>` : esc(t)}</li>`).join('')}</ul>`;
+      return `<p>${esc(x)}</p>`; }).join('');
+  } catch { delete box.closest('details').dataset.ok; box.innerHTML = `<p class="notice warn">Couldn't load the full teaching. Check your connection and try again, or download the PDF below.</p>`; }
 }
 /* the lesson's own multiple-choice quiz, played inside the lesson page; best score kept in MY.quiz['lesson:<id>'] */
 function lessonQuiz(l, box) {

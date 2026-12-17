@@ -1679,3 +1679,12 @@ body.chatmode .composer{position:static;padding-bottom:calc(10px + env(safe-area
 :root[data-motion=reduce] .hero .bg.slides img.hs{animation:none}
 @media(prefers-reduced-motion:reduce){.hero .bg.slides img.hs{animation:none}}
 @media(max-aspect-ratio:1/1){.hero .bg.slides img.hs.w{height:68%;-webkit-mask-image:linear-gradient(180deg,#000 70%,transparent);mask-image:linear-gradient(180deg,#000 70%,transparent);transform-origin:50% 40%}}
+
+/* Marc Strydom lesson: full teaching */
+.lfull summary{cursor:pointer;list-style:none}.lfull summary::-webkit-details-marker{display:none}
+.lfull summary::after{content:' ▾';color:var(--muted,#8aa)}.lfull[open] summary::after{content:' ▴'}
+#lfullbody p{line-height:1.75;margin:0 0 12px}#lfullbody .lfh{margin:30px 0 12px}#lfullbody h3{margin:20px 0 8px}
+.lfs{margin:14px 0;padding:10px 14px;border-left:3px solid #c9a227;background:rgba(201,162,39,.07);border-radius:0 10px 10px 0}.lfs p{font-style:italic;margin:6px 0 0!important}
+.lfc{font-weight:700;font-size:1.08em;text-align:center;margin:18px 6px!important}
+.lfn{font-size:.92em;opacity:.85;border:1px dashed rgba(127,127,127,.4);border-radius:10px;padding:8px 12px}
+.lful{line-height:1.7;margin:0 0 14px;padding-left:22px}
